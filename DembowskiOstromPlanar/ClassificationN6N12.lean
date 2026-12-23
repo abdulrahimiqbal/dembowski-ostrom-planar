@@ -278,7 +278,7 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
             simp only [e, pack6]; zify [(by omega : 1 ≤ p)]; ring
           have hP_P3d : (P : ℤ) * (((P : ℤ) ^ 3 + 1) * (d : ℤ)) ≡ pack6Z P 0 1 1 0 1 1 [ZMOD (P : ℤ) ^ 6 - 1] :=
             (hP3d.mul_left (P : ℤ)).trans (pack6Z_mul_P_modEq P 1 1 0 1 1 0)
-          rw [← hP6_eq, heZ, add_mul, one_mul, mul_assoc]
+          rw [← hP6_eq, heZ, add_mul, one_mul, mul_assoc, mul_assoc]
           have hd_mod : (d : ℤ) ≡ pack6Z P d0 d1 d2 ((P : ℤ) - d0) ((P : ℤ) - d1) ((P : ℤ) - 1 - d2)
               [ZMOD (P : ℤ) ^ 6 - 1] := by rw [hdZ]
           refine ((hP_P3d.mul_left ((p : ℤ) - 1)).add hd_mod).trans (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
@@ -662,7 +662,7 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
             simp only [e, pack6]; zify [(by omega : 1 ≤ p)]; ring
           have hP2_P3d : (P : ℤ) ^ 2 * (((P : ℤ) ^ 3 + 1) * (d : ℤ)) ≡ pack6Z P 1 0 1 1 0 1 [ZMOD (P : ℤ) ^ 6 - 1] :=
             (hP3d.mul_left ((P : ℤ) ^ 2)).trans (pack6Z_mul_P2_modEq P 1 1 0 1 1 0)
-          rw [← hP6_eq, heZ, add_mul, one_mul, mul_assoc]
+          rw [← hP6_eq, heZ, add_mul, one_mul, mul_assoc, mul_assoc]
           have hd_mod : (d : ℤ) ≡ pack6Z P d0 d1 d2 ((P : ℤ) - d0) ((P : ℤ) - d1) ((P : ℤ) - 1 - d2)
               [ZMOD (P : ℤ) ^ 6 - 1] := by rw [hdZ]
           refine ((hP2_P3d.mul_left ((p : ℤ) - 1)).add hd_mod).trans (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
@@ -909,10 +909,7 @@ theorem classification_n6_n12_arithmetic {p r d : ℕ} (hp : p.Prime) (hp7 : 7 �
           rcases hx with rfl | rfl
           · refine ⟨r, hd0_sh.trans ?_⟩
             have hmul : P ^ 3 * (1 + P ^ 4) = P ^ 3 + P * p ^ (6 * r) := by rw [h6r]; ring
-            rw [hmul, mul_add, mul_one, ← pow_add]
-            have hP_eq : p ^ r = P := rfl
-            have hP3_eq : p ^ (r + 2 * r) = P ^ 3 := by simp only [P]; rw [← pow_mul]; congr 1; ring
-            rw [hP_eq, hP3_eq, add_comm P (P ^ 3)]
+            rw [hmul, ← h13, add_comm P (P ^ 3)]
             exact (by simpa using hpow1.mul_left P).add_left (P ^ 3)
           · refine ⟨4 * r, hd0_sh.trans ?_⟩
             have hmul : P ^ 3 * (P + P ^ 3) = P ^ 4 + p ^ (6 * r) := by rw [h6r]; ring
