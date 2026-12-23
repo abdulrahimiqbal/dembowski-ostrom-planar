@@ -223,7 +223,7 @@ lemma digitSum_modEq {p : ℕ} (hp : 2 ≤ p) : ∀ x : ℕ, digitSum p x ≡ x 
   induction x using Nat.strong_induction_on with
   | ind x ih =>
     by_cases hx : x = 0
-    · subst hx; rw [digitSum_zero]; exact Nat.ModEq.refl 0
+    · subst hx; rw [digitSum_zero]
     · rw [digitSum_eq hp hx]
       have hlt : x / p < x := Nat.div_lt_self (Nat.pos_of_ne_zero hx) hp
       have h1 := ih (x / p) hlt

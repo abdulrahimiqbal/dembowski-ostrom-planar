@@ -32,9 +32,9 @@
 \newcommand{\starop}{\mathbin{\star}}
 \newcommand{\Op}{\operatorname{Op}}
 
-\title[\texorpdfstring{Beierle--Beyne's Conjecture and Planar Monomials over $\F_{p^6}$ and $\F_{p^{12}}$}{Beierle-Beyne's Conjecture and Planar Monomials over F_{p^6} and F_{p^{12}}}]{%
+\title[\texorpdfstring{Beierle--Beyne's Conjecture and Planar Monomials over $\F_{\lowercase{p}^6}$ and $\F_{\lowercase{p}^{12}}$}{Beierle-Beyne's Conjecture and Planar Monomials over F_{p^6} and F_{p^{12}}}]{%
 Beierle--Beyne's Digit-Sum Conjecture and\\
-Classification of Planar Monomials over \texorpdfstring{$\mathbb{F}_{p^6}$ and $\mathbb{F}_{p^{12}}$}{F_{p^6} and F_{p^{12}}}}
+Classification of Planar Monomials over \texorpdfstring{$\mathbb{F}_{\lowercase{p}^6}$ and $\mathbb{F}_{\lowercase{p}^{12}}$}{F_{p^6} and F_{p^{12}}}}
 
 \author{Abdul Rahim Iqbal}
 \date{December 23, 2026}
@@ -512,7 +512,7 @@ If $e = q - 1$, then $s_p(k) - s_p(e) \le 0$. Otherwise $1 \le e \le q - 2$:
 \end{itemize}
 \end{proof}
 
-\section{Full Reduction of Conjecture~5.1, Remark~5.2, and Complete \texorpdfstring{$n = 2$}{n = 2}}\label{sec:thm1}
+\section{Full Reduction of Conjecture~5.1, Remark~5.2, and Complete \texorpdfstring{$\lowercase{n} = 2$}{n = 2}}\label{sec:thm1}
 
 \begin{proof}[Proof of Theorem~\ref{thm:main1}]
 First prove part~(2): let $m \ge 5$ be odd, $3 \le r \le (m - 1)/2$, and
@@ -553,7 +553,7 @@ possibility is $s_p(d) = p + 1$ (which requires $p \ge 5$). Then $e = 1$
 already satisfies $s_p(1 \starop d) - s_p(1) = p > p - 1 = \frac{2(p-1)}{2}$.
 \end{proof}
 
-\section{Complete Resolution of Conjecture~5.1 for \texorpdfstring{$n = 3$}{n = 3}}\label{sec:thm2}
+\section{Complete Resolution of Conjecture~5.1 for \texorpdfstring{$\lowercase{n} = 3$}{n = 3}}\label{sec:thm2}
 
 By Theorem~\ref{thm:main1}(1), to settle Conjecture~\ref{conj:bb51} for
 $n = 3$ and every prime $p \ge 7$, it suffices to treat
@@ -722,7 +722,7 @@ Case~4b-ii & $3s \le p - 6$, $d_2 = 1$, $d_1 = s$ & Type~B & $b = \lfloor\frac{p
 \end{tabular}
 \end{table}
 
-\section{Base-\texorpdfstring{$P$}{P} Two-Subfield CRT Reduction and Families~1--3 for \texorpdfstring{$n = 3 \cdot 2^k$}{n = 3 * 2^k}}\label{sec:crt-families}
+\section{Base-$P$ Two-Subfield CRT Reduction and Families~1--3 for \texorpdfstring{$\lowercase{n} = 3 \cdot 2^{\lowercase{k}}$}{n = 3 * 2^k}}\label{sec:crt-families}
 
 We now turn to the infinite tower $n = 3 \cdot 2^k$ ($k \ge 1$). Write
 $r = 2^{k-1} \ge 1$, $P = p^r$, and $n = 6r$. Every $0 \le x < P^6$ is written
@@ -933,7 +933,7 @@ the following three all-$r$ regimes:
 \end{enumerate}
 \end{proposition}
 
-\section{Complete Classification over \texorpdfstring{$\F_{p^6}$ and $\F_{p^{12}}$}{F_{p^6} and F_{p^{12}}}}\label{sec:n6n12}
+\section{Complete Classification over \texorpdfstring{$\F_{\lowercase{p}^6}$ and $\F_{\lowercase{p}^{12}}$}{F_{p^6} and F_{p^{12}}}}\label{sec:n6n12}
 
 \subsection{Immediate closure of $n = 6$ ($r = 1$, $P = p$)}
 When $r = 1$, every $d_0, d_1 \in \{1, \dots, p - 1\}$ satisfies $p \nmid d_0$
@@ -1092,7 +1092,7 @@ theorem declaration.
 \begin{table}[ht]
 \centering
 \caption{Exact correspondence between paper results and machine-checked Lean~4 declarations in \texttt{DembowskiOstromPlanar}.}\label{tab:lean-map}
-\footnotesize
+\scriptsize
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lll@{}}
 \toprule
@@ -1107,7 +1107,8 @@ Theorem~\ref{thm:main4}(1) (Case~A) & \texttt{CaseAEven.lean} & \texttt{bbD\_vio
 Theorem~\ref{thm:main4}(2) (CRT) & \texttt{BasePFamilies.lean} & \texttt{crt\_reduction\_3\_mul\_pow2} \\
 Theorem~\ref{thm:main4}(3) (Fam.~1--3) & \texttt{BasePFamilies.lean} & \texttt{family1\_violates}, \texttt{family2\_violates}, \texttt{family3\_violates} \\
 Prop.~\ref{prop:f4-univ} (Fam.~4 univ.) & \texttt{BasePFamilies.lean} & \texttt{family4\_v0\_v1\_zero}, \texttt{family4\_op1\_balanced/interior\_digit} \\
-Family~4 \& arith.\ ($n = 6, 12$) & \texttt{ClassificationN6N12.lean} & \texttt{family4\_n6/n12\_violates}, \texttt{classification\_n6\_n12\_arithmetic} \\
+Family~4 ($n = 6, 12$) & \texttt{ClassificationN6N12.lean} & \texttt{family4\_n6\_violates}, \texttt{family4\_n12\_violates} \\
+Arith.\ class.\ ($n = 6, 12$) & \texttt{ClassificationN6N12.lean} & \texttt{classification\_n6\_n12\_arithmetic} \\
 Theorem~\ref{thm:stickelberger} (Stickelberger) & \texttt{Stickelberger.lean} & \texttt{planar\_monomial\_stickelberger\_bound} \\
 Unconditional classifications & \texttt{Stickelberger.lean} & \texttt{planar\_monomial\_p1/p2/p3/pow2/p6/p12} \\
 \bottomrule
@@ -1127,10 +1128,11 @@ axioms. Notice in particular that \texttt{planar\_monomial\_p6} and
 from \texttt{IsPlanar (fun x : F => x \^{} d)} with no external algebraic or
 number-theoretic assumptions whatsoever.
 In addition, the standalone Python script \texttt{scripts/verify\_all.py}
-independently stress-tests Theorem~1 across $7{,}202$ instances, Theorem~2
-across all $13{,}784$ canonical triples for primes $7 \le p \le 101$,
-Families~1--3 across $14{,}802$ instances, and the exact $12$-digit formulas
-and six-line reduction of Family~4 for $n = 12$ across primes up to $101$.
+independently stress-tests Theorem~\ref{thm:main1} across $7{,}202$ instances,
+Theorem~\ref{thm:main2} across all $13{,}784$ canonical triples for primes
+$7 \le p \le 101$, Families~1--3 across $14{,}802$ instances, and the exact
+$12$-digit formulas and six-line reduction of Family~4 for $n = 12$ across
+primes up to $101$.
 
 \begin{thebibliography}{99}
 
