@@ -842,18 +842,21 @@ theorem planar_monomial_stickelberger_bound
   let logG : Fˣ → ℕ := fun u => Classical.choose (hlog u)
   have hlog_pow : ∀ u : Fˣ, gen ^ (logG u) = u := fun u => (Classical.choose_spec (hlog u)).2
   have hpow_ζ0_eq : ∀ a b : ℕ, gen ^ a = gen ^ b → ζ0 ^ a = ζ0 ^ b := by
+    have haux : ∀ a b : ℕ, gen ^ a = gen ^ b → a ≤ b → ζ0 ^ a = ζ0 ^ b := by
+      intro a b hab hle
+      have h1 : gen ^ (b - a) = 1 := by
+        apply mul_right_cancel (b := gen ^ a)
+        rw [← pow_add, Nat.sub_add_cancel hle, one_mul, hab]
+      have hdvd : q - 1 ∣ b - a := by simpa [hord_gen] using orderOf_dvd_of_pow_eq_one h1
+      rcases hdvd with ⟨t, ht⟩
+      calc ζ0 ^ a = ζ0 ^ a * 1 := (mul_one _).symm
+        _ = ζ0 ^ a * (ζ0 ^ (q - 1)) ^ t := by rw [hζ0_pow, one_pow]
+        _ = ζ0 ^ (a + (q - 1) * t) := by rw [← pow_mul, ← pow_add]
+        _ = ζ0 ^ b := by rw [← ht, Nat.add_sub_of_le hle]
     intro a b hab
-    wlog hle : a ≤ b generalizing a b
-    · exact (this b a hab.symm (le_of_not_ge hle)).symm
-    have h1 : gen ^ (b - a) = 1 := by
-      apply mul_right_cancel (b := gen ^ a)
-      rw [← pow_add, Nat.sub_add_cancel hle, one_mul, hab]
-    have hdvd : q - 1 ∣ b - a := by simpa [hord_gen] using orderOf_dvd_of_pow_eq_one h1
-    rcases hdvd with ⟨t, ht⟩
-    calc ζ0 ^ a = ζ0 ^ a * 1 := (mul_one _).symm
-      _ = ζ0 ^ a * (ζ0 ^ (q - 1)) ^ t := by rw [hζ0_pow, one_pow]
-      _ = ζ0 ^ (a + (q - 1) * t) := by rw [← pow_mul, ← pow_add]
-      _ = ζ0 ^ b := by rw [← ht, Nat.add_sub_of_le hle]
+    rcases le_total a b with hle | hle
+    · exact haux a b hab hle
+    · exact (haux b a hab.symm hle).symm
   let ω : Fˣ →* O :=
     { toFun := fun u => ζ0 ^ (logG u)
       map_one' := hpow_ζ0_eq (logG 1) 0 (by rw [hlog_pow, pow_zero])

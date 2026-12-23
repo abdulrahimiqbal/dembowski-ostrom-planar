@@ -223,7 +223,7 @@ lemma digitSum_modEq {p : ℕ} (hp : 2 ≤ p) : ∀ x : ℕ, digitSum p x ≡ x 
   induction x using Nat.strong_induction_on with
   | ind x ih =>
     by_cases hx : x = 0
-    · subst hx; exact Nat.ModEq.refl 0
+    · subst hx; rw [digitSum_zero]; exact Nat.ModEq.refl 0
     · rw [digitSum_eq hp hx]
       have hlt : x / p < x := Nat.div_lt_self (Nat.pos_of_ne_zero hx) hp
       have h1 := ih (x / p) hlt
@@ -751,19 +751,23 @@ lemma card_fixedSubfield {F : Type*} [Field F] [Fintype F]
       · intro i j hij
         have hu : g ^ (t * i.1) = g ^ (t * j.1) := Units.ext (congrArg Subtype.val hij)
         clear hij
-        have hlt_i : t * i.1 < orderOf g := by rw [hord, ht, mul_comm (p ^ m - 1) t]; exact Nat.mul_lt_mul_of_pos_left i.2 ht_pos
-        have hlt_j : t * j.1 < orderOf g := by rw [hord, ht, mul_comm (p ^ m - 1) t]; exact Nat.mul_lt_mul_of_pos_left j.2 ht_pos
         have heq_mul : t * i.1 = t * j.1 := by
-          wlog hle : t * i.1 ≤ t * j.1 generalizing i j
-          · exact (this j i hu.symm hlt_j hlt_i (le_of_not_ge hle)).symm
-          have hpow1 : g ^ (t * j.1 - t * i.1) = 1 := by
-            apply mul_right_cancel (b := g ^ (t * i.1))
-            rw [← pow_add, Nat.sub_add_cancel hle, one_mul, hu]
-          have hdvd := orderOf_dvd_of_pow_eq_one hpow1
-          by_contra hne
-          have hpos : 0 < t * j.1 - t * i.1 := by omega
-          have hge := Nat.le_of_dvd hpos hdvd
-          omega
+          have haux : ∀ a b : Fin (p ^ m - 1), g ^ (t * a.1) = g ^ (t * b.1) →
+              t * a.1 ≤ t * b.1 → t * a.1 = t * b.1 := by
+            intro a b hab hle
+            have hlt_b : t * b.1 < orderOf g := by
+              rw [hord, ht, mul_comm (p ^ m - 1) t]; exact Nat.mul_lt_mul_of_pos_left b.2 ht_pos
+            have hpow1 : g ^ (t * b.1 - t * a.1) = 1 := by
+              apply mul_right_cancel (b := g ^ (t * a.1))
+              rw [← pow_add, Nat.sub_add_cancel hle, one_mul, hab]
+            have hdvd := orderOf_dvd_of_pow_eq_one hpow1
+            by_contra hne
+            have hpos : 0 < t * b.1 - t * a.1 := by omega
+            have hge := Nat.le_of_dvd hpos hdvd
+            omega
+          rcases le_total (t * i.1) (t * j.1) with hle | hle
+          · exact haux i j hu hle
+          · exact (haux j i hu.symm hle).symm
         exact Fin.ext (Nat.eq_of_mul_eq_mul_left (by omega) heq_mul)
       · rintro ⟨x, hx0, hxf⟩
         let u : Fˣ := Units.mk0 x hx0
