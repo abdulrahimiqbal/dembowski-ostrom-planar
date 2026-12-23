@@ -100,7 +100,7 @@ lemma violates_digits12 {p e d a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 : ℕ}
   rw [hstar, pack12, digitSum_blocks12 (by omega) h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11]
   omega
 
-/-- Helper: `(1 + p^s)` digit sum is `2` for `1 ≤ s ≤ 11`, and `1 + p^s ≤ p^12 - 1`. -/
+/-- Helper: `(1 + p^s)` digit sum is `2` for `1 ≤ s`, and `1 + p^s ≤ p^12 - 1` for `s ≤ 11`. -/
 lemma digitSum_one_add_pow {p s : ℕ} (hp : 5 ≤ p) (hs1 : 1 ≤ s) :
     digitSum p (1 + p ^ s) = 2 := by
   have h1 : 1 < p ^ s := by
@@ -109,6 +109,14 @@ lemma digitSum_one_add_pow {p s : ℕ} (hp : 5 ≤ p) (hs1 : 1 ≤ s) :
       _ ≤ p ^ s := Nat.pow_le_pow_right (by omega) hs1
   rw [show 1 + p ^ s = 1 + p ^ s * 1 by ring,
       digitSum_add_mul_pow (by omega) s 1 1 h1, digitSum_one (by omega)]
+
+lemma one_add_pow_le_pow12_sub_one {p s : ℕ} (hp : 5 ≤ p) (hs : s ≤ 11) :
+    1 + p ^ s ≤ p ^ 12 - 1 := by
+  have h1 : p ^ s ≤ p ^ 11 := Nat.pow_le_pow_right (by omega) hs
+  have h2 : p ^ 12 = p * p ^ 11 := pow_succ' p 11
+  have h3 : 5 * p ^ 11 ≤ p ^ 12 := by rw [h2]; exact Nat.mul_le_mul_right _ hp
+  have h4 : 1 ≤ p ^ 11 := Nat.one_le_pow 11 p (by omega)
+  omega
 
 /-! ## Section 2: Family 4 Complete for `n = 6` (`r = 1`) -/
 
@@ -141,6 +149,7 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
   have hp_lt_P : p < P := by omega
   set d := pack6 P d0 d1 d2 (P - d0) (P - d1) (P - 1 - d2)
   have hd_pos : 1 ≤ d := by simp only [d, pack6]; omega
+  have hp_odd : p % 2 = 1 := (Nat.Prime.eq_two_or_odd hp).resolve_left (by omega)
   -- Step 1: If ¬ p ∣ d0 ∧ ¬ p ∣ d1 -> e = 1 wins!
   by_cases h00 : ¬ p ∣ d0 ∧ ¬ p ∣ d1
   · exact family4_v0_v1_zero (p := p) (r := 2) hp5 (by omega)
@@ -150,9 +159,9 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
   · rcases h11.1 with ⟨a, ha⟩
     rcases h11.2 with ⟨b, hb⟩
     have ha1 : 1 ≤ a := Nat.pos_of_mul_pos_left (by omega : 0 < p * a)
-    have hap : a < p := by rw [ha, sq] at hd0_P; exact Nat.lt_of_mul_lt_mul_left hd0_P
+    have hap : a < p := by rw [ha, hP_sq_nat] at hd0_P; exact Nat.lt_of_mul_lt_mul_left hd0_P
     have hb1 : 1 ≤ b := Nat.pos_of_mul_pos_left (by omega : 0 < p * b)
-    have hbp : b < p := by rw [hb, sq] at hd1_P; exact Nat.lt_of_mul_lt_mul_left hd1_P
+    have hbp : b < p := by rw [hb, hP_sq_nat] at hd1_P; exact Nat.lt_of_mul_lt_mul_left hd1_P
     have handvd : ¬ p ∣ a := Nat.not_dvd_of_pos_of_lt ha1 hap
     have hbndvd : ¬ p ∣ b := Nat.not_dvd_of_pos_of_lt hb1 hbp
     have h := family4_op1_balanced (p := p) (r := 2) (v0 := 1) (v1 := 1) (a := a) (b := b) (d2 := d2)
@@ -198,7 +207,7 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
       zify [(by omega : d0 ≤ d1), (by omega : d1 - d0 ≤ P + 1), (by omega : 1 ≤ d0 + eps),
             (by omega : eps ≤ d1 + 1), (by omega : eps ≤ P + 1 - d0), (by omega : d0 ≤ P + 1),
             (by omega : d1 ≤ P - 1), (by omega : 1 ≤ P)]
-      linear_combination (-(P : ℤ) ^ 5 + (P : ℤ) ^ 4 + (P : ℤ) ^ 3 + (P : ℤ) ^ 2 - (P : ℤ) - 1) * hrelz
+      linear_combination ((P : ℤ) ^ 5 - (P : ℤ) ^ 4 - (P : ℤ) ^ 2 + (P : ℤ)) * hrelz
     · have hp0 := digitSum_add_sub_pow_add_one hp.two_le (r := 2) (by omega) (by omega) (by omega : d1 - d0 < P) hdm0 hdm1
       have hp1 := digitSum_add_sub_pow_of_not_dvd hp.two_le (r := 2) hB1_lo hB1_hi (fun h => hB1_m (Nat.mod_eq_zero_of_dvd h))
       have hp2 := digitSum_add_sub_pow_of_not_dvd hp.two_le (r := 2) hB2_lo hB2_hi (fun h => hB2_m (Nat.mod_eq_zero_of_dvd h))
@@ -218,11 +227,12 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
     by_cases hint : 1 ≤ (d0 / p) % p ∧ (d0 / p) % p ≤ p - 2
     · have hndvd1_2 : ¬ p ^ 2 ∣ d1 := Nat.not_dvd_of_pos_of_lt hd1_1 hd1_P
       exact family4_op1_interior_digit (p := p) (r := 2) (v := 1) hp5 (by omega) le_rfl (by omega)
-        hd0_1 hd0_P hd1_1 hd1_P hd2_P (Or.inr ⟨⟨by simpa using hMode0, hndvd1_2⟩, hndvd0, hint.1, hint.2⟩)
+        hd0_1 hd0_P hd1_1 hd1_P hd2_P
+        (Or.inr ⟨⟨by simpa using hMode0, hndvd1_2⟩, hndvd0, by simpa using hint.1, by simpa using hint.2⟩)
     · -- Since d1 = b * p with 1 ≤ b ≤ p - 1 and d0 ≤ d1 ≤ P - p, d0 / p < p - 1, so d0 / p = 0!
       rcases hMode0 with ⟨b, hb_eq⟩
       have hb1 : 1 ≤ b := Nat.pos_of_mul_pos_left (by omega : 0 < p * b)
-      have hbp : b < p := by rw [hb_eq, sq] at hd1_P; exact Nat.lt_of_mul_lt_mul_left hd1_P
+      have hbp : b < p := by rw [hb_eq, hP_sq_nat] at hd1_P; exact Nat.lt_of_mul_lt_mul_left hd1_P
       have hd1_ge_p : p ≤ d1 := by rw [hb_eq]; exact Nat.le_mul_of_pos_right p hb1
       have hd1_le_P_sub_p : d1 ≤ P - p := by
         have hm := Nat.mul_le_mul_left p (by omega : b + 1 ≤ p)
@@ -269,7 +279,7 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
           have hP_P3d : (P : ℤ) * (((P : ℤ) ^ 3 + 1) * (d : ℤ)) ≡ pack6Z P 0 1 1 0 1 1 [ZMOD (P : ℤ) ^ 6 - 1] :=
             (hP3d.mul_left (P : ℤ)).trans (pack6Z_mul_P_modEq P 1 1 0 1 1 0)
           rw [← hP6_eq, heZ, add_mul, one_mul, mul_assoc]
-          refine ((hP_P3d.mul_left ((p : ℤ) - 1)).add (by rw [hdZ])).trans (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
+          refine ((hP_P3d.mul_left ((p : ℤ) - 1)).add (hdZ ▸ Int.ModEq.refl _)).trans (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
           have hd0z : (d0 : ℤ) = 1 := by exact_mod_cast hd0_1'
           have hd2z : (d2 : ℤ) = (p : ℤ) * (b : ℤ) - 1 := by
             have hrel : (d2 : ℤ) + (d0 : ℤ) = (d1 : ℤ) := by exact_mod_cast hd2_eq
@@ -290,9 +300,10 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
               rw [show p ^ 12 = P ^ 6 by simp only [P]; ring]
               exact pack6_le (by omega) hp_lt_P (by omega) (by omega) (by omega) (by omega) (by omega)
             have hdig_e : digitSum p e = p := by
+              have hp_dig : digitSum p p = 1 := by simpa using digitSum_pow hp.two_le 1
               simp only [e, pack6]
               rw [digitSum_blocks6 hp.two_le hp_lt_P (by omega) (by omega) (by omega) (by omega) (by omega),
-                  show p = p ^ 1 by simp, digitSum_pow hp.two_le 1, digitSum_zero,
+                  hp_dig, digitSum_zero,
                   digitSum_lt hp.two_le (by omega : p - 2 < p), digitSum_one hp.two_le]
               omega
             apply violates_digits12 (e := e)
@@ -329,8 +340,7 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
             have hb2 : 2 ≤ b := by omega
             set e := 1 + p ^ 2
             have he_pos : 1 ≤ e := by omega
-            have he_le : e ≤ p ^ 12 - 1 := by
-              have : p ^ 2 < p ^ 12 := Nat.pow_lt_pow_right (by omega) (by omega); omega
+            have he_le : e ≤ p ^ 12 - 1 := one_add_pow_le_pow12_sub_one hp5 (by omega)
             have hdig_e : digitSum p e = 2 := digitSum_one_add_pow hp5 (by omega)
             have hd_12 : (d : ℤ) = pack12Z p ((p : ℤ) - 1) 0 0 b 1 ((b : ℤ) - 1)
                 1 ((p : ℤ) - 1) 0 ((p : ℤ) - b) ((p : ℤ) - 2) ((p : ℤ) - b) := by
@@ -367,7 +377,7 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
                 (by omega) (by omega) (by omega) hbp (by omega) (by omega)
                 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
                 (by simp only [pack12]; omega)
-              · refine hraw1P.trans (Int.modEq_iff_dvd.mpr ⟨-1, ?_⟩)
+              · refine hraw1P.trans (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
                 simp only [pack12Z]
                 zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : 3 ≤ p), (by omega : b ≤ p + 1),
                       (by omega : p ≤ 2 * b - 1), (by omega : 1 ≤ 2 * b), (by omega : 2 ≤ b),
@@ -389,8 +399,7 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
           · -- Line 3 (2 ≤ b ≤ p - 2): e = 1 + p^3
             set e := 1 + p ^ 3
             have he_pos : 1 ≤ e := by omega
-            have he_le : e ≤ p ^ 12 - 1 := by
-              have : p ^ 3 < p ^ 12 := Nat.pow_lt_pow_right (by omega) (by omega); omega
+            have he_le : e ≤ p ^ 12 - 1 := one_add_pow_le_pow12_sub_one hp5 (by omega)
             apply violates_digits12 (e := e)
               (a0 := p - 1 - b) (a1 := 1) (a2 := p + 1 - b) (a3 := b - 1) (a4 := 0) (a5 := b - 1)
               (a6 := b + 1) (a7 := p - 2) (a8 := b - 1) (a9 := p + 1 - b) (a10 := p - 1) (a11 := p + 1 - b)
@@ -401,7 +410,7 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
             · have heZ : (e : ℤ) = 1 + (p : ℤ) ^ 3 := by simp only [e]; push_cast; ring
               rw [heZ, hd_12, add_mul, one_mul]
               refine ((Int.ModEq.refl _).add (pack12Z_mul_p3_modEq p _ _ _ _ _ _ _ _ _ _ _ _)).trans
-                (Int.modEq_iff_dvd.mpr ⟨-1, ?_⟩)
+                (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
               simp only [pack12Z]
               zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : b ≤ p - 1), (by omega : b ≤ p + 1),
                     (by omega : 1 ≤ b), (by omega : 2 ≤ b), (by omega : b ≤ p)]
@@ -411,8 +420,7 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
             have hb_top : b = p - 1 := by omega
             set e := 1 + p ^ 5
             have he_pos : 1 ≤ e := by omega
-            have he_le : e ≤ p ^ 12 - 1 := by
-              have : p ^ 5 < p ^ 12 := Nat.pow_lt_pow_right (by omega) (by omega); omega
+            have he_le : e ≤ p ^ 12 - 1 := one_add_pow_le_pow12_sub_one hp5 (by omega)
             apply violates_digits12 (e := e)
               (a0 := p - 2) (a1 := 1) (a2 := 1) (a3 := p - 1) (a4 := 1) (a5 := p - 3)
               (a6 := 2) (a7 := p - 1) (a8 := p - 1) (a9 := 0) (a10 := p - 2) (a11 := 3)
@@ -423,7 +431,7 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
             · have heZ : (e : ℤ) = 1 + (p : ℤ) ^ 5 := by simp only [e]; push_cast; ring
               rw [heZ, hd_12, hb_top, add_mul, one_mul]
               refine ((Int.ModEq.refl _).add (pack12Z_mul_p5_modEq p _ _ _ _ _ _ _ _ _ _ _ _)).trans
-                (Int.modEq_iff_dvd.mpr ⟨-1, ?_⟩)
+                (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
               simp only [pack12Z]
               zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : 3 ≤ p)]
               ring
@@ -462,10 +470,11 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
     by_cases hint : 1 ≤ (d1 / p) % p ∧ (d1 / p) % p ≤ p - 2
     · have hndvd0_2 : ¬ p ^ 2 ∣ d0 := Nat.not_dvd_of_pos_of_lt hd0_1 hd0_P
       exact family4_op1_interior_digit (p := p) (r := 2) (v := 1) hp5 (by omega) le_rfl (by omega)
-        hd0_1 hd0_P hd1_1 hd1_P hd2_P (Or.inl ⟨⟨by simpa using hdvd0, hndvd0_2⟩, hndvd1, hint.1, hint.2⟩)
+        hd0_1 hd0_P hd1_1 hd1_P hd2_P
+        (Or.inl ⟨⟨by simpa using hdvd0, hndvd0_2⟩, hndvd1, by simpa using hint.1, by simpa using hint.2⟩)
     · rcases hdvd0 with ⟨a, ha_eq⟩
       have ha1 : 1 ≤ a := Nat.pos_of_mul_pos_left (by omega : 0 < p * a)
-      have hap : a < p := by rw [ha_eq, sq] at hd0_P; exact Nat.lt_of_mul_lt_mul_left hd0_P
+      have hap : a < p := by rw [ha_eq, hP_sq_nat] at hd0_P; exact Nat.lt_of_mul_lt_mul_left hd0_P
       have hd0_ge_p : p ≤ d0 := by rw [ha_eq]; exact Nat.le_mul_of_pos_right p ha1
       have hd0_le_P_sub_p : d0 ≤ P - p := by
         have hm := Nat.mul_le_mul_left p (by omega : a + 1 ≤ p)
@@ -474,7 +483,7 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
       have hd0z_a : (d0 : ℤ) = (p : ℤ) * (a : ℤ) := by exact_mod_cast ha_eq
       have hd1_div_pos : 1 ≤ d1 / p := Nat.div_pos (by omega) hp.pos
       have hd1_div_lt : d1 / p < p := by
-        rw [Nat.div_lt_iff_lt_mul hp.pos]; simpa [sq] using hd1_P
+        rw [Nat.div_lt_iff_lt_mul hp.pos]; simpa [hP_sq_nat] using hd1_P
       have hd1_div_top : d1 / p = p - 1 := by
         have hmod : (d1 / p) % p = d1 / p := Nat.mod_eq_of_lt hd1_div_lt
         rw [hmod] at hint; omega
@@ -507,8 +516,7 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
           · -- Line 4 (a = 1): e = 1 + p^3
             set e := 1 + p ^ 3
             have he_pos : 1 ≤ e := by omega
-            have he_le : e ≤ p ^ 12 - 1 := by
-              have : p ^ 3 < p ^ 12 := Nat.pow_lt_pow_right (by omega) (by omega); omega
+            have he_le : e ≤ p ^ 12 - 1 := one_add_pow_le_pow12_sub_one hp5 (by omega)
             apply violates_digits12 (e := e)
               (a0 := 1) (a1 := p - 1) (a2 := 2) (a3 := p - 1) (a4 := 2) (a5 := p - 1)
               (a6 := p - 1) (a7 := 0) (a8 := p - 2) (a9 := 1) (a10 := p - 3) (a11 := 1)
@@ -519,7 +527,7 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
             · have heZ : (e : ℤ) = 1 + (p : ℤ) ^ 3 := by simp only [e]; push_cast; ring
               rw [heZ, hd_12, ha_eq1, add_mul, one_mul]
               refine ((Int.ModEq.refl _).add (pack12Z_mul_p3_modEq p _ _ _ _ _ _ _ _ _ _ _ _)).trans
-                (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
+                (Int.modEq_iff_dvd.mpr ⟨-1, ?_⟩)
               simp only [pack12Z]
               zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : 3 ≤ p)]
               ring
@@ -527,8 +535,7 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
           · -- Line 4 (2 ≤ a ≤ p - 1): e = 1 + p^5 (3 digit regimes: a ≤ p - 3, a = p - 2, a = p - 1)
             set e := 1 + p ^ 5
             have he_pos : 1 ≤ e := by omega
-            have he_le : e ≤ p ^ 12 - 1 := by
-              have : p ^ 5 < p ^ 12 := Nat.pow_lt_pow_right (by omega) (by omega); omega
+            have he_le : e ≤ p ^ 12 - 1 := one_add_pow_le_pow12_sub_one hp5 (by omega)
             have hraw5 : (e : ℤ) * (d : ℤ) ≡
                 pack12Z p 0 a 1 ((p : ℤ) - 1) 1 ((p : ℤ) - 1 - a) 0 ((p : ℤ) - a) ((p : ℤ) - 1) 0 ((p : ℤ) - 2) a +
                 pack12Z p ((p : ℤ) - a) ((p : ℤ) - 1) 0 ((p : ℤ) - 2) a 0 a 1 ((p : ℤ) - 1) 1 ((p : ℤ) - 1 - a) 0
@@ -591,8 +598,7 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
           · -- Line 5 (1 ≤ a ≤ p - 3): e = 1 + p^3
             set e := 1 + p ^ 3
             have he_pos : 1 ≤ e := by omega
-            have he_le : e ≤ p ^ 12 - 1 := by
-              have : p ^ 3 < p ^ 12 := Nat.pow_lt_pow_right (by omega) (by omega); omega
+            have he_le : e ≤ p ^ 12 - 1 := one_add_pow_le_pow12_sub_one hp5 (by omega)
             apply violates_digits12 (e := e)
               (a0 := 1) (a1 := a) (a2 := a + 2) (a3 := p - 1) (a4 := a - 1) (a5 := p - a)
               (a6 := p - 1) (a7 := p - 1 - a) (a8 := p - 2 - a) (a9 := 1) (a10 := p - a) (a11 := a)
@@ -603,7 +609,7 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
             · have heZ : (e : ℤ) = 1 + (p : ℤ) ^ 3 := by simp only [e]; push_cast; ring
               rw [heZ, hd_12, add_mul, one_mul]
               refine ((Int.ModEq.refl _).add (pack12Z_mul_p3_modEq p _ _ _ _ _ _ _ _ _ _ _ _)).trans
-                (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
+                (Int.modEq_iff_dvd.mpr ⟨-1, ?_⟩)
               simp only [pack12Z]
               zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : 1 ≤ a),
                     (by omega : a ≤ p), (by omega : a ≤ p - 1), (by omega : a ≤ p - 2)]
@@ -613,8 +619,7 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
             have ha_eq2 : a = p - 2 := by omega
             set e := 1 + p ^ 5
             have he_pos : 1 ≤ e := by omega
-            have he_le : e ≤ p ^ 12 - 1 := by
-              have : p ^ 5 < p ^ 12 := Nat.pow_lt_pow_right (by omega) (by omega); omega
+            have he_le : e ≤ p ^ 12 - 1 := one_add_pow_le_pow12_sub_one hp5 (by omega)
             apply violates_digits12 (e := e)
               (a0 := 2) (a1 := p - 3) (a2 := 2) (a3 := p - 1) (a4 := p - 2) (a5 := 1)
               (a6 := p - 2) (a7 := 3) (a8 := p - 2) (a9 := 0) (a10 := 1) (a11 := p - 1)
@@ -656,7 +661,7 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
           have hP2_P3d : (P : ℤ) ^ 2 * (((P : ℤ) ^ 3 + 1) * (d : ℤ)) ≡ pack6Z P 1 0 1 1 0 1 [ZMOD (P : ℤ) ^ 6 - 1] :=
             (hP3d.mul_left ((P : ℤ) ^ 2)).trans (pack6Z_mul_P2_modEq P 1 1 0 1 1 0)
           rw [← hP6_eq, heZ, add_mul, one_mul, mul_assoc]
-          refine ((hP2_P3d.mul_left ((p : ℤ) - 1)).add (by rw [hdZ])).trans (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
+          refine ((hP2_P3d.mul_left ((p : ℤ) - 1)).add (hdZ ▸ Int.ModEq.refl _)).trans (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
           have hd1z : (d1 : ℤ) = (p : ℤ) ^ 2 - 1 := by
             rw [hd1z_gen, hb0_top]; zify [(by omega : 1 ≤ p)]; ring
           have hd2z : (d2 : ℤ) = (p : ℤ) ^ 2 - 1 - (p : ℤ) * (a : ℤ) := by
@@ -683,12 +688,14 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
             (by omega) (by omega)
             (by
               have h1 : d0 + 0 - 1 = (p - 1) + p * (a - 1) := by
+                simp only [add_zero]
                 zify [(by omega : 1 ≤ d0), (by omega : 1 ≤ p), (by omega : 1 ≤ a)]
                 rw [hd0z_a]; ring
               rw [h1, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]; omega)
             (by omega) (by omega)
             (by
               have h1 : d1 + 1 - 0 = (b0 + 1) + p * (p - 1) := by
+                simp only [Nat.sub_zero]
                 zify [(by omega : 1 ≤ p)]; rw [hd1z_gen]; ring
               rw [h1, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]; omega)
         · exact h1P2_killer 2 (Or.inr rfl) heps2
@@ -763,8 +770,8 @@ theorem classification_n6_n12_arithmetic {p r d : ℕ} (hp : p.Prime) (hp7 : 7 �
     set k := 6 * r - j0
     have hpk : 1 ≤ p ^ k := Nat.one_le_pow k p hp.pos
     set d0 := starOp p (6 * r) (p ^ k) d
-    have hd0 := starOp_pos_and_le hp.two_le (by omega) hpk hd1
-    have hshift : d0 ≡ p ^ k * d [MOD p ^ (6 * r) - 1] := starOp_modEq hp.two_le (by omega) hpk hd1
+    have hd0 := starOp_pos_and_le (n := 6 * r) hp.two_le (by omega) hpk hd1
+    have hshift : d0 ≡ p ^ k * d [MOD p ^ (6 * r) - 1] := starOp_modEq (n := 6 * r) hp.two_le (by omega) hpk hd1
     have hdvd3 : p ^ (3 * r) - 1 ∣ p ^ (6 * r) - 1 := by
       rw [h6r, h3r, show P ^ 6 = (P ^ 3) ^ 2 by ring]; simpa using Nat.sub_dvd_pow_sub_pow (P ^ 3) 1 2
     have hdvd2 : p ^ (2 * r) - 1 ∣ p ^ (6 * r) - 1 := by
@@ -777,7 +784,7 @@ theorem classification_n6_n12_arithmetic {p r d : ℕ} (hp : p.Prime) (hp7 : 7 �
         have hp6 : 1 ≤ p ^ (6 * r) := Nat.one_le_pow (6 * r) p hp.pos
         conv_lhs => rw [show p ^ (6 * r) = 1 + (p ^ (6 * r) - 1) by omega]
         simpa using (Nat.modEq_zero_iff_dvd.mpr dvd_rfl).add_left 1
-      simpa using h1.pow a
+      simpa only [one_pow] using h1.pow a
     have hpkj : p ^ k * p ^ j ≡ 1 [MOD p ^ (6 * r) - 1] := by
       have hj_eq : j = j0 + 6 * r * (j / (6 * r)) := (Nat.mod_add_div j (6 * r)).symm
       rw [hj_eq, pow_add, ← mul_assoc, ← pow_add, Nat.sub_add_cancel (le_of_lt hj0_lt)]
@@ -853,7 +860,7 @@ theorem classification_n6_n12_arithmetic {p r d : ℕ} (hp : p.Prime) (hp7 : 7 �
       · left; simpa [hw0] using hd0_w
       · right; simpa [hwr, P] using hd0_w
     -- Apply Base-P CRT Reduction!
-    have hcrt := crt_reduction_3_mul_pow2 (by omega) hd0.1 (by rwa [← h6r]) hd0_mod3 hd0_mod2
+    have hcrt := crt_reduction_3_mul_pow2 (P := P) (by omega) hd0.1 (by rw [← h6r]; exact hd0.2) hd0_mod3 hd0_mod2
     -- Helper: lift planar DO from d0 back to d!
     have hlift_DO : ∀ x : ℕ, (x = 1 + P ^ 4 ∨ x = P + P ^ 3) →
         (x = d0 ∨ x ≡ P ^ 3 * d0 [MOD P ^ 6 - 1]) →
