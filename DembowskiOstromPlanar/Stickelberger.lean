@@ -377,11 +377,11 @@ private lemma wz_le_of_mul_le_mul_left {a b c : WithZero (Multiplicative ℤ)}
 private lemma wz_eq_of_sq_eq {x y : WithZero (Multiplicative ℤ)} (h : x ^ 2 = y ^ 2) :
     x = y := by
   by_cases hx : x = 0
-  · subst hx; simp only [zero_pow (by decide : 2 ≠ 0)] at h
-    exact (pow_eq_zero h.symm).symm
+  · subst hx; simp only [sq, zero_mul] at h
+    rcases mul_eq_zero.mp h.symm with hy | hy <;> exact hy.symm
   by_cases hy : y = 0
-  · subst hy; simp only [zero_pow (by decide : 2 ≠ 0)] at h
-    exact pow_eq_zero h
+  · subst hy; simp only [sq, zero_mul] at h
+    rcases mul_eq_zero.mp h with hx | hx <;> exact hx
   obtain ⟨x', rfl⟩ := WithZero.ne_zero_iff_exists.mp hx
   obtain ⟨y', rfl⟩ := WithZero.ne_zero_iff_exists.mp hy
   rw [← WithZero.coe_pow, ← WithZero.coe_pow, WithZero.coe_inj] at h
@@ -575,7 +575,9 @@ private lemma cyclotomic_poly_conj_val
         have hg_z : ∀ z : O, g.eval₂ (Int.castRingHom O) z =
             ((g.eval 1 : ℤ) : O) + (z - 1) * q.eval₂ (Int.castRingHom O) z := fun z => by
           have h := congrArg (Polynomial.eval₂ (Int.castRingHom O) z) hq
-          simp only [eval₂_sub, eval₂_C, eval₂_mul, eval₂_X, eval₂_one, eq_intCast] at h
+          simp only [eval₂_sub, eval₂_C, eval₂_mul, eval₂_X, eval₂_one] at h
+          change g.eval₂ (Int.castRingHom O) z - ((g.eval 1 : ℤ) : O) =
+            (z - 1) * q.eval₂ (Int.castRingHom O) z at h
           linear_combination h
         have hg1_notP : ((g.eval 1 : ℤ) : O) ∉ P := by
           intro hmem; apply hnotP; rw [hg_z ζp]
@@ -602,7 +604,9 @@ private lemma cyclotomic_poly_conj_val
           rcases hdvd1 with ⟨q0, hq0⟩
           have hg1_P : ((g.eval 1 : ℤ) : O) ∈ P := by
             have h := congrArg (Polynomial.eval₂ (Int.castRingHom O) ζp) hq0
-            simp only [eval₂_sub, eval₂_C, eval₂_mul, eval₂_X, eval₂_one, eq_intCast] at h
+            simp only [eval₂_sub, eval₂_C, eval₂_mul, eval₂_X, eval₂_one] at h
+            change g.eval₂ (Int.castRingHom O) ζp - ((g.eval 1 : ℤ) : O) =
+              (ζp - 1) * q0.eval₂ (Int.castRingHom O) ζp at h
             have h1 : ((g.eval 1 : ℤ) : O) = g.eval₂ (Int.castRingHom O) ζp -
                 π * q0.eval₂ (Int.castRingHom O) ζp := by simp only [π]; linear_combination -h
             rw [h1]; exact P.sub_mem hnotP (P.mul_mem_right _ hπ_mem_P)
@@ -612,9 +616,13 @@ private lemma cyclotomic_poly_conj_val
             have handvd : ¬ p ∣ a := fun h => hndvd (Int.natCast_dvd.mpr h)
             have haP : (a : O) ∈ P := by
               rcases Int.natAbs_eq (g.eval 1) with h | h
-              · have : (a : O) = ((g.eval 1 : ℤ) : O) := by exact_mod_cast h.symm
+              · have ha_z : (a : ℤ) = g.eval 1 := h.symm
+                have : (a : O) = ((g.eval 1 : ℤ) : O) := by
+                  rw [← ha_z, Int.cast_natCast]
                 rwa [this]
-              · have : (a : O) = -((g.eval 1 : ℤ) : O) := by exact_mod_cast (by linarith : (a : ℤ) = -(g.eval 1))
+              · have ha_z : (a : ℤ) = -(g.eval 1) := by simp only [a]; linarith
+                have : (a : O) = -((g.eval 1 : ℤ) : O) := by
+                  rw [← Int.cast_neg, ← ha_z, Int.cast_natCast]
                 rw [this]; exact P.neg_mem hg1_P
             exact hnot_mem_of_coprime a handvd haP
           rcases hp_dvd_g1 with ⟨c, hc⟩
@@ -732,7 +740,7 @@ private lemma stickelberger_gaussSum_val
     set C1 : O := -(∑ u : Fˣ, ((tr (u : F)).val : O) * ω u⁻¹)
     set R1 : O := -(∑ u : Fˣ, rem (tr (u : F)).val * ω u⁻¹)
     have hC1_mkP : mkP C1 = 1 := by
-      simp only [C1, map_neg, map_sum, map_mul, map_natCast, hω_mkP]
+      simp only [C1, mkP, map_neg, map_sum, map_mul, map_natCast, hω_mkP]
       have hcast : ∀ u : Fˣ, ((tr (u : F)).val : k) = ι (((tr (u : F)).val : F)) := fun u =>
         (map_natCast ι _).symm
       simp_rw [hcast, htr_eq, map_sum, Finset.sum_mul, ← map_mul]
@@ -755,7 +763,7 @@ private lemma stickelberger_gaussSum_val
           have h1 : ((p ^ n - 1 : ℕ) : F) + ((1 : ℕ) : F) = ((p ^ n : ℕ) : F) := by
             rw [← Nat.cast_add, Nat.sub_add_cancel (Nat.one_le_pow n p hp.pos)]
           simp only [Nat.cast_one] at h1
-          linear_combination h1 - hq0
+          linear_combination h1 + hq0
         · simp only [hi0, ↓reduceIte]
           let χi : Fˣ →* F :=
             { toFun := fun u => (u : F) ^ (p ^ i - 1)
@@ -789,6 +797,7 @@ private lemma stickelberger_gaussSum_val
           rw [haρ]; exact hρ_lt1
         exact Multiplicative.toAdd_lt.mp (WithZero.coe_lt_coe.mp h1)
       have hρ2_lt : ρ ^ 2 < ρ := by
+        change w.intValuation (ζp - 1) ^ 2 < w.intValuation (ζp - 1)
         rw [← haρ, ← WithZero.coe_pow, WithZero.coe_lt_coe, ← Multiplicative.toAdd_lt, toAdd_pow, nsmul_eq_mul]
         omega
       calc ρ ^ 2 * v R1 ≤ ρ ^ 2 * 1 := wz_mul_le_left (hv_le_one R1)
@@ -822,7 +831,7 @@ private lemma stickelberger_gaussSum_val
           rw [this, hu', one_mul] }
     refine Fintype.sum_equiv frobU _ _ fun u => ?_
     change ψ (u : F) * (ω u⁻¹) ^ (p * j) = ψ (((u ^ p : Fˣ) : F)) * (ω (u ^ p)⁻¹) ^ j
-    rw [Units.val_pow_eq_pow_val, inv_pow, map_pow, ← pow_mul]
+    rw [Units.val_pow_eq_pow_val, ← inv_pow, map_pow, ← pow_mul]
     congr 1
     simp only [ψ, htr_frob]
   have hGp_pow : ∀ i : ℕ, Gp (p ^ i) = Gp 1 := fun i => by
@@ -905,7 +914,7 @@ private lemma stickelberger_gaussSum_val
           simp only [ω0, u.ne_zero, ↓reduceDIte]
           rw [show Units.mk0 (u : F) u.ne_zero = u from Units.ext rfl]
         have hω0_mkP : ∀ x : F, x ≠ 0 → mkP (ω0 x) = (ι x)⁻¹ := fun x hx => by
-          simp only [ω0, hx, ↓reduceDIte, hω_mkP]
+          simp only [ω0, hx, ↓reduceDIte, mkP, hω_mkP]
           have : (Units.mk0 x hx)⁻¹.1 = x⁻¹ := rfl
           rw [this, map_inv₀]
         let Jab : O := ∑ t : F, (ω0 t) ^ a * (ω0 (1 - t)) ^ b
@@ -982,7 +991,7 @@ private lemma stickelberger_gaussSum_val
             simp only [Jab, map_sum, map_mul, map_pow]
             refine Finset.sum_congr rfl fun t _ => ?_
             by_cases ht0 : t = 0
-            · subst ht0; simp [ω0, zero_pow (pow_ne_zero i hp.ne_zero), zero_pow (by omega : A ≠ 0)]
+            · subst ht0; simp [ω0, zero_pow (show a ≠ 0 from pow_ne_zero i hp.ne_zero), zero_pow (by omega : A ≠ 0)]
             · by_cases ht1 : t = 1
               · subst ht1; simp [ω0, sub_self, zero_pow (by omega : b ≠ 0), zero_pow (by omega : B ≠ 0)]
               · have h1t : 1 - t ≠ 0 := sub_ne_zero.mpr (Ne.symm ht1)
@@ -998,7 +1007,7 @@ private lemma stickelberger_gaussSum_val
                   have hιy : ι y ≠ 0 := fun h => hy (ι.injective (by rwa [map_zero]))
                   apply mul_left_cancel₀ (pow_ne_zero r hιy)
                   rw [← mul_pow, mul_inv_cancel₀ hιy, one_pow, hmul]
-                rw [hpow_inv t ht0 a (by omega), hpow_inv (1 - t) h1t b (by omega), ← map_mul]
+                rw [hpow_inv t ht0 a (by omega), hpow_inv (1 - t) h1t b (by omega), map_pow, map_pow]; rfl
           have hsum_F : ∑ t : F, t ^ A * (1 - t) ^ B = 0 := ι.injective (by rw [← hmk_Jab, h0, map_zero])
           have hexp : ∑ t : F, t ^ A * (1 - t) ^ B =
               ((-1 : F) ^ (a + 1)) * ((Nat.choose B a : ℕ) : F) := by
@@ -1034,7 +1043,7 @@ private lemma stickelberger_gaussSum_val
                     have h1 : ((p ^ n - 1 : ℕ) : F) + ((1 : ℕ) : F) = ((p ^ n : ℕ) : F) := by
                       rw [← Nat.cast_add, Nat.sub_add_cancel (Nat.one_le_pow n p hp.pos)]
                     simp only [Nat.cast_one] at h1
-                    linear_combination h1 - hq0
+                    linear_combination h1 + hq0
                   · intro x _ hnot
                     have hx0 : x = 0 := by
                       by_contra hne; exact hnot (Finset.mem_image.mpr ⟨Units.mk0 x hne, Finset.mem_univ _, rfl⟩)
@@ -1084,8 +1093,8 @@ private lemma stickelberger_gaussSum_val
               omega
             have hpow_n : p ^ n = p ^ i * (p * p ^ (n - 1 - i)) := by
               rw [← pow_succ', ← pow_add]; congr 1; omega
+            have hp1 : 1 ≤ p ^ i := Nat.one_le_pow i p hp.pos
             have hB_eq : B = (p ^ i - 1 - jlo) + p ^ i * ((p - ji) + p * (p ^ (n - 1 - i) - 1 - jhi)) := by
-              have hp1 : 1 ≤ p ^ i := Nat.one_le_pow i p hp.pos
               have hp2 : 1 ≤ p ^ (n - 1 - i) := Nat.one_le_pow (n - 1 - i) p hp.pos
               have hbz : (b : ℤ) = (jlo : ℤ) + (p : ℤ) ^ i * (((ji : ℤ) - 1) + (p : ℤ) * (jhi : ℤ)) := by
                 have hcast := congrArg (Nat.cast (R := ℤ)) hb_eq
@@ -1106,13 +1115,14 @@ private lemma stickelberger_gaussSum_val
           have := digitSum_eq_sum_digits hp.two_le n j hj_lt
           have hmem : i ∈ Finset.range n := Finset.mem_range.mpr hi_lt
           have hle : (j / p ^ i) % p ≤ digitSum p j := by
-            rw [this]; exact Finset.single_le_sum (fun _ _ => Nat.zero_le _) hmem
+            rw [this]
+            exact Finset.single_le_sum (f := fun k => (j / p ^ k) % p) (fun _ _ => Nat.zero_le _) hmem
           omega
         have hih_b : v (Gp b) = ρ ^ (s - 1) := ih (s - 1) (by omega) b hdig_b hb1 hb2
         have hv_Gpa : v (Gp a) = ρ := by rw [show a = p ^ i from rfl, hGp_pow, hv_Gp_one]
         have hv_eq : v (Gp a) * v (Gp b) = v (Gp j) := by
           have h1 := congrArg v hGJ
-          rw [map_mul, map_mul, Valuation.map_neg, hv_Jab, one_mul] at h1
+          rw [map_mul, map_mul, Valuation.map_neg v Jab, hv_Jab, one_mul] at h1
           exact h1
         rw [← hv_eq, hv_Gpa, hih_b, ← pow_succ', Nat.sub_add_cancel hs_pos]
   intro j hj1 hj2
@@ -1153,11 +1163,10 @@ theorem planar_monomial_stickelberger_bound
   -- Step 1: Work in O = 𝓞 (CyclotomicField m ℚ)!
   let K := CyclotomicField m ℚ
   haveI : NumberField K := inferInstanceAs (NumberField (CyclotomicField m ℚ))
-  haveI : IsCyclotomicExtension {m} ℚ K :=
-    inferInstanceAs (IsCyclotomicExtension {m} ℚ (CyclotomicField m ℚ))
   let O := NumberField.RingOfIntegers K
-  let ζK : K := IsCyclotomicExtension.zeta m ℚ K
-  have hζK : IsPrimitiveRoot ζK m := IsCyclotomicExtension.zeta_spec m ℚ K
+  have hcyc := CyclotomicField.isCyclotomicExtension m ℚ
+  obtain ⟨ζK, hζK⟩ : ∃ r : K, IsPrimitiveRoot r m :=
+    hcyc.exists_isPrimitiveRoot (Set.mem_singleton m) (Nat.ne_of_gt hm_pos)
   have hζK_int : IsIntegral ℤ ζK := by
     refine ⟨X ^ m - 1, monic_X_pow_sub_C 1 (Nat.ne_of_gt hm_pos), ?_⟩
     simp [hζK.pow_eq_one]
@@ -1370,17 +1379,14 @@ theorem planar_monomial_stickelberger_bound
   let ι : F →+* k :=
     { toFun := fun x => aeval zc (polyOf x)
       map_one' := by
-        dsimp only
         have h1 : aeval (gen : F) (polyOf 1) = aeval (gen : F) 1 := by rw [hpolyOf, map_one]
         rw [hpoly_eq _ _ h1, map_one]
       map_mul' := fun x y => by
-        dsimp only
         have h1 : aeval (gen : F) (polyOf (x * y)) = aeval (gen : F) (polyOf x * polyOf y) := by
           rw [hpolyOf, map_mul, hpolyOf, hpolyOf]
         rw [hpoly_eq _ _ h1, map_mul]
       map_zero' := by simp [polyOf]
       map_add' := fun x y => by
-        dsimp only
         have h1 : aeval (gen : F) (polyOf (x + y)) = aeval (gen : F) (polyOf x + polyOf y) := by
           rw [hpolyOf, map_add, hpolyOf, hpolyOf]
         rw [hpoly_eq _ _ h1, map_add] }
@@ -1430,7 +1436,7 @@ theorem planar_monomial_stickelberger_bound
   have hω_mkP : ∀ u : Fˣ, mkP (ω u) = ι (u : F) := fun u => by
     change mkP (ζ0 ^ logG u) = ι (u : F)
     conv_rhs => rw [← hlog_pow u]
-    rw [Units.val_pow_eq_pow_val, map_pow, hι_gen, map_pow]
+    rw [Units.val_pow_eq_pow_val, map_pow mkP, map_pow ι, hι_gen]
     simp [ζ0, map_pow]
   have hv_ω : ∀ u : Fˣ, v (ω u) = 1 := fun u => by
     rw [hv_one_iff]
@@ -1549,8 +1555,9 @@ theorem planar_monomial_stickelberger_bound
       refine Fintype.sum_equiv (Equiv.mulLeft (-1 : Fˣ)) _ _ fun u => ?_
       change ψ (-(u : F)) * (ω u⁻¹) ^ j =
         (ω (-1 : Fˣ)) ^ j * (ψ ((((-1 : Fˣ) * u : Fˣ) : F)) * (ω ((-1 : Fˣ) * u)⁻¹) ^ j)
-      simp only [Units.val_mul, Units.val_neg, Units.val_one, neg_mul, one_mul,
-                 mul_inv_rev, inv_neg, inv_one, map_mul, mul_pow]
+      have hinv_neg1 : (-1 : Fˣ)⁻¹ = -1 := Units.ext (by simp)
+      rw [Units.val_mul, Units.val_neg, Units.val_one, neg_mul, one_mul,
+          mul_inv_rev, hinv_neg1, map_mul, mul_pow]
       have hneg_sq : (ω (-1 : Fˣ)) ^ j * (ω (-1 : Fˣ)) ^ j = 1 := by
         rw [← mul_pow, ← map_mul, neg_mul_neg, one_mul, map_one, one_pow]
       calc ψ (-(u : F)) * (ω u⁻¹) ^ j
@@ -1585,7 +1592,7 @@ theorem planar_monomial_stickelberger_bound
   by_cases hk_top : k = q - 1
   · let D0 : O := ∑ a : Fˣ, (ω a⁻¹) ^ e * S (a : F) 0
     have hD0_id : D0 = -(((q - 1 : ℕ) : O) * Gp e) := by
-      simp only [D0, S, mul_zero, sub_zero, Finset.mul_sum]
+      simp only [D0, S, zero_mul, sub_zero, Finset.mul_sum]
       rw [Finset.sum_comm]
       have hx0 : ∑ a : Fˣ, (ω a⁻¹) ^ e * ψ ((a : F) * (0 : F) ^ d) = 0 := by
         simp only [zero_pow (by omega : d ≠ 0), mul_zero, hψ_zero, mul_one]
@@ -1597,7 +1604,7 @@ theorem planar_monomial_stickelberger_bound
           ψ (((a * x ^ d : Fˣ) : F)) * (ω (a * x ^ d)⁻¹) ^ e
         rw [Units.val_mul, Units.val_pow_eq_pow_val, mul_inv_rev, map_mul, mul_pow]
         have hxd : (ω (x ^ d)⁻¹) ^ e = 1 := by
-          rw [inv_pow, map_pow, ← pow_mul, mul_comm d e, hω_ed_k, hk_top, hω_pow_qm1]
+          rw [← inv_pow, map_pow, ← pow_mul, mul_comm d e, hω_ed_k, hk_top, hω_pow_qm1]
         rw [hxd, one_mul, mul_comm]
       rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image (fun u : Fˣ => (u : F))))]
       · rw [Finset.sum_image (fun u _ v _ h => Units.ext h)]
@@ -1644,7 +1651,7 @@ theorem planar_monomial_stickelberger_bound
                   change (ω a⁻¹) ^ e * ψ ((a : F) * (x : F) ^ d) =
                     (ω x) ^ (e * d) * (ψ (((a * x ^ d : Fˣ) : F)) * (ω (a * x ^ d)⁻¹) ^ e)
                   rw [Units.val_mul, Units.val_pow_eq_pow_val, mul_inv_rev, map_mul, mul_pow,
-                      inv_pow, map_pow, ← pow_mul]
+                      ← inv_pow, map_pow, ← pow_mul]
                   have hcan : (ω x) ^ (e * d) * (ω x⁻¹) ^ (d * e) = 1 := by
                     rw [mul_comm d e, ← mul_pow, hω_inv, one_pow]
                   calc (ω a⁻¹) ^ e * ψ ((a : F) * (x : F) ^ d)
@@ -1688,7 +1695,8 @@ theorem planar_monomial_stickelberger_bound
           hS_val a.1 u.1 a.ne_zero]
     rw [hD_id, map_mul, map_mul, hv_qm1, one_mul, hv_Gm, hv_Gp e he1 he_le2,
         hv_Gp (q - 1 - k) (by omega) (by omega), ← pow_add, hρ_pow_le_iff] at hv_D_le
-    have hcomp := digitSum_add_sub_pow_pred hp.two_le n k (by omega)
+    have hcomp : digitSum p k + digitSum p (q - 1 - k) = n * (p - 1) :=
+      digitSum_add_sub_pow_pred hp.two_le n k (by omega)
     omega
 
 /-! ## Section 3: Unconditional End-to-End Classifications of Planar Monomials -/
@@ -1880,8 +1888,9 @@ theorem planar_monomial_pow2 :
       rw [pow_zero, pow_one] at hcard hd2
       rw [pow_zero]
       rw [planar_monomial_p1 hp (by omega) hcard hd1 hd2]
-      exact ⟨fun h => ⟨0, by omega, by simp [h]⟩,
-        fun ⟨i, hi, h⟩ => by have hi0 : i = 0 := by omega; subst hi0; simpa using h⟩
+      exact ⟨fun h => ⟨0, by omega, by simp [h]⟩, fun ⟨i, hi, h⟩ => by
+        have hi0 : i = 0 := by omega
+        subst hi0; simpa using h⟩
   | succ k ih =>
       intro F _ _ p d hp hp7 hcard hd1 hd2
       by_cases hk0 : k = 0
