@@ -223,14 +223,15 @@ lemma digitSum_modEq {p : ℕ} (hp : 2 ≤ p) : ∀ x : ℕ, digitSum p x ≡ x 
   induction x using Nat.strong_induction_on with
   | ind x ih =>
     by_cases hx : x = 0
-    · subst hx; simp
+    · subst hx; exact Nat.ModEq.refl 0
     · rw [digitSum_eq hp hx]
       have hlt : x / p < x := Nat.div_lt_self (Nat.pos_of_ne_zero hx) hp
       have h1 := ih (x / p) hlt
       have hp1' : p * (x / p) ≡ x / p [MOD p - 1] := by
-        have hsub : p = (p - 1) + 1 := by omega
-        conv_lhs => rw [hsub, add_mul, one_mul]
-        exact Nat.ModEq.add_right (x / p) (Nat.modEq_zero_iff_dvd.mpr (dvd_mul_right (p - 1) (x / p)))
+        have hcalc : p * (x / p) = (p - 1) * (x / p) + (x / p) := by
+          zify [(by omega : 1 ≤ p)]; ring
+        rw [hcalc]
+        simpa using (Nat.modEq_zero_iff_dvd.mpr (dvd_mul_right (p - 1) (x / p))).add_right (x / p)
       have hsum : x % p + digitSum p (x / p) ≡ x % p + p * (x / p) [MOD p - 1] :=
         Nat.ModEq.add_left (x % p) (h1.trans hp1'.symm)
       simpa [Nat.mod_add_div] using hsum
@@ -451,7 +452,7 @@ lemma digitSum_starOp_mul_p {p n x : ℕ} (hp : 2 ≤ p) (hn : 1 ≤ n)
     have hy_pos : 1 ≤ y := by
       by_contra hy0
       simp only [y] at hy0
-      have hq0 : q = 0 := by omega
+      have hq0 : q = 0 := by nlinarith
       have hr0 : r = 0 := by nlinarith
       have : x = 0 := by rw [hx_decomp, hq0, hr0]; simp
       omega
@@ -464,7 +465,7 @@ lemma digitSum_starOp_mul_p {p n x : ℕ} (hp : 2 ≤ p) (hn : 1 ≤ n)
         zify [hpn] at h1 ⊢
         simp only [y]; push_cast; linarith
       rw [hdiff]
-      exact ((Nat.modEq_zero_iff_dvd.mpr (dvd_mul_left (p ^ n - 1) q)).add_left y).symm
+      simpa using (Nat.modEq_zero_iff_dvd.mpr (dvd_mul_left (p ^ n - 1) q)).add_left y
     have hstar : starOp p n p x = y :=
       starOp_eq_of_modEq hp hn (by omega) hx1 hy_pos (by omega) hmod
     rw [hstar, digitSum_add_mul hp hq_lt]
@@ -749,8 +750,9 @@ lemma card_fixedSubfield {F : Type*} [Field F] [Fintype F]
       constructor
       · intro i j hij
         have hu : g ^ (t * i.1) = g ^ (t * j.1) := Units.ext (congrArg Subtype.val hij)
-        have hlt_i : t * i.1 < orderOf g := by rw [hord, ht, mul_comm]; exact Nat.mul_lt_mul_of_pos_left i.2 ht_pos
-        have hlt_j : t * j.1 < orderOf g := by rw [hord, ht, mul_comm]; exact Nat.mul_lt_mul_of_pos_left j.2 ht_pos
+        clear hij
+        have hlt_i : t * i.1 < orderOf g := by rw [hord, ht, mul_comm (p ^ m - 1) t]; exact Nat.mul_lt_mul_of_pos_left i.2 ht_pos
+        have hlt_j : t * j.1 < orderOf g := by rw [hord, ht, mul_comm (p ^ m - 1) t]; exact Nat.mul_lt_mul_of_pos_left j.2 ht_pos
         have heq_mul : t * i.1 = t * j.1 := by
           wlog hle : t * i.1 ≤ t * j.1 generalizing i j
           · exact (this j i hu.symm hlt_j hlt_i (le_of_not_ge hle)).symm
@@ -793,10 +795,10 @@ lemma card_fixedSubfield {F : Type*} [Field F] [Fintype F]
           exact Nat.dvd_of_mul_dvd_mul_left (by omega) hdvd_ord
         rcases ht_dvd with ⟨j, hj⟩
         have hj_lt : j < p ^ m - 1 := by
-          rw [hj, hord, ht, mul_comm] at hr_lt
+          rw [hj, hord, ht, mul_comm (p ^ m - 1) t] at hr_lt
           exact Nat.lt_of_mul_lt_mul_left hr_lt
         refine ⟨⟨j, hj_lt⟩, Subtype.ext ?_⟩
-        rw [← hj]; simpa [u] using congrArg Units.val hgr
+        dsimp only; rw [← hj]; simpa [u] using congrArg Units.val hgr
     rw [← Fintype.card_of_bijective hbij, Fintype.card_fin]
   -- Now add the zero element 0 ∈ fixedSubfield F p m
   have hsplit : Fintype.card (fixedSubfield F p m) =
@@ -942,7 +944,8 @@ lemma isPlanar_do_monomial_iff {F : Type*} [Field F] [Fintype F]
             have hpow : p ^ b = p ^ (b % a) * p ^ (a * (b / a)) := by
               rw [← pow_add, Nat.mod_add_div]
             zify [h1, h2, h3]
-            rw [hpow]; push_cast; ring
+            have hpowz : (p : ℤ) ^ b = (p : ℤ) ^ (b % a) * (p : ℤ) ^ (a * (b / a)) := by exact_mod_cast hpow
+            rw [hpowz]; ring
           have hdvd : p ^ a - 1 ∣ p ^ (a * (b / a)) - 1 := by
             rw [pow_mul]; simpa using Nat.sub_dvd_pow_sub_pow (p ^ a) 1 (b / a)
           rcases hdvd with ⟨q, hq⟩
@@ -1051,7 +1054,7 @@ lemma isPlanar_do_monomial_iff {F : Type*} [Field F] [Fintype F]
         have hM : (M : ℤ) = (D : ℤ) * (s : ℤ) := by exact_mod_cast hs
         have hD : (D : ℤ) = ((p ^ k - 1 : ℕ) : ℤ) * a + ((p ^ n - 1 : ℕ) : ℤ) * b := hbez
         rw [hM, hD, hord]; ring
-      rw [hexp, zpow_add, zpow_mul, zpow_natCast, pow_orderOf_eq_one, one_zpow, mul_one]
+      rw [hexp, zpow_add, zpow_mul, zpow_natCast, zpow_natCast, pow_orderOf_eq_one, one_zpow, mul_one]
     exact hno yU.1 yU.ne_zero (by simpa using congrArg Units.val hyU_pow)
   · intro hodd_q y hy0 hy_eq
     let u : Fˣ := Units.mk0 y hy0
@@ -1068,7 +1071,7 @@ lemma isPlanar_do_monomial_iff {F : Type*} [Field F] [Fintype F]
         | ofNat m =>
             have hm : gen ^ m = 1 := by simpa using h1
             rcases orderOf_dvd_of_pow_eq_one hm with ⟨t, ht⟩
-            exact ⟨(t : ℤ), by exact_mod_cast ht⟩
+            exact ⟨(t : ℤ), by change (m : ℤ) = _; exact_mod_cast ht⟩
         | negSucc m =>
             have h1' : (gen ^ (m + 1))⁻¹ = 1 := by simpa [zpow_negSucc] using h1
             rcases orderOf_dvd_of_pow_eq_one (inv_eq_one.mp h1') with ⟨t, ht⟩

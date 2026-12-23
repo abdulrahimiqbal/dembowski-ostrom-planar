@@ -32,9 +32,9 @@
 \newcommand{\starop}{\mathbin{\star}}
 \newcommand{\Op}{\operatorname{Op}}
 
-\title[Beierle--Beyne's Conjecture and Planar Monomials over $\F_{p^6}$ and $\F_{p^{12}}$]{%
-Beierle--Beyne's Digit-Sum Conjecture and Classification of\\
-Planar Monomials over $\mathbb{F}_{p^6}$ and $\mathbb{F}_{p^{12}}$}
+\title[\texorpdfstring{Beierle--Beyne's Conjecture and Planar Monomials over $\F_{p^6}$ and $\F_{p^{12}}$}{Beierle-Beyne's Conjecture and Planar Monomials over F_{p^6} and F_{p^{12}}}]{%
+Beierle--Beyne's Digit-Sum Conjecture and\\
+Classification of Planar Monomials over \texorpdfstring{$\mathbb{F}_{p^6}$ and $\mathbb{F}_{p^{12}}$}{F_{p^6} and F_{p^{12}}}}
 
 \author{Abdul Rahim Iqbal}
 \date{December 23, 2026}
@@ -185,7 +185,7 @@ for all $n = 2$, and for all $n = 3$ ($p > 5$), and we harness a new
 base-$P$ two-subfield CRT architecture to classify all planar monomials over
 $\F_{p^6}$ and $\F_{p^{12}}$ for every prime $p > 5$.
 
-\begin{theorem}[Theorem~1: Full reduction of Conjecture~5.1, Remark~5.2, and complete $n=2$]\label{thm:main1}
+\begin{theorem}[Full reduction of Conjecture~5.1, Remark~5.2, and complete $n=2$]\label{thm:main1}
 Let $p$ be a prime and $n \ge 1$.
 \begin{enumerate}
   \item For every $1 \le d \le p^n - 1$ with
@@ -202,7 +202,7 @@ Let $p$ be a prime and $n \ge 1$.
 \end{enumerate}
 \end{theorem}
 
-\begin{theorem}[Theorem~2: Complete resolution of Conjecture~5.1 for $n=3$, all $p > 5$]\label{thm:main2}
+\begin{theorem}[Complete resolution of Conjecture~5.1 for $n=3$, all $p > 5$]\label{thm:main2}
 For every prime $p \ge 7$ and every $1 \le d \le p^3 - 1$ with
 $d \not\equiv 1, (p+1)/2 \pmod{p-1}$ and $s_p(d) \neq 2$, there exists an
 explicit $1 \le e \le p^3 - 1$ such that
@@ -212,7 +212,7 @@ Consequently, for every prime $p > 5$, a monomial $x \mapsto x^d$
 $d = p^i + p^j$ for some $0 \le i \le j < 3$.
 \end{theorem}
 
-\begin{theorem}[Theorem~3: Classification of planar monomials over $\F_{p^6}$ and $\F_{p^{12}}$]\label{thm:main3}
+\begin{theorem}[Classification of planar monomials over $\F_{p^6}$ and $\F_{p^{12}}$]\label{thm:main3}
 Let $p > 5$ be a prime and let $n \in \{6, 12\}$. For $1 \le d \le p^n - 1$,
 the monomial $x \mapsto x^d$ is planar over $\F_{p^n}$ if and only if
 $d = p^i + p^j$ for some $0 \le i \le j < n$ with $n / \gcd(j - i, n)$ odd;
@@ -225,7 +225,7 @@ equivalently:
 \end{itemize}
 \end{theorem}
 
-\begin{theorem}[Theorem~4: All-$k$ base-$P$ CRT reduction and Families~1--3 for $n = 3 \cdot 2^k$]\label{thm:main4}
+\begin{theorem}[All-$k$ base-$P$ CRT reduction and Families~1--3 for $n = 3 \cdot 2^k$]\label{thm:main4}
 Let $p > 5$ be a prime, $k \ge 1$, $r = 2^{k-1}$, $P = p^r$, and $n = 6r = 3 \cdot 2^k$.
 \begin{enumerate}
   \item \textbf{Case~A (all even $n = 2m$, $m \ge 2$).} If
@@ -257,7 +257,7 @@ mixed-valuation digits lie in $\{0, p-1\}$ remain open beyond our universal
 sub-theorems.
 \end{remark}
 
-\begin{theorem}[Theorem~5: Global cyclotomic proof of Stickelberger's monomial degree bound]\label{thm:stickelberger}
+\begin{theorem}[Global cyclotomic proof of Stickelberger's monomial degree bound]\label{thm:stickelberger}
 Let $p$ be an odd prime, $n \ge 1$, $q = p^n$, and $1 \le d \le q - 1$. If
 $x \mapsto x^d$ is planar over $\F_q$, then
 $s_p(e \starop d) - s_p(e) \le \frac{n(p - 1)}{2}$ for all
@@ -321,10 +321,10 @@ Let $p \ge 5$ be a prime, $n \ge 1$, and suppose $x \mapsto x^d$
   unique subfield $\F_{p^m} = \{x \in \F_{p^n} : x^{p^m} = x\}$ is planar.
   \item Over $\F_p$, $x \mapsto x^{(p+1)/2}$ is not planar: the derivative
   $D_1(x) = (x+1)^{(p+1)/2} - x^{(p+1)/2}$ satisfies $D_1(0) = 1$,
-  $D_1(-1) = \pm 1$, and $D_1(x) = (x+1)\chi(x+1) - x\chi(x)$ where
+  $D_1(-1) = \chi(-1)$, and $D_1(x) = (x+1)\chi(x+1) - x\chi(x)$ where
   $\chi(t) = t^{(p-1)/2} \in \{\pm 1\}$; checking the signs of
-  $\chi(2), \chi(3), \chi(-1)$ produces an explicit collision among
-  $\{0, 1, 2, -1, -2\}$.
+  $\chi(-1), \chi(2), \chi(3)$ produces an explicit collision among
+  $\{0, 1, 2, 3, -1\}$.
   \item Consequently, $d \equiv 2 \pmod{p - 1}$.
 \end{enumerate}
 \end{lemma}
@@ -332,14 +332,15 @@ Let $p \ge 5$ be a prime, $n \ge 1$, and suppose $x \mapsto x^d$
 (1) For $a \in \F_{p^m}^\times$, $x \mapsto (x+a)^d - x^d$ maps $\F_{p^m}$
 into $\F_{p^m}$ and is injective (being injective on $\F_{p^n}$), hence
 bijective on the finite set $\F_{p^m}$.
-(2) Let $m = (p+1)/2$, so $t^m = t\chi(t)$ with $\chi(t) = t^{(p-1)/2}$.
-If $\chi(-1) = -1$ ($p \equiv 3 \pmod 4$), then $D_1(-1) = 1 = D_1(0)$.
-Otherwise $\chi(-1) = 1$ ($p \equiv 1 \pmod 4$), so $D_1(-1) = -1$ and
-$D_1(-2) = (-1)^m - (-2)^m = -1 + 2\chi(2)$.
+(2) Let $m = (p - 1)/2$, so $t^{(p+1)/2} = t\chi(t)$ with $\chi(t) = t^m$.
+We have $D_1(0) = 1$ and $D_1(-1) = -(-1)^{m+1} = \chi(-1)$.
+If $\chi(-1) = 1$ ($p \equiv 1 \pmod 4$), then $D_1(-1) = 1 = D_1(0)$.
+Otherwise $\chi(-1) = -1$ ($p \equiv 3 \pmod 4$), so $D_1(-1) = -1$, and
+$\chi(4) = \chi(2)^2 = 1$.
 If $\chi(2) = 1$, then $D_1(1) = 2 - 1 = 1 = D_1(0)$.
+If $\chi(2) = -1$ and $\chi(3) = 1$, then $D_1(3) = 4 - 3 = 1 = D_1(0)$.
 If $\chi(2) = -1$ and $\chi(3) = -1$, then $D_1(2) = -3 - (-2) = -1 = D_1(-1)$.
-If $\chi(2) = -1$ and $\chi(3) = 1$, then $D_1(1) = -2 - 1 = -3 = D_1(-2)$.
-Since $p \ge 5$, all pairs of witnesses are distinct in $\F_p$.
+Since $p \ge 5$, in each case the colliding inputs are distinct in $\F_p$.
 (3) By (1), $x \mapsto x^{d_1}$ ($d_1 = d \bmod (p-1) \in \{1, \dots, p-1\}$)
 is planar over $\F_p$. Clearly $d_1 \neq 1$ (since $(x+1)^1 - x^1 = 1$ is
 constant), and $d_1 \neq (p+1)/2$ by (2). If $d_1 \neq 2$, then
@@ -511,7 +512,7 @@ If $e = q - 1$, then $s_p(k) - s_p(e) \le 0$. Otherwise $1 \le e \le q - 2$:
 \end{itemize}
 \end{proof}
 
-\section{Theorem~1: Full Reduction of Conjecture~5.1, Remark~5.2, and Complete $n = 2$}\label{sec:thm1}
+\section{Full Reduction of Conjecture~5.1, Remark~5.2, and Complete \texorpdfstring{$n = 2$}{n = 2}}\label{sec:thm1}
 
 \begin{proof}[Proof of Theorem~\ref{thm:main1}]
 First prove part~(2): let $m \ge 5$ be odd, $3 \le r \le (m - 1)/2$, and
@@ -552,7 +553,7 @@ possibility is $s_p(d) = p + 1$ (which requires $p \ge 5$). Then $e = 1$
 already satisfies $s_p(1 \starop d) - s_p(1) = p > p - 1 = \frac{2(p-1)}{2}$.
 \end{proof}
 
-\section{Theorem~2: Complete Resolution of Conjecture~5.1 for $n = 3$}\label{sec:thm2}
+\section{Complete Resolution of Conjecture~5.1 for \texorpdfstring{$n = 3$}{n = 3}}\label{sec:thm2}
 
 By Theorem~\ref{thm:main1}(1), to settle Conjecture~\ref{conj:bb51} for
 $n = 3$ and every prime $p \ge 7$, it suffices to treat
@@ -721,7 +722,7 @@ Case~4b-ii & $3s \le p - 6$, $d_2 = 1$, $d_1 = s$ & Type~B & $b = \lfloor\frac{p
 \end{tabular}
 \end{table}
 
-\section{Theorem~4: Base-$P$ Two-Subfield CRT Reduction and Families~1--3 for $n = 3 \cdot 2^k$}\label{sec:crt-families}
+\section{Base-\texorpdfstring{$P$}{P} Two-Subfield CRT Reduction and Families~1--3 for \texorpdfstring{$n = 3 \cdot 2^k$}{n = 3 * 2^k}}\label{sec:crt-families}
 
 We now turn to the infinite tower $n = 3 \cdot 2^k$ ($k \ge 1$). Write
 $r = 2^{k-1} \ge 1$, $P = p^r$, and $n = 6r$. Every $0 \le x < P^6$ is written
@@ -741,7 +742,7 @@ Up to a cyclic $p$-shift, every non-DO exponent has the form
     + p^{m + r_0}\bigl((p - t) + p(p^s - 1 - U)\bigr),
 \]
 where $m = r_0 + s + 2$, $1 \le t \le p - 1$, and $0 \le U < p^s$.
-In our formalization (`CaseAEven.lean`), encoding the middle digits by the
+In our formalization (\texttt{CaseAEven.lean}), encoding the middle digits by the
 single integer $U < p^s$ reduces Beierle--Beyne's Lemma~4.4 to a single
 clean integer carry equation $v = (2 - p)U - u_0 + u_s p^s$, proving
 Theorem~\ref{thm:main4}(1) for all $m \ge 2$ and all primes $p \ge 7$ (and
@@ -863,9 +864,7 @@ $s_p(e \starop d) - s_p(e) = 3r(p - 1) + 4 > 3r(p - 1)$.
     $e = K_0(v) = (p^v - 1)(P^3 + 1) + (1 - P^3 + P^4) = (p^v, 0, 0, p^v - 2, 1, 0)_P$
     ($s_p(e) = v(p-1) + 1$). Splitting $2t < P$ vs.\ $2t > P$, exact
     base-$p^v$ decomposition yields $\Delta = (3r + v)(p - 1) + 1 > 3r(p - 1)$
-    for $2t < P$ and $\Delta = (3r + v)(p - 1) + 1$ for $2t > P$ as well
-    (specifically $s_p(e \starop d) - s_p(e) = (3r + v)(p - 1) + 1$ in both
-    subcases, exceeding $3r(p-1)$ by at least $p$).
+    in both subcases.
   \end{itemize}
 \end{itemize}
 
@@ -888,8 +887,8 @@ $s_p(e \starop d) - s_p(e) = 3r(p - 1) + 4 > 3r(p - 1)$.
   \item \emph{Case~4 ($p \mid t$):} Write $t = p^v t'$ with $1 \le v < r$,
   $p \nmid t'$. If $t' \bmod p = 1$ and $2t < P$, take $e = Q_0(v)$, yielding
   $\Delta = (3r + v)(p - 1) > 3r(p - 1)$. Otherwise take $e = K_0(v)$, yielding
-  $\Delta = (3r + v)(p - 1) - 1 > 3r(p - 1)$ (for $2t < P$, $t' \bmod p \neq 1$)
-  or $\Delta = (3r + v)(p - 1) - 1 > 3r(p - 1)$ (for $2t > P$).
+  $\Delta = (3r + v)(p - 1) - 1 > 3r(p - 1)$ in both remaining subcases
+  ($2t < P$ with $t' \bmod p \neq 1$, and $2t > P$).
 \end{itemize}
 
 \subsection{Family~4 ($c = (1,1,1)$): Universal Sub-Theorems~1--3 for all $r \ge 1$}
@@ -934,7 +933,7 @@ the following three all-$r$ regimes:
 \end{enumerate}
 \end{proposition}
 
-\section{Theorem~3: Complete Classification over $\F_{p^6}$ and $\F_{p^{12}}$}\label{sec:n6n12}
+\section{Complete Classification over \texorpdfstring{$\F_{p^6}$ and $\F_{p^{12}}$}{F_{p^6} and F_{p^{12}}}}\label{sec:n6n12}
 
 \subsection{Immediate closure of $n = 6$ ($r = 1$, $P = p$)}
 When $r = 1$, every $d_0, d_1 \in \{1, \dots, p - 1\}$ satisfies $p \nmid d_0$
@@ -1108,7 +1107,7 @@ Theorem~\ref{thm:main4}(1) (Case~A) & \texttt{CaseAEven.lean} & \texttt{bbD\_vio
 Theorem~\ref{thm:main4}(2) (CRT) & \texttt{BasePFamilies.lean} & \texttt{crt\_reduction\_3\_mul\_pow2} \\
 Theorem~\ref{thm:main4}(3) (Fam.~1--3) & \texttt{BasePFamilies.lean} & \texttt{family1\_violates}, \texttt{family2\_violates}, \texttt{family3\_violates} \\
 Prop.~\ref{prop:f4-univ} (Fam.~4 univ.) & \texttt{BasePFamilies.lean} & \texttt{family4\_v0\_v1\_zero}, \texttt{family4\_op1\_balanced/interior\_digit} \\
-Family~4 ($n = 6, 12$) & \texttt{ClassificationN6N12.lean} & \texttt{family4\_n6\_violates}, \texttt{family4\_n12\_violates} \\
+Family~4 \& arith.\ ($n = 6, 12$) & \texttt{ClassificationN6N12.lean} & \texttt{family4\_n6/n12\_violates}, \texttt{classification\_n6\_n12\_arithmetic} \\
 Theorem~\ref{thm:stickelberger} (Stickelberger) & \texttt{Stickelberger.lean} & \texttt{planar\_monomial\_stickelberger\_bound} \\
 Unconditional classifications & \texttt{Stickelberger.lean} & \texttt{planar\_monomial\_p1/p2/p3/pow2/p6/p12} \\
 \bottomrule
