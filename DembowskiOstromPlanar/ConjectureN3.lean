@@ -96,7 +96,7 @@ lemma typeB_witness {p s d1 d2 a b : ℕ} (hp : 5 ≤ p)
       simp only [d, R, r, r0, r1, r2]; zify [h1, h2, h3]; ring
     refine ⟨-(a : ℤ) * ((d1 : ℤ) + (d2 : ℤ) * (p : ℤ) + (d2 : ℤ) + 1), ?_⟩
     have hez : (e : ℤ) = (a : ℤ) * (R : ℤ) + (b : ℤ) := by simp only [e]; push_cast; ring
-    linear_combination -hbd - (a : ℤ) * hRd + (d : ℤ) * hez
+    linear_combination -hbd - (a : ℤ) * hRd - (d : ℤ) * hez
   have hstar : starOp p 3 e d = r :=
     starOp_eq_of_int_modEq (by omega) (by omega) he_pos hd_pos hr_pos hr_le hmod
   have hdig_r : digitSum p r = p + 6 * a + 2 * b - 1 := by
@@ -104,7 +104,7 @@ lemma typeB_witness {p s d1 d2 a b : ℕ} (hp : 5 ≤ p)
     have h1 : 1 ≤ 2 * a + b * (d1 + 1) := by
       have : 1 ≤ b * (d1 + 1) := Nat.mul_pos (by omega) (by omega); omega
     have h2 : b * s ≤ p + 2 * a := by omega
-    simp only [r0, r1, r2]; zify [h1, h2]
+    simp only [r0, r1, r2]; zify [h1, h2, (by omega : 1 ≤ p + 6 * a + 2 * b)]
     have hsumz : (d1 : ℤ) + (d2 : ℤ) = (s : ℤ) + 1 := by exact_mod_cast hsum
     linear_combination (b : ℤ) * hsumz
   refine ⟨e, he_pos, he_le, ?_⟩
@@ -183,7 +183,7 @@ lemma typeC_witness {p s d1 d2 a c : ℕ} (hp : 5 ≤ p)
         - (c : ℤ) * (d : ℤ) - (r : ℤ) = 0 := by
       simp only [d, R, r, r0, r1, r2]; zify [h1_hi, h2_lo, (by omega : s ≤ p)]; ring
     refine ⟨-((a : ℤ) * ((d1 : ℤ) + (d2 : ℤ) * (p : ℤ) + (d2 : ℤ) + 1) + (d2 : ℤ)), ?_⟩
-    linear_combination -hrem - (a : ℤ) * hRd - hpd + (d : ℤ) * hez
+    linear_combination -hrem - (a : ℤ) * hRd - hpd - (d : ℤ) * hez
   have hstar : starOp p 3 e d = r :=
     starOp_eq_of_int_modEq (by omega) (by omega) he_pos hd_pos hr_pos hr_le hmod
   have hdig_r : digitSum p r = p + 6 * a + 1 - 2 * c := by
@@ -293,7 +293,7 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
     have h3d_eq : 3 * d = r := by
       simp only [d, r]; zify [(by omega : s ≤ p), (by omega : 1 ≤ p)]
       have h3sz : 3 * (s : ℤ) = (p : ℤ) + 1 := by exact_mod_cast h3s_eq
-      linear_combination h3sz
+      linear_combination -h3sz
     have hstar : starOp p 3 3 d = r := by
       apply starOp_eq_of_modEq (by omega) (by omega) (by omega) hd_pos hr_pos hr_le
       rw [h3d_eq]
@@ -321,40 +321,54 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
     have hM_ge_d2 : d2 ≤ M := le_max_right _ _
     have hb_mul_le : b * (s + M) ≤ p + M := Nat.div_mul_le_self (p + M) (s + M)
     have hb_mul_gt : p + M < (b + 1) * (s + M) := by
-      have := Nat.lt_div_mul_add (a := p + M) (b := s + M) (by omega)
-      linarith
+      simpa [b, add_mul, one_mul] using Nat.lt_div_mul_add (a := p + M) (b := s + M) (by omega)
     have hb_ge2 : 2 ≤ b := by
       by_cases hs_eq1 : s = 1
       · have hd1_0 : d1 = 0 := by omega
         have hd2_2 : d2 = 2 := by omega
         have hM2 : M = 2 := by simp only [M, hd1_0, hd2_2]; decide
-        have : s + M = 3 := by omega
-        have : p + M ≥ 13 := by omega
-        nlinarith
-      · have hM_le_s : M ≤ s := by
-          apply max_le
-          · omega
-          · omega
-        nlinarith
+        by_contra hlt
+        have hb1 : b ≤ 1 := Nat.le_of_lt_succ (Nat.lt_of_not_ge hlt)
+        have hle : (b + 1) * (s + M) ≤ 2 * 3 := Nat.mul_le_mul (by omega) (by omega)
+        omega
+      · have hM_le_s : M ≤ s := by apply max_le <;> omega
+        by_contra hlt
+        have hb1 : b ≤ 1 := Nat.le_of_lt_succ (Nat.lt_of_not_ge hlt)
+        have hle : (b + 1) * (s + M) ≤ 2 * (s + M) := Nat.mul_le_mul_right _ (by omega)
+        omega
     have h_bd2 : b * d2 ≤ p - 1 := by
       by_cases hs_eq1 : s = 1
       · have hd1_0 : d1 = 0 := by omega
         have hd2_2 : d2 = 2 := by omega
         have hM2 : M = 2 := by simp only [M, hd1_0, hd2_2]; decide
-        nlinarith
+        have hb4 : 4 ≤ b := by
+          by_contra hlt
+          have hb3 : b ≤ 3 := Nat.le_of_lt_succ (Nat.lt_of_not_ge hlt)
+          have hle : (b + 1) * (s + M) ≤ 4 * 3 := Nat.mul_le_mul (by omega) (by omega)
+          omega
+        have hbmul : b * 3 ≤ p + 2 := by
+          have : s + M = 3 := by omega
+          rw [← this]; exact hb_mul_le
+        rw [hd2_2]; omega
       · have hM_le_s : M ≤ s := by apply max_le <;> omega
-        have h1 : b * M ≤ p + M - b * s := by omega
-        have : b * d2 ≤ b * M := Nat.mul_le_mul_left b hM_ge_d2
-        nlinarith
+        have h1 : b * (s + M) = b * s + b * M := by ring
+        have h2 : 2 * s ≤ b * s := Nat.mul_le_mul_right s hb_ge2
+        have h3 : b * d2 ≤ b * M := Nat.mul_le_mul_left b hM_ge_d2
+        omega
     have h_bd1 : b * (d1 + 1) ≤ p := by
-      have : b * (d1 + 1) ≤ b * M := Nat.mul_le_mul_left b hM_ge_d1
+      have h3 : b * (d1 + 1) ≤ b * M := Nat.mul_le_mul_left b hM_ge_d1
       by_cases hs_eq1 : s = 1
       · have hd1_0 : d1 = 0 := by omega
         have hd2_2 : d2 = 2 := by omega
         have hM2 : M = 2 := by simp only [M, hd1_0, hd2_2]; decide
-        nlinarith
+        have hbmul : b * 3 ≤ p + 2 := by
+          have : s + M = 3 := by omega
+          rw [← this]; exact hb_mul_le
+        rw [hd1_0]; omega
       · have hM_le_s : M ≤ s := by apply max_le <;> omega
-        nlinarith
+        have h1 : b * (s + M) = b * s + b * M := by ring
+        have h2 : 2 * s ≤ b * s := Nat.mul_le_mul_right s hb_ge2
+        omega
     have ha_le1 : a ≤ t1 := min_le_left _ _
     have ha_le2 : a ≤ t2 := le_trans (min_le_right _ _) (min_le_left _ _)
     have ha_le3 : a ≤ t3 := le_trans (min_le_right _ _) (min_le_right _ _)
@@ -367,24 +381,35 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
       · have hd1_0 : d1 = 0 := by omega
         have hd2_2 : d2 = 2 := by omega
         have hM2 : M = 2 := by simp only [M, hd1_0, hd2_2]; decide
-        nlinarith
+        have hb4 : 4 ≤ b := by
+          by_contra hlt
+          have hb3 : b ≤ 3 := Nat.le_of_lt_succ (Nat.lt_of_not_ge hlt)
+          have hle : (b + 1) * (s + M) ≤ 4 * 3 := Nat.mul_le_mul (by omega) (by omega)
+          omega
+        have hb_gt : p + 2 < (b + 1) * 3 := by
+          have : s + M = 3 := by omega
+          rw [← this]; exact hb_mul_gt
+        rw [hs_eq1]; omega
       · have hM_le_s : M ≤ s := by apply max_le <;> omega
-        have h2bs : 2 * b * s ≥ b * (s + M) := by nlinarith
-        have hbsm : b * (s + M) ≥ p - s + 1 := by omega
-        nlinarith
+        have h1 : b * (s + M) = b * s + b * M := by ring
+        have h2 : b * M ≤ b * s := Nat.mul_le_mul_left b hM_le_s
+        have h3 : (b + 1) * (s + M) = b * (s + M) + (s + M) := by ring
+        have h4 : 2 * 2 ≤ b * s := Nat.mul_le_mul hb_ge2 (by omega)
+        omega
     have hmB : 3 * (p - 2 - b * M) + 2 * b ≥ p := by
       by_cases hs_eq1 : s = 1
       · have hd1_0 : d1 = 0 := by omega
         have hd2_2 : d2 = 2 := by omega
         have hM2 : M = 2 := by simp only [M, hd1_0, hd2_2]; decide
-        have hb_le : 3 * b ≤ p + 2 := by nlinarith
+        have hb_le : b * 3 ≤ p + 2 := by
+          have : s + M = 3 := by omega
+          rw [← this]; exact hb_mul_le
+        have hb_gt : p + 2 < (b + 1) * 3 := by
+          have : s + M = 3 := by omega
+          rw [← this]; exact hb_mul_gt
+        rw [hM2]
         by_cases hp11' : p = 11
-        · subst hp11'
-          have : b = 4 := by
-            have : b * 3 ≤ 13 := by omega
-            have : 13 < (b + 1) * 3 := by omega
-            omega
-          omega
+        · subst hp11'; omega
         · have hp13 : 13 ≤ p := by
             have : p ≠ 12 := fun h => by subst h; norm_num at hp
             omega
@@ -393,8 +418,9 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
         by_cases hb2 : b = 2
         · rw [hb2]; omega
         · have hb3 : 3 ≤ b := by omega
-          have h2bM : 2 * b * M ≤ b * (s + M) := by nlinarith
-          nlinarith
+          have h1 : b * (s + M) = b * s + b * M := by ring
+          have h2 : b * M ≤ b * s := Nat.mul_le_mul_left b hM_le_s
+          omega
     have hwin : 2 * (3 * a + b) > p - 1 := by
       have ha_ge : a = t1 ∨ a = t2 ∨ a = t3 := by
         simp only [a]
@@ -415,11 +441,11 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
     -- Check a + b ≤ p - 1 and b * s ≤ 2 * a + p
     have hab : a + b ≤ p - 1 := by
       have h2a_le : 2 * a ≤ p - 1 - b * d2 := by omega
-      have : 2 * b ≤ b * d2 := by nlinarith
+      have : 2 * b ≤ b * d2 := by rw [mul_comm]; exact Nat.mul_le_mul_left b hC3b
       omega
     have h0_hi : b * s ≤ 2 * a + p := by
-      have h1 : b * s ≤ p + M - b * M := by omega
-      have h2 : M ≤ b * M := by nlinarith
+      have h1 : b * (s + M) = b * s + b * M := by ring
+      have h2 : M ≤ b * M := Nat.le_mul_of_pos_left M (by omega)
       omega
     exact typeB_witness (by omega) hs1 hsp hsum (by omega) hab h0_lo h0_hi h1_hi h2_hi hwin
   -- Now d2 ∈ {0, 1}!
@@ -434,58 +460,54 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
     set a := min t1 (min t2 t3)
     have hc_mul_le : c * (2 * s + 2) ≤ p + s := Nat.div_mul_le_self (p + s) (2 * s + 2)
     have hc_mul_gt : p + s < (c + 1) * (2 * s + 2) := by
-      have := Nat.lt_div_mul_add (a := p + s) (b := 2 * s + 2) (by omega)
-      linarith
+      simpa [c, add_mul, one_mul] using Nat.lt_div_mul_add (a := p + s) (b := 2 * s + 2) (by omega)
+    have hc_expand : c * (2 * s + 2) = 2 * (c * s) + 2 * c := by ring
+    have hc1_expand : (c + 1) * (2 * s + 2) = 2 * (c * s) + 2 * c + 2 * s + 2 := by ring
+    have hcs2_expand : c * (s + 2) = c * s + 2 * c := by ring
     have hc1 : 1 ≤ c := by
       by_contra hc0
-      have : c = 0 := Nat.eq_zero_of_not_pos hc0
-      nlinarith
+      have hc_eq0 : c = 0 := Nat.eq_zero_of_not_pos hc0
+      rw [hc_eq0] at hc_mul_gt; omega
+    have hcs_ge1 : 1 ≤ c * s := Nat.mul_pos hc1 hs1
     have ha_le1 : a ≤ t1 := min_le_left _ _
     have ha_le2 : a ≤ t2 := le_trans (min_le_right _ _) (min_le_left _ _)
     have ha_le3 : a ≤ t3 := le_trans (min_le_right _ _) (min_le_right _ _)
-    have hcs_lt : c * s ≤ p - 1 := by nlinarith
+    have hcs_lt : c * s ≤ p - 1 := by omega
     have hca : c ≤ a := by
       have hc_le1 : c ≤ t1 := by
-        -- need c * (s + 2) ≤ p - 1
+        by_cases hc_eq1 : c = 1
+        · rw [hc_eq1] at hc_expand ⊢; omega
+        · have hc2 : 2 ≤ c := by omega
+          have : 2 * s ≤ c * s := Nat.mul_le_mul_right s hc2
+          omega
+      have hc_le2 : c ≤ t2 := by omega
+      have hc_le3 : c ≤ t3 := by
         by_cases hc_eq1 : c = 1
         · rw [hc_eq1]; omega
         · have hc2 : 2 ≤ c := by omega
-          have : c * (s + 2) ≤ c * (2 * s + 2) - c * s := by nlinarith
-          nlinarith
-      have hc_le2 : c ≤ t2 := by nlinarith
-      have hc_le3 : c ≤ t3 := by nlinarith
+          have : 2 * s ≤ c * s := Nat.mul_le_mul_right s hc2
+          omega
       exact le_min hc_le1 (le_min hc_le2 hc_le3)
     have ha_hi : a ≤ p - 2 := by omega
     have h0_hi : 2 * a + d2 + c * s ≤ p - 1 := by omega
     have h1_lo : 2 * a + 1 ≤ c * (d1 + 1) + s := by rw [hd1_eq]; omega
     have h1_hi : c * (d1 + 1) + s ≤ 2 * a + p := by
       rw [hd1_eq]
-      have h1 : c * (s + 2) + s ≤ c * (2 * s + 2) + s := by nlinarith
-      -- Wait: check c * (s + 2) + s ≤ 2 * a + p!
-      -- Since c * (s + 2) + s ≤ c * (2 * s + 2) + s - c * s + s? Wait:
-      -- Better: 2 * c * (s + 2) + 2 * s = c * (2 * s + 2) + 2 * c + 2 * s ≤ p + 3 * s + 2 * c!
-      -- Even simpler: check c * (s + 2) ≤ p!
       have hcs2 : c * (s + 2) ≤ p := by
         by_cases hc_eq1 : c = 1
         · rw [hc_eq1]; omega
-        · have : 2 ≤ c := by omega
-          nlinarith
-      -- And s ≤ 2 * a! Check: 2 * a ≥ min(p - 2 - c*s, c*(s+2)+s-2, p - 3 - s)
-      -- Wait: if s ≤ 2 * a, then c*(s+2) + s ≤ p + 2*a!
-      -- Check if s ≤ 2 * a always holds:
-      --   p - 2 - c*s ≥ s <=> c*s + s ≤ p - 2! Since 2*c*(s+1) ≤ p + s, c*s ≤ (p+s)/2 - c, so c*s + s ≤ (p + 3s)/2 - c ≤ (2p + 1)/2 - 1 = p - 1/2 -> ≤ p - 1!
-      --   Wait: at p = 13, s = 4, c = 1: c*s + s = 8 ≤ 11 = p - 2!
-      --   Wait: at p = 11, s = 4, c = 1: c*(s+2) + s = 6 + 4 = 10 ≤ 11 = p!
+        · have hc2 : 2 ≤ c := by omega
+          have : 2 * s ≤ c * s := Nat.mul_le_mul_right s hc2
+          omega
       by_cases hle_p : c * (s + 2) + s ≤ p
       · omega
-      · -- Here c * (s + 2) + s > p, so c ≥ 2 or s large
-        have h2a_ge_s : s ≤ 2 * a := by
+      · have h2a_ge_s : s ≤ 2 * a := by
           have hs_t1 : s ≤ p - 2 - c * s := by
             by_cases hc_eq1 : c = 1
             · rw [hc_eq1]; omega
-            · have : 2 ≤ c := by omega
-              nlinarith
-          have hs_t2 : s ≤ c * (s + 2) + s - 2 := by nlinarith
+            · have hc2 : 2 ≤ c := by omega
+              omega
+          have hs_t2 : s ≤ c * (s + 2) + s - 2 := by omega
           have hs_t3 : s ≤ p - 3 - s := by omega
           omega
         omega
@@ -494,22 +516,19 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
     -- Win condition: 2 * (3 * a - c) > p - 3, i.e., 6 * a ≥ 2 * c + p - 2
     have hm1 : 3 * (p - 2 - c * s) ≥ 2 * c + p - 2 := by
       by_cases hc_eq1 : c = 1
-      · rw [hc_eq1]; omega
+      · rw [hc_eq1] at hc_expand ⊢; omega
       · by_cases hc_eq2 : c = 2
-        · rw [hc_eq2]; nlinarith
+        · rw [hc_eq2] at hc_mul_le hc_expand ⊢; omega
         · have hc3 : 3 ≤ c := by omega
-          -- 2*c*(3*s+2) = 3*c*(2*s+2) - 2*c ≤ 3*(p+s) - 2*c, and 6*s+6 ≤ p+s => 5*s+6 ≤ p
-          have h5s : 5 * s + 6 ≤ p := by nlinarith
-          nlinarith
-    have hm2 : 3 * (c * (s + 2) + s - 2) ≥ 2 * c + p - 2 := by
-      have hlow : c * (2 * s + 2) + (2 * s + 1) ≥ p + s := by omega
-      nlinarith
+          have h6s : 3 * (2 * s + 2) ≤ c * (2 * s + 2) := Nat.mul_le_mul_right _ hc3
+          omega
+    have hm2 : 3 * (c * (s + 2) + s - 2) ≥ 2 * c + p - 2 := by omega
     have hm3 : 3 * (p - 3 - s) ≥ 2 * c + p - 2 := by
       by_cases hc_eq1 : c = 1
       · rw [hc_eq1]; omega
       · have hc2 : 2 ≤ c := by omega
-        have h3s_4 : 3 * s + 4 ≤ p := by nlinarith
-        have h4c : 4 * c ≤ p - s := by nlinarith
+        have h3s_4 : 2 * (2 * s + 2) ≤ c * (2 * s + 2) := Nat.mul_le_mul_right _ hc2
+        have hc_le_cs : c ≤ c * s := Nat.le_mul_of_pos_right c hs1
         omega
     have hwin : 2 * (3 * a - c) > p - 3 := by
       have ha_ge : a = t1 ∨ a = t2 ∨ a = t3 := by
@@ -552,45 +571,40 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
       set a := min t1 t2
       have hb_mul_le : b * (2 * s + 1) ≤ p + s + 1 := Nat.div_mul_le_self (p + s + 1) (2 * s + 1)
       have hb_mul_gt : p + s + 1 < (b + 1) * (2 * s + 1) := by
-        have := Nat.lt_div_mul_add (a := p + s + 1) (b := 2 * s + 1) (by omega)
-        linarith
+        simpa [b, add_mul, one_mul] using Nat.lt_div_mul_add (a := p + s + 1) (b := 2 * s + 1) (by omega)
+      have hb_expand : b * (2 * s + 1) = 2 * (b * s) + b := by ring
+      have hb1_expand : (b + 1) * (2 * s + 1) = 2 * (b * s) + b + 2 * s + 1 := by ring
+      have hbs1_expand : b * (s + 1) = b * s + b := by ring
       have hb2 : 2 ≤ b := by
         by_contra hb1
         have : b ≤ 1 := Nat.le_of_lt_succ (Nat.lt_of_not_ge hb1)
-        nlinarith
+        have : (b + 1) * (2 * s + 1) ≤ 2 * (2 * s + 1) := Nat.mul_le_mul_right _ (by omega)
+        omega
+      have h2s_bs : 2 * s ≤ b * s := Nat.mul_le_mul_right s hb2
+      have hb_le_bs : b ≤ b * s := Nat.le_mul_of_pos_right b hs1
       have ha_le1 : a ≤ t1 := min_le_left _ _
       have ha_le2 : a ≤ t2 := min_le_right _ _
-      have hbs1_le : b * (s + 1) ≤ p := by
-        have : b * (s + 1) ≤ b * (2 * s + 1) - b * s := by nlinarith
-        nlinarith
+      have hbs1_le : b * (s + 1) ≤ p := by omega
       have hm1 : 3 * (b * s - 2) + 2 * b ≥ p := by
         by_cases hb_eq2 : b = 2
-        · rw [hb_eq2] at hb_mul_gt ⊢
-          have : p ≤ 5 * s + 1 := by omega
-          have : 4 ≤ s := by omega
-          omega
+        · rw [hb_eq2] at hb_mul_gt hb_expand hb1_expand ⊢; omega
         · have hb3 : 3 ≤ b := by omega
-          have hlow : b * (2 * s + 1) ≥ p - s + 1 := by omega
-          nlinarith
+          omega
       have hm2 : 3 * (p - 1 - b * (s + 1)) + 2 * b ≥ p := by
         by_cases hb_eq2 : b = 2
         · rw [hb_eq2]; omega
         · have hb3 : 3 ≤ b := by omega
-          nlinarith
+          omega
       have hwin : 2 * (3 * a + b) > p - 1 := by
         rcases min_cases t1 t2 with ⟨h, _⟩ | ⟨h, _⟩
         · have : 2 * a ≥ b * s - 2 := by omega
           omega
         · have : 2 * a ≥ p - 1 - b * (s + 1) := by omega
           omega
-      have hab : a + b ≤ p - 1 := by
-        have : 2 * a ≤ p - b * (s + 1) := by omega
-        nlinarith
-      have h0_hi : b * s ≤ 2 * a + p := by nlinarith
+      have hab : a + b ≤ p - 1 := by omega
+      have h0_hi : b * s ≤ 2 * a + p := by omega
       have h2_hi : 2 * a + b * d2 ≤ p - 1 := by
-        rw [hd2_1, mul_one]
-        have : 2 * a ≤ p - b * (s + 1) := by omega
-        nlinarith
+        rw [hd2_1, mul_one]; omega
       exact typeB_witness (by omega) hs1 hsp hsum (by omega) hab
         (by omega) h0_hi (by rw [hd1_eq]; omega) h2_hi hwin
 

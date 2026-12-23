@@ -450,7 +450,7 @@ lemma bb_finite_u_not_edge {p r s t U j : ℕ} (hp : 5 ≤ p) (hodd : Odd p)
       have hpow6 : (p : ℤ) ^ (j + 1) = (p : ℤ) * (p : ℤ) ^ j := by rw [pow_succ']
       have hpow7 : (p : ℤ) ^ (0 + s + 2 + 0) = (p : ℤ) ^ m := by simp [m]
       rw [hqm1]
-      simp only [R_val, R_lo, R_hi, U', C', d, bbD, h]
+      simp only [R_val, R_lo, R_hi, U', C', d, bbD, h, pow_zero, Nat.sub_self, zero_add, mul_one]
       zify [hps, (by omega : t ≤ p), (by omega : U ≤ p ^ s - 1), (by omega : 1 ≤ half),
             (by omega : 2 ≤ p), (by omega : 3 ≤ p)]
       rw [hpow1, hpow7, hpow2, hpow4, hpow5, hpow6]
@@ -530,7 +530,7 @@ lemma bb_finite_u_not_edge {p r s t U j : ℕ} (hp : 5 ≤ p) (hodd : Odd p)
       have hpow5 : (p : ℤ) ^ (r' + 1) = (p : ℤ) ^ r' * (p : ℤ) := by rw [pow_succ]
       have hpow6 : (p : ℤ) ^ (r' + 1 + j + 2) = (p : ℤ) * (p : ℤ) ^ (r' + 1 + j + 1) := by rw [pow_succ']
       have hpow7 : (p : ℤ) ^ (r' + 1 + j + 1) = (p : ℤ) ^ (r' + 1) * ((p : ℤ) * (p : ℤ) ^ j) := by
-        rw [← pow_succ', ← pow_add]
+        rw [← pow_succ', ← pow_add]; rfl
       have hpow8 : (p : ℤ) ^ (r' + 1 + s + 2 + (r' + 1)) = (p : ℤ) ^ m * (p : ℤ) ^ (r' + 1) := by rw [pow_add]
       rw [hqm1]
       simp only [R_val, R_lo, R_hi, pre, U', C', d, bbD, h]
@@ -584,6 +584,8 @@ lemma bb_technical {p s U u0 : ℕ} (hp : 7 ≤ p) (hs : 1 ≤ s) (hU : U < p ^ 
       0 < (us : ℤ) + δ + 1 ∧ (us : ℤ) + δ + 1 ≤ (p : ℤ) - 1 ∧
       (us = 1 → δ = 1 → ∃ j < s, 2 ≤ (Γ / p ^ j) % p ∧ (Γ / p ^ j) % p ≤ p - 3) := by
   intro us v
+  have hu0_pos : (1 : ℤ) ≤ (u0 : ℤ) := by rcases hu0 with h | h <;> (rw [h]; omega)
+  have hu0_hi : (u0 : ℤ) ≤ (p : ℤ) - 2 := by rcases hu0 with h | h <;> (rw [h]; omega)
   have hps : 1 ≤ p ^ s := Nat.one_le_pow s p (by omega)
   have hps1 : 1 ≤ p ^ (s - 1) := Nat.one_le_pow (s - 1) p (by omega)
   have hpow_s : p ^ s = p * p ^ (s - 1) := by
@@ -993,6 +995,8 @@ lemma bb_technical {p s U u0 : ℕ} (hp : 7 ≤ p) (hs : 1 ≤ s) (hU : U < p ^ 
   rcases hjP.2.2 with hprev_p2 | hprev_p1
   · -- Case v_j = 2 - (p - 2) = 4 - p!
     rw [huj_eq, hprev_p2] at hγj_eq
+    have hp2z : ((p - 2 : ℕ) : ℤ) = (p : ℤ) - 2 := by zify [(by omega : 2 ≤ p)]
+    rw [hp2z, Nat.cast_one] at hγj_eq
     have hγj_4 : (((Γ / p ^ j) % p : ℕ) : ℤ) = 4 - cin := by
       -- Since 0 ≤ γ_j < p, 4 - p - cin + cout * p ∈ [0, p - 1] forces cout = 1!
       have hcout1 : cout = 1 := by rcases hcin_v with h | h | h <;> rcases hcout_v with h' | h' | h' <;> omega
@@ -1022,8 +1026,8 @@ lemma bb_technical {p s U u0 : ℕ} (hp : 7 ≤ p) (hs : 1 ≤ s) (hU : U < p ^ 
             have hpow_j : p ^ j = p * p ^ j' := by rw [hj_eq, pow_succ']
             set Uj := U % p ^ j
             set Uj_rem := Uj % p ^ j'
-            have hUj_lt : Uj < p ^ j := Nat.mod_lt U (by omega)
-            have hUj_rem_lt : Uj_rem < p ^ j' := Nat.mod_lt Uj (by omega)
+            have hUj_lt : Uj < p ^ j := Nat.mod_lt U (pow_pos (by omega) j)
+            have hUj_rem_lt : Uj_rem < p ^ j' := Nat.mod_lt Uj (pow_pos (by omega) j')
             have huj'_div : p - 2 = Uj / p ^ j' := by
               have h1 : U / p ^ j' = Uj / p ^ j' + p * (U / p ^ j) := by
                 have hdiv := (Nat.mod_add_div U (p ^ j)).symm
@@ -1038,19 +1042,20 @@ lemma bb_technical {p s U u0 : ℕ} (hp : 7 ≤ p) (hs : 1 ≤ s) (hU : U < p ^ 
               rw [← huj'_div] at this; simpa [Uj_rem, mul_comm] using this
             have hineq : ((p : ℤ) - 2) * (Uj_rem : ℤ) + (u0 : ℤ) ≤ ((p : ℤ) - 4) * (p : ℤ) ^ j' := by
               have hUz : (Uj : ℤ) = (Uj_rem : ℤ) + ((p : ℤ) - 2) * (p : ℤ) ^ j' := by
-                zify [(by omega : 2 ≤ p)]; exact_mod_cast hUj_split
+                have h1 : (Uj : ℤ) = (Uj_rem : ℤ) + ((p - 2 : ℕ) : ℤ) * (p : ℤ) ^ j' := by
+                  exact_mod_cast hUj_split
+                rwa [hp2z] at h1
               have hpowz : (p : ℤ) ^ j = (p : ℤ) * (p : ℤ) ^ j' := by exact_mod_cast hpow_j
-              zify [(by omega : 2 ≤ p)] at hpref_j'
-              rw [show (U % p ^ j : ℤ) = (Uj : ℤ) from rfl, hUz, hpowz] at hpref_j'
+              rw [hp2z, hUz, hpowz] at hpref_j'
               linarith
             by_cases hj'0 : j' = 0
-            · subst hj'0
-              simp only [↓reduceIte]
-              have h0 : Uj_rem = 0 := by simpa [Uj_rem] using hUj_rem_lt
-              rw [h0] at hineq; simp at hineq
-              rcases hu0 with rfl | rfl
-              · exact Or.inr rfl
-              · omega
+            · simp only [hj'0, ↓reduceIte]
+              have h0 : Uj_rem = 0 := by
+                rw [hj'0] at hUj_rem_lt; simp at hUj_rem_lt; omega
+              rw [h0, hj'0] at hineq; simp at hineq
+              rcases hu0 with h | h
+              · exact Or.inr h
+              · rw [h] at hineq; zify [(by omega : 2 ≤ p)] at hineq; omega
             · simp only [hj'0, ↓reduceIte]
               set up' := (U / p ^ (j' - 1)) % p
               have hup'_edge : up' = 0 ∨ up' = 1 ∨ up' = p - 2 ∨ up' = p - 1 := by
@@ -1083,17 +1088,20 @@ lemma bb_technical {p s U u0 : ℕ} (hp : 7 ≤ p) (hs : 1 ≤ s) (hU : U < p ^ 
               · exfalso
                 rw [hp2] at hUj_rem_lo
                 have hloz : ((p : ℤ) - 2) * (p : ℤ) ^ (j' - 1) ≤ (Uj_rem : ℤ) := by
-                  zify [(by omega : 2 ≤ p)] at hUj_rem_lo ⊢; exact_mod_cast hUj_rem_lo
-                have hu0_pos : (1 : ℤ) ≤ (u0 : ℤ) := by rcases hu0 with rfl | rfl <;> omega
+                  have h1' : ((p - 2 : ℕ) : ℤ) * (p : ℤ) ^ (j' - 1) ≤ (Uj_rem : ℤ) := by
+                    exact_mod_cast hUj_rem_lo
+                  rwa [hp2z] at h1'
                 have hm : ((p : ℤ) - 2) * (((p : ℤ) - 2) * (p : ℤ) ^ (j' - 1)) ≤ ((p : ℤ) - 2) * (Uj_rem : ℤ) :=
                   mul_le_mul_of_nonneg_left hloz (by omega)
                 rw [hpow_j'z] at hineq
                 linarith
               · exfalso
                 rw [hp1] at hUj_rem_lo
+                have hp1z : ((p - 1 : ℕ) : ℤ) = (p : ℤ) - 1 := by zify [(by omega : 1 ≤ p)]
                 have hloz : ((p : ℤ) - 1) * (p : ℤ) ^ (j' - 1) ≤ (Uj_rem : ℤ) := by
-                  zify [(by omega : 1 ≤ p)] at hUj_rem_lo ⊢; exact_mod_cast hUj_rem_lo
-                have hu0_pos : (1 : ℤ) ≤ (u0 : ℤ) := by rcases hu0 with rfl | rfl <;> omega
+                  have h1' : ((p - 1 : ℕ) : ℤ) * (p : ℤ) ^ (j' - 1) ≤ (Uj_rem : ℤ) := by
+                    exact_mod_cast hUj_rem_lo
+                  rwa [hp1z] at h1'
                 have hm : ((p : ℤ) - 2) * (((p : ℤ) - 1) * (p : ℤ) ^ (j' - 1)) ≤ ((p : ℤ) - 2) * (Uj_rem : ℤ) :=
                   mul_le_mul_of_nonneg_left hloz (by omega)
                 have hpos : 0 ≤ ((p : ℤ) + 2) * (p : ℤ) ^ (j' - 1) := mul_nonneg (by omega) (by positivity)
@@ -1101,23 +1109,23 @@ lemma bb_technical {p s U u0 : ℕ} (hp : 7 ≤ p) (hs : 1 ≤ s) (hU : U < p ^ 
                 linarith
           have hγj'_lt : (((Γ / p ^ j') % p : ℕ) : ℤ) < (p : ℤ) := by exact_mod_cast Nat.mod_lt _ (by omega)
           have hγj'_nn : 0 ≤ (((Γ / p ^ j') % p : ℕ) : ℤ) := Nat.cast_nonneg _
-          rw [huj'_eq] at hγj'_eq
+          rw [huj'_eq, hp2z] at hγj'_eq
           rcases hprev'_01 with h0 | h1
-          · rw [h0] at hγj'_eq
+          · rw [h0, Nat.cast_zero] at hγj'_eq
             rcases hcin'_v with hc | hc | hc <;> rcases hcout'_v with hc' | hc' | hc' <;> omega
-          · rw [h1] at hγj'_eq
+          · rw [h1, Nat.cast_one] at hγj'_eq
             rcases hcin'_v with hc | hc | hc <;> rcases hcout'_v with hc' | hc' | hc' <;> omega
         have hγj'_lt : (((Γ / p ^ j') % p : ℕ) : ℤ) < (p : ℤ) := by exact_mod_cast Nat.mod_lt _ (by omega)
         have hγj'_nn : 0 ≤ (((Γ / p ^ j') % p : ℕ) : ℤ) := Nat.cast_nonneg _
-        rw [huj'_eq, hcout'_eq] at hγj'_eq
+        rw [huj'_eq, hp2z, hcout'_eq] at hγj'_eq
         set prev' := if j' = 0 then u0 else (U / p ^ (j' - 1)) % p
         have hprev'_le1 : prev' = 0 ∨ prev' = 1 := by
           have h1 : (prev' : ℤ) ≤ 1 := by rcases hcin'_v with hc | hc | hc <;> omega
           omega
         rcases hprev'_le1 with hp0 | hp1
-        · rw [hp0] at hγj'_eq
+        · rw [hp0, Nat.cast_zero] at hγj'_eq
           refine ⟨j', by omega, ?_, ?_⟩ <;> (rcases hcin'_v with hc | hc | hc <;> omega)
-        · rw [hp1] at hγj'_eq
+        · rw [hp1, Nat.cast_one] at hγj'_eq
           have hcin'_ne1 : cin' ≠ 1 := by
             intro hcin'1
             by_cases hj'0 : j' = 0
@@ -1131,9 +1139,9 @@ lemma bb_technical {p s U u0 : ℕ} (hp : 7 ≤ p) (hs : 1 ≤ s) (hU : U < p ^ 
                   fun h => hnotP ⟨by omega, huj'', h⟩
                 by_cases hj'1 : j' - 1 = 0
                 · simp only [hj'1, ↓reduceIte] at this ⊢
-                  rcases hu0 with rfl | rfl
-                  · exact Or.inr rfl
-                  · exfalso; exact this (Or.inl rfl)
+                  rcases hu0 with h | h
+                  · exact Or.inr h
+                  · exfalso; exact this (Or.inl h)
                 · simp only [hj'1, ↓reduceIte] at this ⊢
                   have hmem := hedge (j' - 2) (by omega)
                   simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
@@ -1169,9 +1177,9 @@ lemma bb_technical {p s U u0 : ℕ} (hp : 7 ≤ p) (hs : 1 ≤ s) (hU : U < p ^ 
                 rw [huj'', Nat.cast_one, hform]
                 by_cases hj'1 : j' - 1 = 0
                 · simp only [hj'1, ↓reduceIte] at hprev''_01
-                  have h0 : Uj'_rem = 0 := by simpa [Uj'_rem, hj'1] using hUj'_rem_lt
+                  have h0 : Uj'_rem = 0 := by rw [hj'1] at hUj'_rem_lt; simp at hUj'_rem_lt; omega
                   rw [hj'1, h0]; simp
-                  rcases hprev''_01 with h | h <;> omega
+                  rcases hprev''_01 with h | h <;> (rw [h]; omega)
                 · simp only [hj'1, ↓reduceIte] at hprev''_01
                   have hpow_j'' : p ^ (j' - 1) = p * p ^ (j' - 2) := by
                     conv_lhs => rw [show j' - 1 = (j' - 2) + 1 by omega, pow_succ']
@@ -1195,7 +1203,6 @@ lemma bb_technical {p s U u0 : ℕ} (hp : 7 ≤ p) (hs : 1 ≤ s) (hU : U < p ^ 
                     rcases hprev''_01 with h | h <;> (change up'' = _ at h; rw [h] at hdiv; omega)
                   have hpowz : (p : ℤ) ^ (j' - 1) = (p : ℤ) * (p : ℤ) ^ (j' - 2) := by exact_mod_cast hpow_j''
                   have h1 : (1 : ℤ) ≤ (p : ℤ) ^ (j' - 2) := by exact_mod_cast Nat.one_le_pow (j' - 2) p (by omega)
-                  have h2 : (u0 : ℤ) ≤ (p : ℤ) - 2 := by rcases hu0 with rfl | rfl <;> omega
                   have hle : (Uj'_rem : ℤ) ≤ 2 * (p : ℤ) ^ (j' - 2) - 1 := by
                     have : (Uj'_rem : ℤ) < 2 * (p : ℤ) ^ (j' - 2) := by exact_mod_cast hUj'_rem_hi
                     omega
@@ -1209,6 +1216,8 @@ lemma bb_technical {p s U u0 : ℕ} (hp : 7 ≤ p) (hs : 1 ≤ s) (hU : U < p ^ 
               linarith
           refine ⟨j', by omega, ?_, ?_⟩ <;> (rcases hcin'_v with hc | hc | hc <;> omega)
   · rw [huj_eq, hprev_p1] at hγj_eq
+    have hp1z : ((p - 1 : ℕ) : ℤ) = (p : ℤ) - 1 := by zify [(by omega : 1 ≤ p)]
+    rw [hp1z, Nat.cast_one] at hγj_eq
     have hcout1 : cout = 1 := by rcases hcin_v with h | h | h <;> rcases hcout_v with h' | h' | h' <;> omega
     rw [hcout1] at hγj_eq
     refine ⟨j, hj_lt, ?_, ?_⟩ <;> (rcases hcin_v with h | h | h <;> omega)
@@ -1499,6 +1508,7 @@ lemma bb_remaining_spos {p r s t U : ℕ} (hp : 7 ≤ p) (hodd : Odd p)
   -- Split into us ∈ {p - 2, p - 1} vs us ∈ {0, 1}!
   by_cases hus_hi_case : us = p - 2 ∨ us = p - 1
   · -- Subcase 1 & 2: us ∈ {p - 2, p - 1}!
+    clear hΓ_mid
     have hd_top_lo : 0 ≤ (p : ℤ) - (us : ℤ) + 2 - δ := by
       rcases hus_hi_case with h | h <;> rcases hδ_v with h' | h' | h' <;>
         (rw [h, h']; zify [(by omega : 2 ≤ p), (by omega : 1 ≤ p)]; linarith)
@@ -1599,13 +1609,15 @@ lemma bb_remaining_spos {p r s t U : ℕ} (hp : 7 ≤ p) (hodd : Odd p)
       have hph_eq : p - 1 + h = half * p ^ (r' + 1) := by omega
       have he_lo_lt : h + 1 < p ^ m := by
         have h1 : half * p ^ (r' + 1) < p ^ (r' + 2) := by
-          rw [pow_succ']; exact Nat.mul_lt_mul_of_pos_right (by omega) (by omega)
+          rw [show p ^ (r' + 2) = p * p ^ (r' + 1) from pow_succ' p (r' + 1)]
+          exact Nat.mul_lt_mul_of_pos_right (by omega) (by omega)
         have h2 : p ^ (r' + 2) ≤ p ^ m := Nat.pow_le_pow_right (by omega) (by omega)
         omega
       have he_hi_lt : p - 1 + h < p ^ m := by
         rw [hph_eq]
         have h1 : half * p ^ (r' + 1) < p ^ (r' + 2) := by
-          rw [pow_succ']; exact Nat.mul_lt_mul_of_pos_right (by omega) (by omega)
+          rw [show p ^ (r' + 2) = p * p ^ (r' + 1) from pow_succ' p (r' + 1)]
+          exact Nat.mul_lt_mul_of_pos_right (by omega) (by omega)
         have h2 : p ^ (r' + 2) ≤ p ^ m := Nat.pow_le_pow_right (by omega) (by omega)
         omega
       have he_pos : 1 ≤ e := by omega
@@ -1615,8 +1627,9 @@ lemma bb_remaining_spos {p r s t U : ℕ} (hp : 7 ≤ p) (hodd : Odd p)
       have hdig_e : digitSum p e = (r' + 1) * (p - 1) + 1 := by
         have hh1_eq : h + 1 = 2 + p * ((p ^ r' - 1) + p ^ r' * (half - 1)) := by
           simp only [h]
+          have hpow_rz : (p : ℤ) ^ (r' + 1) = (p : ℤ) * (p : ℤ) ^ r' := by exact_mod_cast hpow_r
           zify [hh_ge, hpr', (by omega : 1 ≤ p), (by omega : 1 ≤ half)]
-          rw [hpow_r]; push_cast; ring
+          rw [hpow_rz]; ring
         have hdig_h1 : digitSum p (h + 1) = 2 + r' * (p - 1) + (half - 1) := by
           rw [hh1_eq, digitSum_add_mul (by omega) (by omega),
               digitSum_add_mul_pow (by omega) r' _ _ (Nat.sub_lt hpr' Nat.one_pos),
@@ -1735,6 +1748,7 @@ lemma bb_remaining_spos {p r s t U : ℕ} (hp : 7 ≤ p) (hodd : Odd p)
     · -- Subcase 3b: (us, δ) = (1, 1)! Use j < s from bb_technical with 2 ≤ γ_j ≤ p - 3, z = j + 1!
       rcases hbad with ⟨hus1, hδ1⟩
       obtain ⟨j, hj, hγj_lo, hγj_hi⟩ := hΓ_mid hus1 hδ1
+      clear hΓ_mid
       have hpair := digitSum_add_two_pow_pair (by omega) hΓ_lt hj hγj_lo hγj_hi
       set Γ' := Γ + 2 * p ^ j
       set C' := (p ^ s - 1 - Γ) + 2 * p ^ j
@@ -1874,6 +1888,7 @@ lemma bb_remaining_spos {p r s t U : ℕ} (hp : 7 ≤ p) (hodd : Odd p)
       have : 2 * m * (p - 1) = 2 * (m * (p - 1)) := by ring
       omega
     · -- Subcase 3a: us ∈ {0, 1} and (us, δ) ≠ (1, 1)! Take z = s + 1 (reduced e_red)!
+      clear hΓ_mid
       have hpr1 : 1 ≤ p ^ (r + 1) := Nat.one_le_pow (r + 1) p (by omega)
       have hpr1_ge : half + 1 ≤ p ^ (r + 1) := by
         have : p ≤ p ^ (r + 1) := by simpa using Nat.pow_le_pow_right (by omega : 1 ≤ p) (by omega : 1 ≤ r + 1)
@@ -2089,8 +2104,7 @@ theorem beierle_beyne_caseA_even {p m j d : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) 
       conv_lhs => rw [← Nat.sub_add_cancel (by omega : 1 ≤ m), pow_succ']
     have h2pm1_lt : 2 * p ^ (m - 1) < p ^ m - 1 := by
       rw [hpow_m]
-      have h3 : 3 * p ^ (m - 1) ≤ p * p ^ (m - 1) := Nat.mul_le_mul_right _ (by omega)
-      have hpos : 1 ≤ p * p ^ (m - 1) := Nat.mul_pos (by omega) hpm1
+      have h4 : 4 * p ^ (m - 1) ≤ p * p ^ (m - 1) := Nat.mul_le_mul_right _ (by omega)
       omega
     have hx_lt : x < p ^ (2 * m) - 1 := by
       by_contra hge
@@ -2281,15 +2295,15 @@ theorem beierle_beyne_caseA_even {p m j d : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) 
         have hlo_lt2 : Alo + Blo ≤ 2 * p ^ (m - 1) - 2 := by omega
         have hab_le : a + b ≤ p + 1 := by
           by_contra hgt
-          have : (p + 2) * p ^ (m - 1) ≤ (a + b) * p ^ (m - 1) := Nat.mul_le_mul_right _ (by omega)
+          have hmul : (p + 2) * p ^ (m - 1) ≤ (a + b) * p ^ (m - 1) := Nat.mul_le_mul_right _ (by omega)
           have h1 : (p + 2) * p ^ (m - 1) = (p + 1) * p ^ (m - 1) + p ^ (m - 1) := by ring
           have h2 : (p ^ (m - 1) - 1) + (p + 1) * p ^ (m - 1) < (p + 2) * p ^ (m - 1) := by omega
-          omega
+          linarith
         have hab_ge : p + 1 ≤ a + b := by
           by_contra hlt
-          have : (a + b) * p ^ (m - 1) ≤ p * p ^ (m - 1) := Nat.mul_le_mul_right _ (by omega)
+          have hmul : (a + b) * p ^ (m - 1) ≤ p * p ^ (m - 1) := Nat.mul_le_mul_right _ (by omega)
           have h1 : (p + 1) * p ^ (m - 1) = p * p ^ (m - 1) + p ^ (m - 1) := by ring
-          omega
+          linarith
         have hab_eq : a + b = p + 1 := by omega
         rw [hab_eq] at hsum_eq
         exact ⟨by omega, hab_eq⟩
@@ -2335,7 +2349,7 @@ theorem beierle_beyne_caseA_even {p m j d : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) 
       simpa using (hpm1.pow (j / m)).mul_left (p ^ j0)
     have h3 : p ^ k * (2 * p ^ j) ≡ 2 * p ^ (m - 1) [MOD p ^ m - 1] := by
       have hmul : p ^ k * (2 * p ^ j) = 2 * (p ^ k * p ^ j) := by ring
-      have hpow : p ^ k * p ^ j0 = p ^ (m - 1) := by rw [← pow_add]; congr 1; omega
+      have hpow : p ^ k * p ^ j0 = p ^ (m - 1) := by rw [← pow_add, hkj0]
       rw [hmul, ← hpow]
       exact (hpj_mod.mul_left (p ^ k)).mul_left 2
     exact h1.trans (h2.trans h3)
@@ -2366,29 +2380,29 @@ theorem beierle_beyne_caseA_even {p m j d : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) 
         Nat.mul_lt_mul_of_pos_right (by omega) (pow_pos hp.pos _)
       omega
     rcases hcase1 with hd'1 | hd'2 | hd'3
-    · -- d' = 2 * p^(m - 1) => d = 2 * p^(m + j0)
-      left; refine ⟨m + j0, by omega, ?_⟩
-      have hstar_d := starOp_one_left hp.two_le (by omega) hd1 hd2
-      have hmod_d : 1 * d ≡ 2 * p ^ (m + j0) [MOD p ^ (2 * m) - 1] := by
-        rw [one_mul]; refine hback.trans ?_
-        have hexp : 2 * m - k + (m - 1) = (m + j0) + 2 * m := by omega
-        rw [hd'1, show p ^ (2 * m - k) * (2 * p ^ (m - 1)) = 2 * p ^ ((m + j0) + 2 * m) by
-          rw [mul_left_comm, ← pow_add, hexp]]
-        exact (hpow_red (m + j0)).mul_left 2
-      have := starOp_eq_of_modEq hp.two_le (by omega) le_rfl hd1
-        (Nat.mul_pos (by omega) (pow_pos hp.pos _)) (hpow_lt (m + j0) (by omega)) hmod_d
-      omega
-    · -- d' = 2 * p^(2m - 1) => d = 2 * p^j0
+    · -- d' = 2 * p^(m - 1) => d = 2 * p^j0
       left; refine ⟨j0, by omega, ?_⟩
       have hstar_d := starOp_one_left hp.two_le (by omega) hd1 hd2
       have hmod_d : 1 * d ≡ 2 * p ^ j0 [MOD p ^ (2 * m) - 1] := by
         rw [one_mul]; refine hback.trans ?_
-        have hexp : 2 * m - k + (2 * m - 1) = (j0 + 2 * m) + 2 * m := by omega
-        rw [hd'2, show p ^ (2 * m - k) * (2 * p ^ (2 * m - 1)) = 2 * p ^ ((j0 + 2 * m) + 2 * m) by
+        have hexp : 2 * m - k + (m - 1) = j0 + 2 * m := by omega
+        rw [hd'1, show p ^ (2 * m - k) * (2 * p ^ (m - 1)) = 2 * p ^ (j0 + 2 * m) by
           rw [mul_left_comm, ← pow_add, hexp]]
-        exact ((hpow_red (j0 + 2 * m)).trans (hpow_red j0)).mul_left 2
+        exact (hpow_red j0).mul_left 2
       have := starOp_eq_of_modEq hp.two_le (by omega) le_rfl hd1
         (Nat.mul_pos (by omega) (pow_pos hp.pos _)) (hpow_lt j0 (by omega)) hmod_d
+      omega
+    · -- d' = 2 * p^(2m - 1) => d = 2 * p^(m + j0)
+      left; refine ⟨m + j0, by omega, ?_⟩
+      have hstar_d := starOp_one_left hp.two_le (by omega) hd1 hd2
+      have hmod_d : 1 * d ≡ 2 * p ^ (m + j0) [MOD p ^ (2 * m) - 1] := by
+        rw [one_mul]; refine hback.trans ?_
+        have hexp : 2 * m - k + (2 * m - 1) = (m + j0) + 2 * m := by omega
+        rw [hd'2, show p ^ (2 * m - k) * (2 * p ^ (2 * m - 1)) = 2 * p ^ ((m + j0) + 2 * m) by
+          rw [mul_left_comm, ← pow_add, hexp]]
+        exact (hpow_red (m + j0)).mul_left 2
+      have := starOp_eq_of_modEq hp.two_le (by omega) le_rfl hd1
+        (Nat.mul_pos (by omega) (pow_pos hp.pos _)) (hpow_lt (m + j0) (by omega)) hmod_d
       omega
     · -- d' = p^(m - 1) + p^(2m - 1) => d = p^j0 + p^(j0 + m)
       right; left; refine ⟨j0, hj0_lt, ?_⟩
@@ -2400,14 +2414,14 @@ theorem beierle_beyne_caseA_even {p m j d : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) 
       have hmod_d : 1 * d ≡ p ^ j0 + p ^ (j0 + m) [MOD p ^ (2 * m) - 1] := by
         rw [one_mul]; refine hback.trans ?_
         rw [hd'3, mul_add]
-        have hexpA : 2 * m - k + (m - 1) = (j0 + m) + 2 * m := by omega
-        have hexpB : 2 * m - k + (2 * m - 1) = (j0 + 2 * m) + 2 * m := by omega
-        have hA : p ^ (2 * m - k) * p ^ (m - 1) = p ^ ((j0 + m) + 2 * m) := by
+        have hexpA : 2 * m - k + (m - 1) = j0 + 2 * m := by omega
+        have hexpB : 2 * m - k + (2 * m - 1) = (j0 + m) + 2 * m := by omega
+        have hA : p ^ (2 * m - k) * p ^ (m - 1) = p ^ (j0 + 2 * m) := by
           rw [← pow_add, hexpA]
-        have hB : p ^ (2 * m - k) * p ^ (2 * m - 1) = p ^ ((j0 + 2 * m) + 2 * m) := by
+        have hB : p ^ (2 * m - k) * p ^ (2 * m - 1) = p ^ ((j0 + m) + 2 * m) := by
           rw [← pow_add, hexpB]
-        rw [hA, hB, add_comm (p ^ j0)]
-        exact (hpow_red (j0 + m)).add ((hpow_red (j0 + 2 * m)).trans (hpow_red j0))
+        rw [hA, hB]
+        exact (hpow_red j0).add (hpow_red (j0 + m))
       have hpos_sum : 1 ≤ p ^ j0 + p ^ (j0 + m) := by
         have := pow_pos hp.pos j0; omega
       have := starOp_eq_of_modEq hp.two_le (by omega) le_rfl hd1 hpos_sum hle_sum hmod_d
