@@ -42,11 +42,23 @@ lemma pack12_le {p a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 : ℕ} (hp : 2 ≤ p)
   have hmax : pack12 p (p - 1) (p - 1) (p - 1) (p - 1) (p - 1) (p - 1)
       (p - 1) (p - 1) (p - 1) (p - 1) (p - 1) (p - 1) = p ^ 12 - 1 := by
     have hp12 : 1 ≤ p ^ 12 := Nat.one_le_pow 12 p (by omega)
-    zify [hp12, (by omega : 1 ≤ p)]; simp only [pack12]; push_cast; ring
+    simp only [pack12]; zify [hp12, (by omega : 1 ≤ p)]; ring
   have hle : pack12 p a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 ≤
       pack12 p (p - 1) (p - 1) (p - 1) (p - 1) (p - 1) (p - 1)
         (p - 1) (p - 1) (p - 1) (p - 1) (p - 1) (p - 1) := by
-    simp only [pack12]; nlinarith
+    simp only [pack12]
+    have m1 := Nat.mul_le_mul_right p (by omega : a1 ≤ p - 1)
+    have m2 := Nat.mul_le_mul_right (p ^ 2) (by omega : a2 ≤ p - 1)
+    have m3 := Nat.mul_le_mul_right (p ^ 3) (by omega : a3 ≤ p - 1)
+    have m4 := Nat.mul_le_mul_right (p ^ 4) (by omega : a4 ≤ p - 1)
+    have m5 := Nat.mul_le_mul_right (p ^ 5) (by omega : a5 ≤ p - 1)
+    have m6 := Nat.mul_le_mul_right (p ^ 6) (by omega : a6 ≤ p - 1)
+    have m7 := Nat.mul_le_mul_right (p ^ 7) (by omega : a7 ≤ p - 1)
+    have m8 := Nat.mul_le_mul_right (p ^ 8) (by omega : a8 ≤ p - 1)
+    have m9 := Nat.mul_le_mul_right (p ^ 9) (by omega : a9 ≤ p - 1)
+    have m10 := Nat.mul_le_mul_right (p ^ 10) (by omega : a10 ≤ p - 1)
+    have m11 := Nat.mul_le_mul_right (p ^ 11) (by omega : a11 ≤ p - 1)
+    omega
   omega
 
 lemma pack12Z_mul_p2_modEq (p a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 : ℤ) :
@@ -83,7 +95,7 @@ lemma violates_digits12 {p e d a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 : ℕ}
   have hstar : starOp p 12 e d = pack12 p a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 := by
     apply starOp_eq_of_int_modEq (by omega) (by omega) he1 hd1 hpos hle
     rw [pack12_cast]
-    have hqm1 : ((p ^ 12 - 1 : ℕ) : ℤ) = (p : ℤ) ^ 12 - 1 := by zify [hp12]; ring
+    have hqm1 : ((p ^ 12 - 1 : ℕ) : ℤ) = (p : ℤ) ^ 12 - 1 := by zify [hp12]
     rw [hqm1]; exact hmod
   rw [hstar, pack12, digitSum_blocks12 (by omega) h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11]
   omega
@@ -113,6 +125,7 @@ theorem family4_n6_violates {p d0 d1 d2 : ℕ} (hp : 5 ≤ p)
 
 /-! ## Section 3: Family 4 Complete for `n = 12` (`r = 2`, `P = p²`, ALL Primes `p ≥ 5`) -/
 
+set_option maxHeartbeats 800000 in
 /-- **Family 4 for `n = 12` (`r = 2`, `P = p²`, ALL Primes `p ≥ 5`):**
 Every Family 4 exponent `d = (d0, d1, d2, P - d0, P - d1, P - 1 - d2)_P` with
 `d2 = d1 - d0 - ε` (`ε ∈ {0, 2}`) violates Stickelberger's degree bound! -/
@@ -122,7 +135,10 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
     ViolatesStickelberger p 12
       (pack6 (p ^ 2) d0 d1 d2 (p ^ 2 - d0) (p ^ 2 - d1) (p ^ 2 - 1 - d2)) := by
   set P := p ^ 2
-  have hP : 25 ≤ P := by simp only [P]; nlinarith
+  have hP_sq_nat : P = p * p := sq p
+  have hP : 25 ≤ P := by rw [hP_sq_nat]; exact Nat.mul_le_mul hp5 hp5
+  have h5p_le_P : 5 * p ≤ P := by rw [hP_sq_nat]; exact Nat.mul_le_mul_right p hp5
+  have hp_lt_P : p < P := by omega
   set d := pack6 P d0 d1 d2 (P - d0) (P - d1) (P - 1 - d2)
   have hd_pos : 1 ≤ d := by simp only [d, pack6]; omega
   -- Step 1: If ¬ p ∣ d0 ∧ ¬ p ∣ d1 -> e = 1 wins!
@@ -133,9 +149,9 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
   by_cases h11 : p ∣ d0 ∧ p ∣ d1
   · rcases h11.1 with ⟨a, ha⟩
     rcases h11.2 with ⟨b, hb⟩
-    have ha1 : 1 ≤ a := by nlinarith
+    have ha1 : 1 ≤ a := Nat.pos_of_mul_pos_left (by omega : 0 < p * a)
     have hap : a < p := by rw [ha, sq] at hd0_P; exact Nat.lt_of_mul_lt_mul_left hd0_P
-    have hb1 : 1 ≤ b := by nlinarith
+    have hb1 : 1 ≤ b := Nat.pos_of_mul_pos_left (by omega : 0 < p * b)
     have hbp : b < p := by rw [hb, sq] at hd1_P; exact Nat.lt_of_mul_lt_mul_left hd1_P
     have handvd : ¬ p ∣ a := Nat.not_dvd_of_pos_of_lt ha1 hap
     have hbndvd : ¬ p ∣ b := Nat.not_dvd_of_pos_of_lt hb1 hbp
@@ -147,7 +163,6 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
   have hdZ : (d : ℤ) = pack6Z P d0 d1 d2 ((P : ℤ) - d0) ((P : ℤ) - d1) ((P : ℤ) - 1 - d2) := by
     rw [pack6_cast]
     zify [(by omega : d0 ≤ P), (by omega : d1 ≤ P), (by omega : d2 ≤ P - 1), (by omega : 1 ≤ P)]
-    simp only [pack6Z]; ring
   have hP3d : ((P : ℤ) ^ 3 + 1) * (d : ℤ) ≡ pack6Z P 1 1 0 1 1 0 [ZMOD (P : ℤ) ^ 6 - 1] := by
     rw [hdZ, add_mul, one_mul]
     refine ((pack6Z_mul_P3_modEq P d0 d1 d2 ((P : ℤ) - d0) ((P : ℤ) - d1) ((P : ℤ) - 1 - d2)).add
@@ -163,30 +178,33 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
     set e := pack6 P 1 0 1 0 0 0
     have hdig_e : digitSum p e = 2 := by
       simp only [e, pack6]
-      rw [digitSum_blocks6 hp.two_le (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)]
-      simp [digitSum_one hp.two_le]
+      rw [digitSum_blocks6 hp.two_le (by omega) (by omega) (by omega) (by omega) (by omega) (by omega),
+          digitSum_one hp.two_le, digitSum_zero]
     apply violates_blocks6 (p := p) (r := 2) (e := e)
       (b0 := P + 1 - (d1 - d0)) (b1 := d0 + eps - 1) (b2 := d1 + 1 - eps)
       (b3 := d1 - d0) (b4 := P + 1 - d0 - eps) (b5 := P - 1 - d1 + eps)
       hp.two_le (by omega) (by simp only [e, pack6]; omega)
       (pack6_le (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))
       hd_pos (by omega) hB1_hi hB2_hi (by omega) (by omega) (by omega) (by simp only [pack6]; omega)
-    · have heZ : (e : ℤ) = 1 + (P : ℤ) ^ 2 := by simp only [e, pack6]; push_cast; ring
+    · change (e : ℤ) * (d : ℤ) ≡ pack6Z (P : ℤ) ↑(P + 1 - (d1 - d0)) ↑(d0 + eps - 1) ↑(d1 + 1 - eps)
+          ↑(d1 - d0) ↑(P + 1 - d0 - eps) ↑(P - 1 - d1 + eps) [ZMOD (P : ℤ) ^ 6 - 1]
+      have heZ : (e : ℤ) = 1 + (P : ℤ) ^ 2 := by simp only [e, pack6]; push_cast; ring
       rw [heZ, hdZ, add_mul, one_mul]
       refine ((Int.ModEq.refl _).add
         (pack6Z_mul_P2_modEq P d0 d1 d2 ((P : ℤ) - d0) ((P : ℤ) - d1) ((P : ℤ) - 1 - d2))).trans
         (Int.modEq_iff_dvd.mpr ⟨-1, ?_⟩)
       have hrelz : (d2 : ℤ) + (d0 : ℤ) + (eps : ℤ) = (d1 : ℤ) := by exact_mod_cast hrel
-      zify [(by omega : d0 ≤ d1), (by omega : d1 - d0 ≤ P + 1), (by omega : 1 ≤ d0 + eps),
-            (by omega : eps ≤ d1 + 1), (by omega : d0 + eps ≤ P + 1), (by omega : d0 ≤ P + 1),
-            (by omega : d1 ≤ P - 1), (by omega : 1 ≤ P)]
       simp only [pack6Z]
+      zify [(by omega : d0 ≤ d1), (by omega : d1 - d0 ≤ P + 1), (by omega : 1 ≤ d0 + eps),
+            (by omega : eps ≤ d1 + 1), (by omega : eps ≤ P + 1 - d0), (by omega : d0 ≤ P + 1),
+            (by omega : d1 ≤ P - 1), (by omega : 1 ≤ P)]
       linear_combination (-(P : ℤ) ^ 5 + (P : ℤ) ^ 4 + (P : ℤ) ^ 3 + (P : ℤ) ^ 2 - (P : ℤ) - 1) * hrelz
     · have hp0 := digitSum_add_sub_pow_add_one hp.two_le (r := 2) (by omega) (by omega) (by omega : d1 - d0 < P) hdm0 hdm1
       have hp1 := digitSum_add_sub_pow_of_not_dvd hp.two_le (r := 2) hB1_lo hB1_hi (fun h => hB1_m (Nat.mod_eq_zero_of_dvd h))
       have hp2 := digitSum_add_sub_pow_of_not_dvd hp.two_le (r := 2) hB2_lo hB2_hi (fun h => hB2_m (Nat.mod_eq_zero_of_dvd h))
       have hB4 : P - (d0 + eps - 1) = P + 1 - d0 - eps := by omega
       have hB5 : P - (d1 + 1 - eps) = P - 1 - d1 + eps := by omega
+      have h6 : 3 * 2 * (p - 1) = 3 * (2 * (p - 1)) := by ring
       rw [hB4] at hp1; rw [hB5] at hp2; rw [hdig_e]; omega
   -- Helper: convert pack6 P to pack12Z p (since P = p^2!)
   have hP_sq : (P : ℤ) = (p : ℤ) ^ 2 := by simp only [P]; push_cast; ring
@@ -202,12 +220,18 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
         hd0_1 hd0_P hd1_1 hd1_P hd2_P (Or.inr ⟨⟨by simpa using hMode0, hndvd1_2⟩, hndvd0, hint.1, hint.2⟩)
     · -- Since d1 = b * p with 1 ≤ b ≤ p - 1 and d0 ≤ d1 ≤ P - p, d0 / p < p - 1, so d0 / p = 0!
       rcases hMode0 with ⟨b, hb_eq⟩
-      have hb1 : 1 ≤ b := by nlinarith
+      have hb1 : 1 ≤ b := Nat.pos_of_mul_pos_left (by omega : 0 < p * b)
       have hbp : b < p := by rw [hb_eq, sq] at hd1_P; exact Nat.lt_of_mul_lt_mul_left hd1_P
+      have hd1_ge_p : p ≤ d1 := by rw [hb_eq]; exact Nat.le_mul_of_pos_right p hb1
+      have hd1_le_P_sub_p : d1 ≤ P - p := by
+        have hm := Nat.mul_le_mul_left p (by omega : b + 1 ≤ p)
+        have : p * (b + 1) = d1 + p := by rw [hb_eq]; ring
+        rw [← hP_sq_nat] at hm; omega
+      have hd1z_b : (d1 : ℤ) = (p : ℤ) * (b : ℤ) := by exact_mod_cast hb_eq
       have hd0_le_d1 : d0 ≤ d1 := by omega
       have hd0_div_lt : d0 / p < p - 1 := by
         rw [Nat.div_lt_iff_lt_mul hp.pos]
-        have : d1 ≤ (p - 1) * p := by rw [hb_eq]; nlinarith
+        have h1 : (p - 1) * p = P - p := by zify [(by omega : 1 ≤ p), (by omega : p ≤ P)]; rw [hP_sq]; ring
         have hne : d0 ≠ d1 := fun h => hndvd0 (h ▸ ⟨b, hb_eq⟩)
         omega
       have hd0_div0 : d0 / p = 0 := by
@@ -240,18 +264,22 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
           (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
           (by simp only [pack12]; omega)
         · have heZ : (e : ℤ) = ((p : ℤ) - 1) * ((P : ℤ) * ((P : ℤ) ^ 3 + 1)) + 1 := by
-            zify [(by omega : 1 ≤ p)]; simp only [e, pack6]; push_cast; ring
+            simp only [e, pack6]; zify [(by omega : 1 ≤ p)]; ring
           have hP_P3d : (P : ℤ) * (((P : ℤ) ^ 3 + 1) * (d : ℤ)) ≡ pack6Z P 0 1 1 0 1 1 [ZMOD (P : ℤ) ^ 6 - 1] :=
             (hP3d.mul_left (P : ℤ)).trans (pack6Z_mul_P_modEq P 1 1 0 1 1 0)
           rw [← hP6_eq, heZ, add_mul, one_mul, mul_assoc]
           refine ((hP_P3d.mul_left ((p : ℤ) - 1)).add (by rw [hdZ])).trans (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
-          have hd2z : (d2 : ℤ) = (p : ℤ) * (b : ℤ) - 1 := by omega
+          have hd0z : (d0 : ℤ) = 1 := by exact_mod_cast hd0_1'
+          have hd2z : (d2 : ℤ) = (p : ℤ) * (b : ℤ) - 1 := by
+            have hrel : (d2 : ℤ) + (d0 : ℤ) = (d1 : ℤ) := by exact_mod_cast hd2_eq
+            linarith
+          simp only [pack6Z, pack12Z]
           zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : b ≤ p)]
-          rw [hd0_1', hb_eq, hP_sq]; push_cast; rw [hd2z]
-          simp only [pack6Z, pack12Z]; ring
+          rw [hd0z, hd1z_b, hd2z, hP_sq]; ring
         · rw [hdig_e]; omega
       by_cases hL23 : d0 = p - 1
-      · rcases heps with heps0 | heps2
+      · have hd0z : (d0 : ℤ) = (p : ℤ) - 1 := by rw [hL23]; zify [(by omega : 1 ≤ p)]
+        rcases heps with heps0 | heps2
         · -- **Line 2**: d0 = p - 1, d1 = b * p, d2 = (b - 1) * p + 1 (ε = 0)
           by_cases hb_eq1 : b = 1
           · -- Line 2 (b = 1): e = K0(1) = (p, 0, 0, p - 2, 1, 0)_P
@@ -259,10 +287,10 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
             have he_pos : 1 ≤ e := by simp only [e, pack6]; omega
             have he_le : e ≤ p ^ 12 - 1 := by
               rw [show p ^ 12 = P ^ 6 by simp only [P]; ring]
-              exact pack6_le (by omega) (by nlinarith) (by omega) (by omega) (by omega) (by omega) (by omega)
+              exact pack6_le (by omega) hp_lt_P (by omega) (by omega) (by omega) (by omega) (by omega)
             have hdig_e : digitSum p e = p := by
               simp only [e, pack6]
-              rw [digitSum_blocks6 hp.two_le (by nlinarith) (by omega) (by omega) (by omega) (by omega) (by omega),
+              rw [digitSum_blocks6 hp.two_le hp_lt_P (by omega) (by omega) (by omega) (by omega) (by omega),
                   show p = p ^ 1 by simp, digitSum_pow hp.two_le 1, digitSum_zero,
                   digitSum_lt hp.two_le (by omega : p - 2 < p), digitSum_one hp.two_le]
               omega
@@ -274,7 +302,7 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
               (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
               (by simp only [pack12]; omega)
             · have heZ : (e : ℤ) = ((p : ℤ) - 1) * ((P : ℤ) ^ 3 + 1) + (1 - (P : ℤ) ^ 3 + (P : ℤ) ^ 4) := by
-                zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p)]; simp only [e, pack6]; push_cast; ring
+                simp only [e, pack6]; zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p)]; ring
               have hbase : (1 - (P : ℤ) ^ 3 + (P : ℤ) ^ 4) * (d : ℤ) ≡
                   pack6Z P (d0 - ((P : ℤ) - d0) + d2) (d1 - ((P : ℤ) - d1) + ((P : ℤ) - d0))
                     (d2 - ((P : ℤ) - 1 - d2) + ((P : ℤ) - d1))
@@ -288,10 +316,13 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
                 simp only [pack6Z]; ring
               rw [← hP6_eq, heZ, add_mul, mul_assoc]
               refine ((hP3d.mul_left ((p : ℤ) - 1)).add hbase).trans (Int.modEq_iff_dvd.mpr ⟨-1, ?_⟩)
-              have hd2_1 : d2 = 1 := by omega
+              have hd1z : (d1 : ℤ) = (p : ℤ) := by rw [hb_eq, hb_eq1, mul_one]
+              have hd2z : (d2 : ℤ) = 1 := by
+                have hrel : (d2 : ℤ) + (d0 : ℤ) = (d1 : ℤ) := by exact_mod_cast heps0
+                linarith
+              simp only [pack6Z, pack12Z]
               zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : 3 ≤ p)]
-              rw [hL23, hb_eq, hb_eq1, hd2_1, hP_sq]; push_cast
-              simp only [pack6Z, pack12Z]; ring
+              rw [hd0z, hd1z, hd2z, hP_sq]; ring
             · rw [hdig_e]; omega
           · -- Line 2 (2 ≤ b ≤ p - 1): e = 1 + P = 1 + p^2!
             have hb2 : 2 ≤ b := by omega
@@ -303,10 +334,10 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
             have hd_12 : (d : ℤ) = pack12Z p ((p : ℤ) - 1) 0 0 b 1 ((b : ℤ) - 1)
                 1 ((p : ℤ) - 1) 0 ((p : ℤ) - b) ((p : ℤ) - 2) ((p : ℤ) - b) := by
               rw [hdZ]
-              have hd2z : (d2 : ℤ) = ((b : ℤ) - 1) * (p : ℤ) + 1 := by omega
-              zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : b ≤ p), (by omega : 1 ≤ b)]
-              rw [hL23, hb_eq, hP_sq]; push_cast; rw [hd2z]
-              simp only [pack6Z, pack12Z]; ring
+              have hd2z : (d2 : ℤ) = ((b : ℤ) - 1) * (p : ℤ) + 1 := by
+                have hrel : (d2 : ℤ) + (d0 : ℤ) = (d1 : ℤ) := by exact_mod_cast heps0
+                linarith
+              simp only [pack6Z, pack12Z]; rw [hd0z, hd1z_b, hd2z, hP_sq]; ring
             have hraw1P : (e : ℤ) * (d : ℤ) ≡
                 pack12Z p ((p : ℤ) - 1) 0 0 b 1 ((b : ℤ) - 1) 1 ((p : ℤ) - 1) 0 ((p : ℤ) - b) ((p : ℤ) - 2) ((p : ℤ) - b) +
                 pack12Z p ((p : ℤ) - 2) ((p : ℤ) - b) ((p : ℤ) - 1) 0 0 b 1 ((b : ℤ) - 1) 1 ((p : ℤ) - 1) 0 ((p : ℤ) - b)
@@ -323,9 +354,10 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
                 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
                 (by simp only [pack12]; omega)
               · refine hraw1P.trans (Int.modEq_iff_dvd.mpr ⟨-1, ?_⟩)
+                simp only [pack12Z]
                 zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : b ≤ p + 1), (by omega : 1 ≤ 2 * b),
                       (by omega : 2 ≤ b), (by omega : b ≤ p - 1), (by omega : 2 * b ≤ p)]
-                simp only [pack12Z]; ring
+                ring
               · rw [hdig_e]; omega
             · apply violates_digits12 (e := e)
                 (a0 := p - 3) (a1 := p + 1 - b) (a2 := p - 1) (a3 := b) (a4 := 1) (a5 := 2 * b - 1 - p)
@@ -335,20 +367,23 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
                 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
                 (by simp only [pack12]; omega)
               · refine hraw1P.trans (Int.modEq_iff_dvd.mpr ⟨-1, ?_⟩)
+                simp only [pack12Z]
                 zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : 3 ≤ p), (by omega : b ≤ p + 1),
-                      (by omega : p + 1 ≤ 2 * b), (by omega : 1 ≤ 2 * b), (by omega : 2 ≤ b),
+                      (by omega : p ≤ 2 * b - 1), (by omega : 1 ≤ 2 * b), (by omega : 2 ≤ b),
                       (by omega : b ≤ p - 1), (by omega : 2 * b ≤ 2 * p)]
-                simp only [pack12Z]; ring
+                ring
               · rw [hdig_e]; omega
         · -- **Line 3**: d0 = p - 1, d1 = b * p, d2 = (b - 1) * p - 1 (ε = 2, so 2 ≤ b ≤ p - 1)
-          have hb2 : 2 ≤ b := by omega
+          have hb2 : 2 ≤ b := by
+            by_contra hlt; have hb1' : b = 1 := by omega
+            rw [hb1', mul_one] at hb_eq; omega
           have hd_12 : (d : ℤ) = pack12Z p ((p : ℤ) - 1) 0 0 b ((p : ℤ) - 1) ((b : ℤ) - 2)
               1 ((p : ℤ) - 1) 0 ((p : ℤ) - b) 0 ((p : ℤ) + 1 - b) := by
             rw [hdZ]
-            have hd2z : (d2 : ℤ) = ((b : ℤ) - 1) * (p : ℤ) - 1 := by omega
-            zify [(by omega : 1 ≤ p), (by omega : 2 ≤ b), (by omega : b ≤ p), (by omega : b ≤ p + 1)]
-            rw [hL23, hb_eq, hP_sq]; push_cast; rw [hd2z]
-            simp only [pack6Z, pack12Z]; ring
+            have hd2z : (d2 : ℤ) = ((b : ℤ) - 1) * (p : ℤ) - 1 := by
+              have hrel : (d2 : ℤ) + (d0 : ℤ) + 2 = (d1 : ℤ) := by exact_mod_cast heps2
+              linarith
+            simp only [pack6Z, pack12Z]; rw [hd0z, hd1z_b, hd2z, hP_sq]; ring
           by_cases hblt : b ≤ p - 2
           · -- Line 3 (2 ≤ b ≤ p - 2): e = 1 + p^3
             set e := 1 + p ^ 3
@@ -366,9 +401,10 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
               rw [heZ, hd_12, add_mul, one_mul]
               refine ((Int.ModEq.refl _).add (pack12Z_mul_p3_modEq p _ _ _ _ _ _ _ _ _ _ _ _)).trans
                 (Int.modEq_iff_dvd.mpr ⟨-1, ?_⟩)
+              simp only [pack12Z]
               zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : b ≤ p - 1), (by omega : b ≤ p + 1),
                     (by omega : 1 ≤ b), (by omega : 2 ≤ b), (by omega : b ≤ p)]
-              simp only [pack12Z]; ring
+              ring
             · rw [digitSum_one_add_pow hp5 (by omega)]; omega
           · -- Line 3 (b = p - 1): e = 1 + p^5
             have hb_top : b = p - 1 := by omega
@@ -387,36 +423,37 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
               rw [heZ, hd_12, hb_top, add_mul, one_mul]
               refine ((Int.ModEq.refl _).add (pack12Z_mul_p5_modEq p _ _ _ _ _ _ _ _ _ _ _ _)).trans
                 (Int.modEq_iff_dvd.mpr ⟨-1, ?_⟩)
+              simp only [pack12Z]
               zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : 3 ≤ p)]
-              simp only [pack12Z]; ring
+              ring
             · rw [digitSum_one_add_pow hp5 (by omega)]; omega
       · -- Mode 0 outside Lines 1, 2, 3 -> killed by `1 + P^2`!
         have hd0_le_p2 : d0 ≤ p - 2 := by omega
         have hdiff_mod : (d1 - d0) % p = p - d0 := by
           have h1 : d1 - d0 = (p - d0) + p * (b - 1) := by
             zify [(by omega : d0 ≤ d1), (by omega : d0 ≤ p), (by omega : 1 ≤ b)]
-            rw [hb_eq]; push_cast; ring
+            rw [hd1z_b]; ring
           rw [h1, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
         rcases heps with heps0 | heps2
         · have hd0_ge2 : 2 ≤ d0 := by
             by_contra hlt; have : d0 = 1 := by omega
             exact hL1 ⟨this, heps0⟩
           exact h1P2_killer 0 (Or.inl rfl) (by omega)
-            (by rw [hb_eq]; nlinarith) (by omega)
             (by omega) (by omega)
-            (by omega) (by nlinarith) (by rw [Nat.mod_eq_of_lt (by omega)]; omega)
-            (by omega) (by rw [hb_eq]; nlinarith)
+            (by omega) (by omega)
+            (by omega) (by omega) (by rw [Nat.mod_eq_of_lt (by omega)]; omega)
+            (by omega) (by omega)
             (by rw [hb_eq, show p * b + 1 - 0 = 1 + p * b by omega, Nat.add_mul_mod_self_left,
                     Nat.mod_eq_of_lt (by omega)]; omega)
         · exact h1P2_killer 2 (Or.inr rfl) heps2
-            (by rw [hb_eq]; nlinarith) (by omega)
             (by omega) (by omega)
-            (by omega) (by nlinarith) (by rw [Nat.mod_eq_of_lt (by omega)]; omega)
-            (by rw [hb_eq]; nlinarith) (by rw [hb_eq]; nlinarith)
+            (by omega) (by omega)
+            (by omega) (by omega) (by rw [Nat.mod_eq_of_lt (by omega)]; omega)
+            (by omega) (by omega)
             (by
               have h1 : d1 + 1 - 2 = (p - 1) + p * (b - 1) := by
                 zify [(by omega : 2 ≤ d1 + 1), (by omega : 1 ≤ p), (by omega : 1 ≤ b)]
-                rw [hb_eq]; push_cast; ring
+                rw [hd1z_b]; ring
               rw [h1, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]; omega)
   · -- Mode 1: p ∣ d0 and ¬ p ∣ d1!
     have hdvd0 : p ∣ d0 := by tauto
@@ -426,11 +463,15 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
       exact family4_op1_interior_digit (p := p) (r := 2) (v := 1) hp5 (by omega) le_rfl (by omega)
         hd0_1 hd0_P hd1_1 hd1_P hd2_P (Or.inl ⟨⟨by simpa using hdvd0, hndvd0_2⟩, hndvd1, hint.1, hint.2⟩)
     · rcases hdvd0 with ⟨a, ha_eq⟩
-      have ha1 : 1 ≤ a := by nlinarith
+      have ha1 : 1 ≤ a := Nat.pos_of_mul_pos_left (by omega : 0 < p * a)
       have hap : a < p := by rw [ha_eq, sq] at hd0_P; exact Nat.lt_of_mul_lt_mul_left hd0_P
-      have hd1_div_pos : 1 ≤ d1 / p := by
-        have hle : p ≤ d1 := by have : p ≤ d0 := by nlinarith; omega
-        exact Nat.div_pos hle hp.pos
+      have hd0_ge_p : p ≤ d0 := by rw [ha_eq]; exact Nat.le_mul_of_pos_right p ha1
+      have hd0_le_P_sub_p : d0 ≤ P - p := by
+        have hm := Nat.mul_le_mul_left p (by omega : a + 1 ≤ p)
+        have : p * (a + 1) = d0 + p := by rw [ha_eq]; ring
+        rw [← hP_sq_nat] at hm; omega
+      have hd0z_a : (d0 : ℤ) = (p : ℤ) * (a : ℤ) := by exact_mod_cast ha_eq
+      have hd1_div_pos : 1 ≤ d1 / p := Nat.div_pos (by omega) hp.pos
       have hd1_div_lt : d1 / p < p := by
         rw [Nat.div_lt_iff_lt_mul hp.pos]; simpa [sq] using hd1_P
       have hd1_div_top : d1 / p = p - 1 := by
@@ -443,27 +484,24 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
       have hd1_eq : d1 = P - p + b0 := by
         have hdiv := (Nat.mod_add_div d1 p).symm
         rw [hd1_div_top] at hdiv
-        zify [(by nlinarith : p ≤ P), (by omega : 1 ≤ p)]
-        have : (d1 : ℤ) = (b0 : ℤ) + (p : ℤ) * ((p : ℤ) - 1) := by
-          zify [(by omega : 1 ≤ p)] at hdiv ⊢; exact_mod_cast hdiv
-        rw [hP_sq]; linarith
+        have hdivz : (d1 : ℤ) = (b0 : ℤ) + (p : ℤ) * ((p : ℤ) - 1) := by
+          zify [(by omega : 1 ≤ p)] at hdiv; exact hdiv
+        zify [(by omega : p ≤ P)]
+        rw [hP_sq, hdivz]; ring
+      have hd1z_gen : (d1 : ℤ) = (p : ℤ) ^ 2 - (p : ℤ) + (b0 : ℤ) := by
+        rw [hd1_eq]; zify [(by omega : p ≤ P)]; rw [hP_sq]
       -- Check Lines 4, 5, 6 vs interior (killed by 1 + P^2)!
       by_cases hL45 : b0 = 1
-      · rcases heps with heps0 | heps2
+      · have hd1z_1 : (d1 : ℤ) = (p : ℤ) ^ 2 - (p : ℤ) + 1 := by rw [hd1z_gen, hL45]; norm_num
+        rcases heps with heps0 | heps2
         · -- **Line 4**: d0 = a * p, d1 = P - p + 1, d2 = (p - 1 - a) * p + 1 (ε = 0)
           have hd_12 : (d : ℤ) = pack12Z p 0 a 1 ((p : ℤ) - 1) 1 ((p : ℤ) - 1 - a)
               0 ((p : ℤ) - a) ((p : ℤ) - 1) 0 ((p : ℤ) - 2) a := by
             rw [hdZ]
             have hd2z : (d2 : ℤ) = ((p : ℤ) - 1 - a) * (p : ℤ) + 1 := by
-              zify [(by omega : a ≤ p - 1), (by omega : 1 ≤ p), (by nlinarith : p ≤ P)]
               have h1 : (d2 : ℤ) + (d0 : ℤ) = (d1 : ℤ) := by exact_mod_cast heps0
-              have h2 : (d1 : ℤ) = (p : ℤ) ^ 2 - (p : ℤ) + 1 := by
-                rw [hd1_eq, hL45]; zify [(by nlinarith : p ≤ P)]; rw [hP_sq]; ring
-              rw [ha_eq] at h1; push_cast at h1; linarith
-            zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : a ≤ p - 1),
-                  (by omega : a ≤ p), (by nlinarith : p ≤ P)]
-            rw [ha_eq, hd1_eq, hL45, hP_sq]; push_cast; rw [hd2z]
-            simp only [pack6Z, pack12Z]; ring
+              linarith
+            simp only [pack6Z, pack12Z]; rw [hd0z_a, hd1z_1, hd2z, hP_sq]; ring
           by_cases ha_eq1 : a = 1
           · -- Line 4 (a = 1): e = 1 + p^3
             set e := 1 + p ^ 3
@@ -481,8 +519,9 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
               rw [heZ, hd_12, ha_eq1, add_mul, one_mul]
               refine ((Int.ModEq.refl _).add (pack12Z_mul_p3_modEq p _ _ _ _ _ _ _ _ _ _ _ _)).trans
                 (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
+              simp only [pack12Z]
               zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : 3 ≤ p)]
-              simp only [pack12Z]; ring
+              ring
             · rw [digitSum_one_add_pow hp5 (by omega)]; omega
           · -- Line 4 (2 ≤ a ≤ p - 1): e = 1 + p^5 (3 digit regimes: a ≤ p - 3, a = p - 2, a = p - 1)
             set e := 1 + p ^ 5
@@ -505,9 +544,10 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
                 hap (by omega) (by omega) (by omega) (by omega) (by omega)
                 (by simp only [pack12]; omega)
               · refine hraw5.trans (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
+                simp only [pack12Z]
                 zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : 3 ≤ p), (by omega : 1 ≤ a),
                       (by omega : a ≤ p), (by omega : a ≤ p - 1), (by omega : a ≤ p + 1), (by omega : a ≤ p - 3)]
-                simp only [pack12Z]; ring
+                ring
               · rw [digitSum_one_add_pow hp5 (by omega)]; omega
             · by_cases ha_eq2 : a = p - 2
               · apply violates_digits12 (e := e)
@@ -518,8 +558,8 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
                   (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
                   (by simp only [pack12]; omega)
                 · refine hraw5.trans (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
-                  rw [ha_eq2]; zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : 3 ≤ p)]
-                  simp only [pack12Z]; ring
+                  rw [ha_eq2]; simp only [pack12Z]; zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : 3 ≤ p)]
+                  ring
                 · rw [digitSum_one_add_pow hp5 (by omega)]; omega
               · have ha_top : a = p - 1 := by omega
                 apply violates_digits12 (e := e)
@@ -530,26 +570,22 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
                   (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
                   (by simp only [pack12]; omega)
                 · refine hraw5.trans (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
-                  rw [ha_top]; zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : 3 ≤ p)]
-                  simp only [pack12Z]; ring
+                  rw [ha_top]; simp only [pack12Z]; zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : 3 ≤ p)]
+                  ring
                 · rw [digitSum_one_add_pow hp5 (by omega)]; omega
         · -- **Line 5**: d0 = a * p, d1 = P - p + 1, d2 = (p - 1 - a) * p - 1 (ε = 2, so 1 ≤ a ≤ p - 2)
           have ha_le2 : a ≤ p - 2 := by
-            have : d0 + 2 ≤ d1 := by omega
-            rw [ha_eq, hd1_eq, hL45] at this; simp only [P] at this; nlinarith
+            have hlt : p * a < p * (p - 1) := by
+              have h1 : p * (p - 1) = P - p := by zify [(by omega : 1 ≤ p), (by omega : p ≤ P)]; rw [hP_sq]; ring
+              omega
+            have := Nat.lt_of_mul_lt_mul_left hlt; omega
           have hd_12 : (d : ℤ) = pack12Z p 0 a 1 ((p : ℤ) - 1) ((p : ℤ) - 1) ((p : ℤ) - 2 - a)
               0 ((p : ℤ) - a) ((p : ℤ) - 1) 0 0 ((a : ℤ) + 1) := by
             rw [hdZ]
             have hd2z : (d2 : ℤ) = ((p : ℤ) - 1 - a) * (p : ℤ) - 1 := by
-              zify [(by omega : a ≤ p - 1), (by omega : 1 ≤ p), (by nlinarith : p ≤ P)]
               have h1 : (d2 : ℤ) + (d0 : ℤ) + 2 = (d1 : ℤ) := by exact_mod_cast heps2
-              have h2 : (d1 : ℤ) = (p : ℤ) ^ 2 - (p : ℤ) + 1 := by
-                rw [hd1_eq, hL45]; zify [(by nlinarith : p ≤ P)]; rw [hP_sq]; ring
-              rw [ha_eq] at h1; push_cast at h1; linarith
-            zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : a ≤ p - 2),
-                  (by omega : a ≤ p), (by nlinarith : p ≤ P)]
-            rw [ha_eq, hd1_eq, hL45, hP_sq]; push_cast; rw [hd2z]
-            simp only [pack6Z, pack12Z]; ring
+              linarith
+            simp only [pack6Z, pack12Z]; rw [hd0z_a, hd1z_1, hd2z, hP_sq]; ring
           by_cases ha_le3 : a ≤ p - 3
           · -- Line 5 (1 ≤ a ≤ p - 3): e = 1 + p^3
             set e := 1 + p ^ 3
@@ -567,9 +603,10 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
               rw [heZ, hd_12, add_mul, one_mul]
               refine ((Int.ModEq.refl _).add (pack12Z_mul_p3_modEq p _ _ _ _ _ _ _ _ _ _ _ _)).trans
                 (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
+              simp only [pack12Z]
               zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : 1 ≤ a),
                     (by omega : a ≤ p), (by omega : a ≤ p - 1), (by omega : a ≤ p - 2)]
-              simp only [pack12Z]; ring
+              ring
             · rw [digitSum_one_add_pow hp5 (by omega)]; omega
           · -- Line 5 (a = p - 2): e = 1 + p^5
             have ha_eq2 : a = p - 2 := by omega
@@ -588,8 +625,9 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
               rw [heZ, hd_12, ha_eq2, add_mul, one_mul]
               refine ((Int.ModEq.refl _).add (pack12Z_mul_p5_modEq p _ _ _ _ _ _ _ _ _ _ _ _)).trans
                 (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
+              simp only [pack12Z]
               zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : 3 ≤ p)]
-              simp only [pack12Z]; ring
+              ring
             · rw [digitSum_one_add_pow hp5 (by omega)]; omega
       by_cases hL6 : b0 = p - 1 ∧ d2 + d0 = d1
       · -- **Line 6**: d0 = a * p, d1 = P - 1, d2 = (p - 1 - a) * p + (p - 1) (ε = 0)
@@ -613,57 +651,57 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
           (by omega) (by omega) (by omega) (by omega) (by omega) hap
           (by simp only [pack12]; omega)
         · have heZ : (e : ℤ) = ((p : ℤ) - 1) * ((P : ℤ) ^ 2 * ((P : ℤ) ^ 3 + 1)) + 1 := by
-            zify [(by omega : 1 ≤ p)]; simp only [e, pack6]; push_cast; ring
+            simp only [e, pack6]; zify [(by omega : 1 ≤ p)]; ring
           have hP2_P3d : (P : ℤ) ^ 2 * (((P : ℤ) ^ 3 + 1) * (d : ℤ)) ≡ pack6Z P 1 0 1 1 0 1 [ZMOD (P : ℤ) ^ 6 - 1] :=
             (hP3d.mul_left ((P : ℤ) ^ 2)).trans (pack6Z_mul_P2_modEq P 1 1 0 1 1 0)
           rw [← hP6_eq, heZ, add_mul, one_mul, mul_assoc]
           refine ((hP2_P3d.mul_left ((p : ℤ) - 1)).add (by rw [hdZ])).trans (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
           have hd1z : (d1 : ℤ) = (p : ℤ) ^ 2 - 1 := by
-            rw [hd1_eq, hb0_top]; zify [(by nlinarith : p ≤ P), (by omega : 1 ≤ p)]; rw [hP_sq]; ring
+            rw [hd1z_gen, hb0_top]; zify [(by omega : 1 ≤ p)]; ring
           have hd2z : (d2 : ℤ) = (p : ℤ) ^ 2 - 1 - (p : ℤ) * (a : ℤ) := by
             have h1 : (d2 : ℤ) + (d0 : ℤ) = (d1 : ℤ) := by exact_mod_cast heps0
-            rw [ha_eq] at h1; push_cast at h1; linarith
+            linarith
+          simp only [pack6Z, pack12Z]
           zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p), (by omega : a ≤ p)]
-          rw [ha_eq, hP_sq]; push_cast; rw [hd1z, hd2z]
-          simp only [pack6Z, pack12Z]; ring
+          rw [hd0z_a, hd1z, hd2z, hP_sq]; ring
         · rw [hdig_e]; omega
       · -- Mode 1 outside Lines 4, 5, 6 -> killed by `1 + P^2`!
         have hb0_ge2 : 2 ≤ b0 := by omega
         have hdiff_mod : (d1 - d0) % p = b0 := by
           have h1 : d1 - d0 = b0 + p * (p - 1 - a) := by
-            zify [(by omega : d0 ≤ d1), (by omega : a ≤ p - 1), (by omega : 1 ≤ p), (by nlinarith : p ≤ P)]
-            rw [ha_eq, hd1_eq, hP_sq]; push_cast; ring
+            zify [(by omega : d0 ≤ d1), (by omega : a ≤ p - 1), (by omega : 1 ≤ p)]
+            rw [hd0z_a, hd1z_gen]; ring
           rw [h1, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hb0_p]
         rcases heps with heps0 | heps2
         · have hb0_le2 : b0 ≤ p - 2 := by
             by_contra hgt; have : b0 = p - 1 := by omega
             exact hL6 ⟨this, heps0⟩
           exact h1P2_killer 0 (Or.inl rfl) (by omega)
-            (by rw [ha_eq, hd1_eq]; simp only [P]; nlinarith) (by omega)
             (by omega) (by omega)
-            (by rw [ha_eq]; nlinarith) (by omega)
+            (by omega) (by omega)
+            (by omega) (by omega)
             (by
               have h1 : d0 + 0 - 1 = (p - 1) + p * (a - 1) := by
                 zify [(by omega : 1 ≤ d0), (by omega : 1 ≤ p), (by omega : 1 ≤ a)]
-                rw [ha_eq]; push_cast; ring
+                rw [hd0z_a]; ring
               rw [h1, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]; omega)
-            (by omega) (by rw [hd1_eq]; omega)
+            (by omega) (by omega)
             (by
               have h1 : d1 + 1 - 0 = (b0 + 1) + p * (p - 1) := by
-                zify [(by nlinarith : p ≤ P), (by omega : 1 ≤ p)]; rw [hd1_eq, hP_sq]; push_cast; ring
+                zify [(by omega : 1 ≤ p)]; rw [hd1z_gen]; ring
               rw [h1, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]; omega)
         · exact h1P2_killer 2 (Or.inr rfl) heps2
-            (by rw [ha_eq, hd1_eq]; simp only [P]; nlinarith) (by omega)
             (by omega) (by omega)
-            (by omega) (by rw [ha_eq]; simp only [P]; nlinarith)
+            (by omega) (by omega)
+            (by omega) (by omega)
             (by
               have h1 : d0 + 2 - 1 = 1 + p * a := by rw [ha_eq]; omega
               rw [h1, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]; omega)
-            (by omega) (by rw [hd1_eq]; omega)
+            (by omega) (by omega)
             (by
               have h1 : d1 + 1 - 2 = (b0 - 1) + p * (p - 1) := by
-                zify [(by omega : 2 ≤ d1 + 1), (by omega : 1 ≤ b0), (by nlinarith : p ≤ P), (by omega : 1 ≤ p)]
-                rw [hd1_eq, hP_sq]; push_cast; ring
+                zify [(by omega : 2 ≤ d1 + 1), (by omega : 1 ≤ b0), (by omega : 1 ≤ p)]
+                rw [hd1z_gen]; ring
               rw [h1, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]; omega)
 
 /-! ## Section 4: Pure Arithmetic Classification Theorems for `n = 6` and `n = 12` -/
@@ -767,7 +805,8 @@ theorem classification_n6_n12_arithmetic {p r d : ℕ} (hp : p.Prime) (hp7 : 7 �
         have hdiv : k + u = w + 2 * r * ((k + u) / (2 * r)) := (Nat.mod_add_div (k + u) (2 * r)).symm
         rw [hdiv, pow_add, pow_mul, h2r]
         have h1' : P ^ 2 ≡ 1 [MOD P ^ 2 - 1] := by
-          conv_lhs => rw [show P ^ 2 = 1 + (P ^ 2 - 1) by nlinarith]
+          have hP2_1 : 1 ≤ P ^ 2 := Nat.one_le_pow 2 P (by omega)
+          conv_lhs => rw [show P ^ 2 = 1 + (P ^ 2 - 1) by omega]
           simpa using (Nat.modEq_zero_iff_dvd.mpr dvd_rfl).add_left 1
         simpa using (h1'.pow _).mul_left (p ^ w)
       have hd0_w : d0 ≡ 2 * p ^ w [MOD P ^ 2 - 1] := hku_mod.trans (hpow_w.mul_left 2)
@@ -793,7 +832,9 @@ theorem classification_n6_n12_arithmetic {p r d : ℕ} (hp : p.Prime) (hp7 : 7 �
         have hle : 2 * p ^ (w % r) < P - 1 := by
           have h1 : p ^ (w % r) ≤ p ^ (r - 1) := Nat.pow_le_pow_right hp.pos (by omega)
           have h2 : P = p * p ^ (r - 1) := by simp only [P]; conv_lhs => rw [← Nat.sub_add_cancel hr1, pow_succ']
-          nlinarith
+          have h3 : 7 * p ^ (r - 1) ≤ P := by rw [h2]; exact Nat.mul_le_mul_right _ hp7
+          have h4 : 1 ≤ p ^ (r - 1) := Nat.one_le_pow (r - 1) p hp.pos
+          omega
         rw [Nat.ModEq, Nat.mod_eq_of_lt hle, Nat.mod_eq_of_lt (by omega : 2 < P - 1)] at hmod_P1
         have hpow1 : p ^ (w % r) = 1 := by omega
         by_contra hne
@@ -802,7 +843,8 @@ theorem classification_n6_n12_arithmetic {p r d : ℕ} (hp : p.Prime) (hp7 : 7 �
       have hw_0r : w = 0 ∨ w = r := by
         have hdiv := (Nat.mod_add_div w r).symm
         rw [hw_mod0, zero_add] at hdiv
-        have : w / r = 0 ∨ w / r = 1 := by nlinarith
+        have hlt2 : w / r < 2 := by rw [Nat.div_lt_iff_lt_mul (by omega)]; omega
+        have : w / r = 0 ∨ w / r = 1 := by omega
         rcases this with h0 | h1
         · left; rw [h0] at hdiv; simpa using hdiv
         · right; rw [h1] at hdiv; simpa using hdiv

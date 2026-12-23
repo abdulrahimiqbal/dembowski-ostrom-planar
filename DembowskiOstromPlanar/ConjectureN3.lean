@@ -371,6 +371,7 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
     have ha_le1 : a ≤ (b * s - 1) / 2 := min_le_left _ _
     have ha_le2 : a ≤ (p - b * (d1 + 1)) / 2 := le_trans (min_le_right _ _) (min_le_left _ _)
     have ha_le3 : a ≤ (p - 1 - b * d2) / 2 := le_trans (min_le_right _ _) (min_le_right _ _)
+    have hbs_pos : 1 ≤ b * s := Nat.mul_pos (by omega) (by omega)
     have h0_lo : 2 * a + 1 ≤ b * s := by omega
     have h1_hi : 2 * a + b * (d1 + 1) ≤ p := by
       have h1 : 2 * a ≤ 2 * ((p - b * (d1 + 1)) / 2) := Nat.mul_le_mul_left 2 ha_le2
