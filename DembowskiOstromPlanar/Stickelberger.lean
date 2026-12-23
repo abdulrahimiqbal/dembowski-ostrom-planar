@@ -48,10 +48,13 @@ lemma choose_pow_mod_prime {p : ℕ} [Fact p.Prime] (i B : ℕ) :
   -- Compare coeff (p^i) of (1 + X)^B in (ZMod p)[X]!
   have hlhs : ((1 + X : (ZMod p)[X]) ^ B).coeff (p ^ i) = ((Nat.choose B (p ^ i) : ℕ) : ZMod p) := by
     rw [add_comm, add_pow]
-    simp only [one_pow, mul_one, finset_sum_coeff, coeff_C_mul, coeff_X_pow]
-    rw [Finset.sum_eq_single (p ^ i)]
-    · simp
-    · intro k _ hk; simp [hk]
+    have hsum : (∑ m ∈ Finset.range (B + 1), X ^ m * 1 ^ (B - m) * (B.choose m : (ZMod p)[X])).coeff (p ^ i) =
+        ∑ m ∈ Finset.range (B + 1), (X ^ m * 1 ^ (B - m) * (B.choose m : (ZMod p)[X])).coeff (p ^ i) :=
+      map_sum (Polynomial.lcoeff (ZMod p) (p ^ i)) _ _
+    rw [hsum, Finset.sum_eq_single (p ^ i)]
+    · rw [one_pow, mul_one, ← C_eq_natCast, mul_comm, coeff_C_mul, coeff_X_pow, if_pos rfl, mul_one]
+    · intro k _ hk
+      rw [one_pow, mul_one, ← C_eq_natCast, mul_comm, coeff_C_mul, coeff_X_pow, if_neg hk.symm, mul_zero]
     · intro hnot
       rw [Finset.mem_range] at hnot
       have hlt : B < p ^ i := by omega
@@ -84,7 +87,7 @@ lemma choose_pow_mod_prime {p : ℕ} [Fact p.Prime] (i B : ℕ) :
     calc P1.natDegree ≤ Blo * (1 + X : (ZMod p)[X]).natDegree := natDegree_pow_le
       _ ≤ Blo * 1 := by
           have : (1 + X : (ZMod p)[X]).natDegree ≤ 1 := by
-            simpa [add_comm] using natDegree_X_add_C_le (1 : ZMod p)
+            rw [add_comm]; exact natDegree_X_add_C_le (1 : ZMod p)
           exact Nat.mul_le_mul_left Blo this
       _ < p ^ i := by omega
   have hP1_c0 : P1.coeff 0 = 1 := by
@@ -105,14 +108,16 @@ lemma choose_pow_mod_prime {p : ℕ} [Fact p.Prime] (i B : ℕ) :
   rw [hexpand, coeff_add, coeff_add, coeff_add, hP1_cpi,
       hmul_zero (2 * p ^ i) _ hpi_lt2, hmul_zero (p ^ (i + 1)) _ hpi_lt1,
       zero_add, add_zero, add_zero]
-  rw [show (Bi : (ZMod p)[X]) = C (Bi : ZMod p) by simp, coeff_C_mul, coeff_X_pow_mul, hP1_c0, mul_one]
+  rw [show (Bi : (ZMod p)[X]) = C (Bi : ZMod p) by simp, coeff_C_mul,
+      show (X ^ p ^ i * P1).coeff (p ^ i) = (X ^ p ^ i * P1).coeff (0 + p ^ i) by rw [zero_add],
+      coeff_X_pow_mul, hP1_c0, mul_one]
 
 /-- Self-contained absolute trace map `F →+ ZMod p` defined via `x ↦ ∑_{i < n} x^(p^i)`
 (ZERO Galois theory or `Algebra.trace` needed!). -/
 lemma exists_absTrace {F : Type*} [Field F] [Fintype F]
     {p n : ℕ} [Fact p.Prime] [CharP F p] (hn : 1 ≤ n) (hcard : Fintype.card F = p ^ n) :
     ∃ tr : F →+ ZMod p,
-      (∀ x : F, ((tr x : ZMod p) : F) = ∑ i ∈ Finset.range n, x ^ (p ^ i)) ∧
+      (∀ x : F, ((tr x).val : F) = ∑ i ∈ Finset.range n, x ^ (p ^ i)) ∧
       (∀ x : F, tr (x ^ p) = tr x) ∧
       (∃ z : F, tr z ≠ 0) := by
   classical
@@ -132,7 +137,7 @@ lemma exists_absTrace {F : Type*} [Field F] [Fintype F]
   let f : F → F := fun x => ∑ i ∈ Finset.range n, x ^ (p ^ i)
   have hf_add : ∀ x y : F, f (x + y) = f x + f y := fun x y => by
     simp only [f, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => add_pow_char_pow x y i
+    refine Finset.sum_congr rfl fun i _ => add_pow_char_pow x y p i
   have hf_frob : ∀ x : F, (f x) ^ p = f x := fun x => by
     simp only [f]
     have h1 : (∑ i ∈ Finset.range n, x ^ (p ^ i)) ^ p =
@@ -148,15 +153,12 @@ lemma exists_absTrace {F : Type*} [Field F] [Fintype F]
     rw [h1]
     have h2 : ∑ i ∈ Finset.range n, (x ^ (p ^ i)) ^ p = ∑ i ∈ Finset.range n, x ^ (p ^ (i + 1)) := by
       refine Finset.sum_congr rfl fun i _ => by rw [← pow_mul, ← pow_succ]
-    rw [h2, ← Finset.sum_range_add_sum_Ico _ hn]
-    -- cleaner: shift index with Finset.sum_range_succ and Finset.sum_range_succ'!
-    have hshift : ∑ i ∈ Finset.range n, x ^ (p ^ (i + 1)) = ∑ i ∈ Finset.range n, x ^ (p ^ i) := by
-      have hA := Finset.sum_range_succ (fun i => x ^ (p ^ i)) n
-      have hB := Finset.sum_range_succ' (fun i => x ^ (p ^ i)) n
-      rw [hA, hq x] at hB
-      simpa [pow_zero, pow_one, add_comm] using add_right_cancel (b := x) (by rw [← hB]; ring)
-    -- Wait: we already rewrote `h2` and `sum_range_add_sum_Ico`, let's just do hshift cleanly!
-    simpa [Finset.sum_range_add_sum_Ico _ hn] using hshift
+    rw [h2]
+    have hA := Finset.sum_range_succ (fun i => x ^ (p ^ i)) n
+    have hB := Finset.sum_range_succ' (fun i => x ^ (p ^ i)) n
+    rw [hA, hq x] at hB
+    simp only [pow_zero, pow_one] at hB
+    exact add_right_cancel hB.symm
   -- Every root of X^p - X in F lies in the image of ZMod.castHom (ZMod p →+* F)!
   let castF : ZMod p →+* F := ZMod.castHom dvd_rfl F
   have hcast_inj : Function.Injective castF := castF.injective
@@ -168,10 +170,9 @@ lemma exists_absTrace {F : Type*} [Field F] [Fintype F]
     let g : F[X] := X ^ p - X
     have hg_ne : g ≠ 0 := by
       intro h0
-      have hdeg : (X ^ p - X : F[X]).coeff p = 1 := by
-        rw [coeff_sub, coeff_X_pow_self, coeff_X]
-        have : p ≠ 1 := hp.ne_one
-        simp [this]
+      have hdeg : g.coeff p = 1 := by
+        simp only [g, coeff_sub, coeff_X_pow_self, coeff_X]
+        rw [if_neg hp.ne_one.symm, sub_zero]
       rw [h0, coeff_zero] at hdeg
       exact zero_ne_one hdeg
     have hg_deg : g.natDegree ≤ p := by
@@ -200,7 +201,10 @@ lemma exists_absTrace {F : Type*} [Field F] [Fintype F]
     { toFun := trFun
       map_zero' := hcast_inj (by rw [htr_spec, map_zero]; simp [f, zero_pow (pow_ne_zero _ hp.ne_zero)])
       map_add' := fun x y => hcast_inj (by rw [htr_spec, map_add, htr_spec, htr_spec, hf_add]) }
-  refine ⟨tr, fun x => by simpa [tr, castF, f] using htr_spec x, fun x => hcast_inj ?_, ?_⟩
+  refine ⟨tr, fun x => ?_, fun x => hcast_inj ?_, ?_⟩
+  · have h1 : castF ((tr x).val : ZMod p) = ((tr x).val : F) := map_natCast castF (tr x).val
+    rw [← h1, ZMod.natCast_zmod_val]
+    exact htr_spec x
   · have hfxp : f (x ^ p) = f x := by
       have h1 : f (x ^ p) = (f x) ^ p := by
         simp only [f]
@@ -218,12 +222,13 @@ lemma exists_absTrace {F : Type*} [Field F] [Fintype F]
     have hP_ne : P ≠ 0 := by
       intro h0
       have hc : P.coeff (p ^ (n - 1)) = 1 := by
-        simp only [P, finset_sum_coeff, coeff_X_pow]
-        rw [Finset.sum_eq_single (n - 1)]
-        · simp
+        have hsum : P.coeff (p ^ (n - 1)) = ∑ i ∈ Finset.range n, (X ^ (p ^ i) : F[X]).coeff (p ^ (n - 1)) :=
+          map_sum (Polynomial.lcoeff F (p ^ (n - 1))) _ _
+        rw [hsum, Finset.sum_eq_single (n - 1)]
+        · simp [coeff_X_pow]
         · intro i _ hi
-          have hne : p ^ i ≠ p ^ (n - 1) := fun heq => hi (Nat.pow_right_injective hp.two_le heq)
-          simp [hne]
+          have hne : p ^ (n - 1) ≠ p ^ i := fun heq => hi (Nat.pow_right_injective hp.two_le heq.symm)
+          rw [coeff_X_pow, if_neg hne]
         · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
       rw [h0, coeff_zero] at hc; exact zero_ne_one hc
     have hP_deg : P.natDegree ≤ p ^ (n - 1) := by
@@ -237,16 +242,81 @@ lemma exists_absTrace {F : Type*} [Field F] [Fintype F]
       omega
     have hex : ∃ z : F, z ∉ P.roots.toFinset := by
       by_contra hall
-      push_neg at hall
-      have hsub : Finset.univ ⊆ P.roots.toFinset := fun z _ => hall z
+      have hsub : Finset.univ ⊆ P.roots.toFinset := fun z _ => by
+        by_contra hz; exact hall ⟨z, hz⟩
       have := Finset.card_le_card hsub
       rw [Finset.card_univ] at this; omega
     rcases hex with ⟨z, hz⟩
     refine ⟨z, fun h0 => hz ?_⟩
     rw [Multiset.mem_toFinset, mem_roots hP_ne, IsRoot.def]
-    have hval : P.eval z = f z := by simp [P, f, eval_finset_sum]
+    have hval : P.eval z = f z := by
+      change (Polynomial.evalRingHom z) P = f z
+      simp [P, f, map_sum]
     rw [hval, ← htr_spec z]
     simpa [tr, h0]
+
+/-- Distinct linear factors over a field are coprime. -/
+lemma isCoprime_X_sub_C_of_ne {L : Type*} [Field L] {a b : L} (hab : a ≠ b) :
+    IsCoprime (X - C a : L[X]) (X - C b) := by
+  refine ⟨C (b - a)⁻¹, -C (b - a)⁻¹, ?_⟩
+  have hba : b - a ≠ 0 := sub_ne_zero.mpr hab.symm
+  calc C (b - a)⁻¹ * (X - C a) + -C (b - a)⁻¹ * (X - C b)
+      = C (b - a)⁻¹ * (C b - C a) := by ring
+    _ = C ((b - a)⁻¹ * (b - a)) := by rw [← map_sub, ← map_mul]
+    _ = 1 := by rw [inv_mul_cancel₀ hba, map_one]
+
+/-- Splitting of `X^n - 1` over any field containing a primitive `n`-th root of unity. -/
+lemma X_pow_sub_one_eq_prod {L : Type*} [Field L] {n : ℕ} (hn : 1 ≤ n)
+    {z : L} (hz : IsPrimitiveRoot z n) :
+    (X ^ n - 1 : L[X]) = ∏ i ∈ Finset.range n, (X - C (z ^ i)) := by
+  let R : L[X] := ∏ i ∈ Finset.range n, (X - C (z ^ i))
+  have hR_monic : R.Monic := monic_prod_of_monic _ _ fun i _ => monic_X_sub_C _
+  have hL_monic : (X ^ n - 1 : L[X]).Monic := monic_X_pow_sub_C 1 (by omega)
+  have hR_deg : R.natDegree = n := by
+    rw [natDegree_prod_of_monic _ _ fun i _ => monic_X_sub_C _]
+    simp [natDegree_X_sub_C]
+  have hL_deg : (X ^ n - 1 : L[X]).natDegree = n := by
+    simpa using natDegree_X_pow_sub_C (n := n) (r := (1 : L))
+  have hdvd : R ∣ (X ^ n - 1 : L[X]) := by
+    refine Finset.prod_dvd_of_coprime ?_ ?_
+    · intro i hi j hj hij
+      exact isCoprime_X_sub_C_of_ne (fun h => hij (hz.injOn_pow (Finset.mem_range.mp hi) (Finset.mem_range.mp hj) h))
+    · intro i _
+      rw [dvd_iff_isRoot, IsRoot.def, eval_sub, eval_pow, eval_X, eval_one,
+          ← pow_mul, mul_comm, pow_mul, hz.pow_eq_one, one_pow, sub_self]
+  rcases hdvd with ⟨Q, hQ⟩
+  have hQ_ne : Q ≠ 0 := by intro h0; rw [h0, mul_zero] at hQ; exact hL_monic.ne_zero hQ
+  have hQ_deg : Q.natDegree = 0 := by
+    have hdeg := congrArg Polynomial.natDegree hQ
+    rw [hL_deg, natDegree_mul hR_monic.ne_zero hQ_ne, hR_deg] at hdeg
+    omega
+  have hQ_monic : Q.Monic := by
+    have hlc := congrArg Polynomial.leadingCoeff hQ
+    rw [hL_monic.leadingCoeff, leadingCoeff_mul, hR_monic.leadingCoeff, one_mul] at hlc
+    exact hlc.symm
+  rw [hQ, eq_one_of_monic_natDegree_zero hQ_monic hQ_deg, mul_one]
+
+/-- Evaluation at `1` of the cyclotomic factorization: `(n : L) = ∏_{1 ≤ a < n} (1 - z^a)`. -/
+lemma nat_eq_prod_one_sub_primRoot {L : Type*} [Field L] {n : ℕ} (hn : 1 ≤ n)
+    {z : L} (hz : IsPrimitiveRoot z n) :
+    (n : L) = ∏ a ∈ Finset.Ico 1 n, (1 - z ^ a) := by
+  have hprod := X_pow_sub_one_eq_prod hn hz
+  have hsplit : (X - 1 : L[X]) * (∑ i ∈ Finset.range n, X ^ i) =
+      (X - 1 : L[X]) * ∏ a ∈ Finset.Ico 1 n, (X - C (z ^ a)) := by
+    have hL : (X - 1 : L[X]) * (∑ i ∈ Finset.range n, X ^ i) = X ^ n - 1 := by
+      rw [mul_comm]; exact geom_sum_mul X n
+    have hR : (X - 1 : L[X]) * ∏ a ∈ Finset.Ico 1 n, (X - C (z ^ a)) =
+        ∏ i ∈ Finset.range n, (X - C (z ^ i)) := by
+      have hrg : Finset.range n = insert 0 (Finset.Ico 1 n) := by
+        ext k; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]; omega
+      rw [hrg, Finset.prod_insert (by simp)]; simp
+    rw [hL, hR, hprod]
+  have hcancel : (∑ i ∈ Finset.range n, X ^ i : L[X]) =
+      ∏ a ∈ Finset.Ico 1 n, (X - C (z ^ a)) :=
+    mul_left_cancel₀ (by simpa using X_sub_C_ne_zero (1 : L)) hsplit
+  have heval := congrArg (Polynomial.evalRingHom (1 : L)) hcancel
+  simp only [map_sum, map_prod, map_sub, map_pow] at heval
+  simpa using heval
 
 /-- Standard character orthogonality in any commutative ring: if `u ∈ R` satisfies `u ≠ 1` and
 `g : G →* Rˣ` has `g a = u`, then `∑ x : G, (g x : R) = 0` (when `R` is a domain). -/
@@ -293,6 +363,10 @@ theorem planar_monomial_stickelberger_bound
     exact isPlanar_not_char_two (fun x : F => x ^ d) hplanar
   have hp3 : 3 ≤ p := by have := hp.two_le; omega
   have hodd : Odd p := hp.odd_of_ne_two hp_ne2
+  have h2div : 2 * (n * (p - 1) / 2) = n * (p - 1) := by
+    rcases hodd with ⟨t, ht⟩
+    have : n * (p - 1) = 2 * (n * t) := by rw [ht]; ring
+    omega
   set q := p ^ n
   have hq3 : 3 ≤ q := le_trans hp3 (by simpa using Nat.pow_le_pow_right hp.pos hn)
   have hqm1_ge2 : 2 ≤ q - 1 := by omega
@@ -301,7 +375,12 @@ theorem planar_monomial_stickelberger_bound
   haveI : NeZero m := ⟨Nat.ne_of_gt hm_pos⟩
   -- Step 1: Work in O = 𝓞 (CyclotomicField m ℚ)!
   let K := CyclotomicField m ℚ
+  haveI : NumberField K := inferInstanceAs (NumberField (CyclotomicField m ℚ))
+  haveI : IsCyclotomicExtension {m} ℚ K :=
+    inferInstanceAs (IsCyclotomicExtension {m} ℚ (CyclotomicField m ℚ))
   let O := NumberField.RingOfIntegers K
+  haveI : IsFractionRing O K :=
+    inferInstanceAs (IsFractionRing (NumberField.RingOfIntegers (CyclotomicField m ℚ)) (CyclotomicField m ℚ))
   let ζK : K := IsCyclotomicExtension.zeta m ℚ K
   have hζK : IsPrimitiveRoot ζK m := IsCyclotomicExtension.zeta_spec m ℚ K
   have hζK_int : IsIntegral ℤ ζK := by
@@ -311,9 +390,15 @@ theorem planar_monomial_stickelberger_bound
   have hζ : IsPrimitiveRoot ζ m := by
     rw [IsPrimitiveRoot.iff_def]
     constructor
-    · exact Subtype.ext (by simpa [ζ] using hζK.pow_eq_one)
+    · apply Subtype.ext
+      change (algebraMap O K) (ζ ^ m) = (algebraMap O K) 1
+      rw [map_pow, map_one]
+      exact hζK.pow_eq_one
     · intro l hl
-      exact hζK.dvd_of_pow_eq_one l (by simpa [ζ] using congrArg Subtype.val hl)
+      apply hζK.dvd_of_pow_eq_one l
+      have h1 := congrArg (algebraMap O K) hl
+      rw [map_pow, map_one] at h1
+      exact h1
   let ζp : O := ζ ^ (q - 1)
   let ζq : O := ζ ^ p
   have hζp : IsPrimitiveRoot ζp p := by
@@ -332,16 +417,20 @@ theorem planar_monomial_stickelberger_bound
       have := congrArg (algebraMap O K) hy
       simpa using this.symm
     have hpinv : (y : K) = algebraMap ℚ K ((p : ℚ)⁻¹) := by
-      have hpQ : ((p : ℚ) : K) ≠ 0 := by exact_mod_cast hp.ne_zero
+      have hpQ : algebraMap ℚ K (p : ℚ) ≠ 0 := by
+        rw [map_natCast]; exact Nat.cast_ne_zero.mpr hp.ne_zero
+      have hyK' : algebraMap ℚ K (p : ℚ) * (y : K) = 1 := by
+        simpa [map_natCast] using hyK
       apply mul_left_cancel₀ hpQ
-      rw [hyK, ← map_mul, mul_inv_cancel₀ (by exact_mod_cast hp.ne_zero), map_one]
+      rw [hyK', ← map_mul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hp.ne_zero), map_one]
     have hintQ : IsIntegral ℤ ((p : ℚ)⁻¹) := by
       have hyint : IsIntegral ℤ (y : K) := y.2
       rw [hpinv] at hyint
-      exact (isIntegral_algebraMap_iff (algebraMap ℚ K).injective).mp hyint
+      exact isIntegral_algebraMap_iff.mp hyint
     rcases IsIntegrallyClosed.isIntegral_iff.mp hintQ with ⟨z, hz⟩
     have hzp : (z : ℚ) * (p : ℚ) = 1 := by
-      rw [hz, inv_mul_cancel₀ (by exact_mod_cast hp.ne_zero)]
+      have hz' : (z : ℚ) = (p : ℚ)⁻¹ := by simpa using hz
+      rw [hz', inv_mul_cancel₀ (Nat.cast_ne_zero.mpr hp.ne_zero)]
     have hzp_int : z * (p : ℤ) = 1 := by exact_mod_cast hzp
     have hdvd : (p : ℤ) ∣ 1 := ⟨z, by linarith⟩
     have := Int.le_of_dvd (by norm_num) hdvd
@@ -359,14 +448,76 @@ theorem planar_monomial_stickelberger_bound
   have hv_one_iff : ∀ x : O, v x = 1 ↔ x ∉ P := fun x => w.intValuation_eq_one_iff
   have hv_lt_one_iff : ∀ x : O, v x < 1 ↔ x ∈ P := fun x => by
     constructor
-    · intro hlt hnot; rw [← hv_one_iff] at hnot; exact (ne_of_lt hlt) hnot
+    · intro hlt
+      by_contra hnot
+      exact (ne_of_lt hlt) ((hv_one_iff x).mpr hnot)
     · intro hmem
       have hne : v x ≠ 1 := fun h1 => ((hv_one_iff x).mp h1) hmem
       exact lt_of_le_of_ne (hv_le_one x) hne
+  have hmul_le_left : ∀ a b c : WithZero (Multiplicative ℤ), b ≤ c → a * b ≤ a * c := by
+    rintro (_ | a) (_ | b) (_ | c) hbc
+    · exact le_rfl
+    · exact le_rfl
+    · exact le_rfl
+    · exact le_rfl
+    · exact le_rfl
+    · exact bot_le
+    · exact absurd hbc (by simp)
+    · change ((a * b : Multiplicative ℤ) : WithZero (Multiplicative ℤ)) ≤
+        ((a * c : Multiplicative ℤ) : WithZero (Multiplicative ℤ))
+      rw [WithZero.coe_le_coe, ← Multiplicative.toAdd_le, toAdd_mul, toAdd_mul]
+      have hbc' : Multiplicative.toAdd b ≤ Multiplicative.toAdd c :=
+        Multiplicative.toAdd_le.mpr (WithZero.coe_le_coe.mp hbc)
+      omega
+  have hle_of_mul_le_mul_left : ∀ a b c : WithZero (Multiplicative ℤ), a ≠ 0 → a * b ≤ a * c → b ≤ c := by
+    intro a b c ha hle
+    have := hmul_le_left a⁻¹ (a * b) (a * c) hle
+    rwa [inv_mul_cancel_left₀ ha, inv_mul_cancel_left₀ ha] at this
+  have heq_of_sq_eq : ∀ x y : WithZero (Multiplicative ℤ), x ^ 2 = y ^ 2 → x = y := by
+    rintro (_ | x) (_ | y) h
+    · rfl
+    · exfalso; simp [sq] at h
+    · exfalso; simp [sq] at h
+    · apply congrArg some
+      apply Multiplicative.toAdd.injective
+      have h1 : Multiplicative.toAdd (x ^ 2) = Multiplicative.toAdd (y ^ 2) := by
+        apply congrArg Multiplicative.toAdd
+        exact WithZero.coe_inj.mp (by simpa [WithZero.coe_pow] using h)
+      simp only [toAdd_pow, nsmul_eq_mul] at h1
+      omega
+  have hv_ne_zero : ∀ x : O, x ≠ 0 → v x ≠ 0 := by
+    intro x hx0 h0
+    have hxK : algebraMap O K x ≠ 0 := fun h => hx0 (Subtype.ext (by simpa using h))
+    have h1 : w.valuation K (algebraMap O K x) * w.valuation K (algebraMap O K x)⁻¹ = 1 := by
+      rw [← map_mul, mul_inv_cancel₀ hxK, map_one]
+    rw [w.valuation_of_algebraMap x] at h1
+    change v x * w.valuation K (algebraMap O K x)⁻¹ = 1 at h1
+    rw [h0, zero_mul] at h1
+    exact zero_ne_one h1
+  have hv_add_of_lt : ∀ x y : O, v y < v x → v (x + y) = v x := by
+    intro x y hlt
+    apply le_antisymm
+    · exact le_trans (v.map_add x y) (max_le le_rfl (le_of_lt hlt))
+    · by_contra hlt2
+      have hlt' : v (x + y) < v x := lt_of_not_ge hlt2
+      have h1 : x = (x + y) + (-y) := by ring
+      have hle : v x ≤ max (v (x + y)) (v (-y)) := by conv_lhs => rw [h1]; exact v.map_add _ _
+      rw [Valuation.map_neg] at hle
+      exact not_lt_of_ge hle (max_lt hlt' hlt)
+  have hv_sum_le : ∀ {ι : Type*} (s : Finset ι) (f : ι → O) (c : WithZero (Multiplicative ℤ)),
+      (∀ i ∈ s, v (f i) ≤ c) → v (∑ i ∈ s, f i) ≤ c := by
+    intro ι s f c h
+    classical
+    induction s using Finset.induction_on with
+    | empty => simp only [Finset.sum_empty, map_zero]; exact zero_le c
+    | insert a s ha ih =>
+        rw [Finset.sum_insert ha]
+        exact le_trans (v.map_add _ _) (max_le (h a (Finset.mem_insert_self a s))
+          (ih fun i hi => h i (Finset.mem_insert_of_mem hi)))
   have hv_dvd : ∀ x y : O, x ∣ y → v y ≤ v x := by
     rintro x y ⟨z, rfl⟩
     rw [map_mul]
-    simpa using mul_le_mul_left' (hv_le_one z) (v x)
+    simpa using hmul_le_left (v x) (v z) 1 (hv_le_one z)
   have hnot_mem_of_coprime : ∀ a : ℕ, ¬ p ∣ a → (a : O) ∉ P := by
     intro a hndvd haP
     have hcop : Nat.Coprime a p := (hp.coprime_iff_not_dvd.mpr hndvd).symm
@@ -380,69 +531,36 @@ theorem planar_monomial_stickelberger_bound
     exact hP_max.ne_top ((Ideal.eq_top_iff_one P).mpr h1P)
   have hv_nat_of_ndvd : ∀ a : ℕ, ¬ p ∣ a → v (a : O) = 1 := fun a h =>
     (hv_one_iff _).mpr (hnot_mem_of_coprime a h)
+  have hndvd_qm1 : ¬ p ∣ (q - 1) := by
+    rintro ⟨t, ht⟩
+    rcases (dvd_pow_self p (by omega : n ≠ 0) : p ∣ q) with ⟨s, hs⟩
+    have hst : t ≤ s := by
+      by_contra hlt
+      have : p * s < p * t := Nat.mul_lt_mul_of_pos_left (by omega) hp.pos
+      omega
+    have h1 : p * (s - t) = 1 := by rw [Nat.mul_sub]; omega
+    exact hp.ne_one (Nat.eq_one_of_mul_eq_one_right h1)
   -- Step 3: Uniformizer π = ζp - 1, ρ = v π, 0 < ρ < 1, and v p = ρ^(p - 1)!
   let π : O := ζp - 1
   let ρ := v π
-  have hπ_ne0 : π ≠ 0 := sub_ne_zero.mpr (hζp.ne_one hp.ne_one)
-  have hρ_pos : 0 < ρ := zero_lt_iff.mpr ((Valuation.ne_zero_iff v).mpr hπ_ne0)
+  have hπ_ne0 : π ≠ 0 := sub_ne_zero.mpr (hζp.ne_one hp.one_lt)
+  have hρ_ne : ρ ≠ 0 := hv_ne_zero π hπ_ne0
+  have hρ_pos : 0 < ρ := zero_lt_iff.mpr hρ_ne
   -- Prove p = ∏ a ∈ Ico 1 p, (1 - ζp^a) in O!
   have hp_prod : (p : O) = ∏ a ∈ Finset.Ico 1 p, (1 - ζp ^ a) := by
-    -- In K[X], X^p - 1 = ∏ i ∈ range p, (X - ζpK^i)!
-    let ζpK : K := (ζp : K)
+    let ζpK : K := algebraMap O K ζp
     have hζpK : IsPrimitiveRoot ζpK p := by
       rw [IsPrimitiveRoot.iff_def]
-      exact ⟨by exact_mod_cast hζp.pow_eq_one,
-             fun l hl => hζp.dvd_of_pow_eq_one l (Subtype.ext (by exact_mod_cast hl))⟩
-    have hprod_K : (X ^ p - 1 : K[X]) = ∏ i ∈ Finset.range p, (X - C (ζpK ^ i)) := by
-      have hroots_inj : ∀ i ∈ Finset.range p, ∀ j ∈ Finset.range p, ζpK ^ i = ζpK ^ j → i = j := by
-        intro i hi j hj heq
-        rw [Finset.mem_range] at hi hj
-        exact hζpK.injOn_pow hi hj heq
-      let R : K[X] := ∏ i ∈ Finset.range p, (X - C (ζpK ^ i))
-      have hR_monic : R.Monic := monic_prod_of_monic _ _ fun i _ => monic_X_sub_C _
-      have hL_monic : (X ^ p - 1 : K[X]).Monic := monic_X_pow_sub_C 1 hp.ne_zero
-      have hR_deg : R.natDegree = p := by
-        rw [natDegree_prod_of_monic _ _ fun i _ => monic_X_sub_C _]
-        simp [natDegree_X_sub_C]
-      have hL_deg : (X ^ p - 1 : K[X]).natDegree = p := natDegree_X_pow_sub_C
-      -- R ∣ (X^p - 1) since each (X - C(ζpK^i)) divides X^p - 1 and they are pairwise coprime!
-      have hdvd : R ∣ (X ^ p - 1 : K[X]) := by
-        refine Finset.prod_dvd_of_coprime ?_ ?_
-        · intro i hi j hj hij
-          exact pairwise_coprime_X_sub_C (fun h => hij (hroots_inj i hi j hj h))
-        · intro i _
-          rw [dvd_iff_isRoot, IsRoot.def, eval_sub, eval_pow, eval_X, eval_one,
-              ← pow_mul, mul_comm, pow_mul, hζpK.pow_eq_one, one_pow, sub_self]
-      rcases hdvd with ⟨Q, hQ⟩
-      have hQ_ne : Q ≠ 0 := by intro h0; rw [h0, mul_zero] at hQ; exact hL_monic.ne_zero hQ
-      have hQ_deg : Q.natDegree = 0 := by
-        have hdeg := congrArg Polynomial.natDegree hQ
-        rw [hL_deg, natDegree_mul hR_monic.ne_zero hQ_ne, hR_deg] at hdeg
-        omega
-      have hQ_monic : Q.Monic := by
-        have hlc := congrArg Polynomial.leadingCoeff hQ
-        rw [hL_monic.leadingCoeff, leadingCoeff_mul, hR_monic.leadingCoeff, one_mul] at hlc
-        exact hlc.symm
-      have hQ_one : Q = 1 := eq_one_of_monic_natDegree_zero hQ_monic hQ_deg
-      rw [hQ, hQ_one, mul_one]
-    have hsplit_K : (X - 1 : K[X]) * (∑ i ∈ Finset.range p, X ^ i) =
-        (X - 1 : K[X]) * ∏ a ∈ Finset.Ico 1 p, (X - C (ζpK ^ a)) := by
-      have hL : (X - 1 : K[X]) * (∑ i ∈ Finset.range p, X ^ i) = X ^ p - 1 := by
-        rw [mul_comm]; exact geom_sum_mul X p
-      have hR : (X - 1 : K[X]) * ∏ a ∈ Finset.Ico 1 p, (X - C (ζpK ^ a)) =
-          ∏ i ∈ Finset.range p, (X - C (ζpK ^ i)) := by
-        have hrg : Finset.range p = insert 0 (Finset.Ico 1 p) := by
-          ext k; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]; omega
-        rw [hrg, Finset.prod_insert (by simp)]
-        simp
-      rw [hL, hR, hprod_K]
-    have hcancel_K : (∑ i ∈ Finset.range p, X ^ i : K[X]) =
-        ∏ a ∈ Finset.Ico 1 p, (X - C (ζpK ^ a)) :=
-      mul_left_cancel₀ (X_sub_C_ne_zero (1 : K)) hsplit_K
-    have heval_K := congrArg (Polynomial.eval 1) hcancel_K
-    simp only [eval_finset_sum, eval_pow, eval_one, one_pow, Finset.sum_const, Finset.card_range,
-               nsmul_eq_mul, mul_one, eval_prod, eval_sub, eval_X, eval_C] at heval_K
-    exact Subtype.ext (by simpa [ζpK] using heval_K)
+      refine ⟨by have h := congrArg (algebraMap O K) hζp.pow_eq_one; simpa [ζpK] using h, fun l hl => ?_⟩
+      apply hζp.dvd_of_pow_eq_one l
+      apply Subtype.ext
+      change (algebraMap O K) (ζp ^ l) = (algebraMap O K) 1
+      rw [map_pow, map_one]; exact hl
+    have heval_K := nat_eq_prod_one_sub_primRoot hp.one_le hζpK
+    apply Subtype.ext
+    change (algebraMap O K) (p : O) = (algebraMap O K) (∏ a ∈ Finset.Ico 1 p, (1 - ζp ^ a))
+    simp only [map_natCast, map_prod, map_sub, map_one, map_pow]
+    exact heval_K
   -- For every 1 ≤ a < p, v (1 - ζp^a) = ρ!
   have hv_unit_pow : ∀ a : ℕ, 1 ≤ a → a < p → v (1 - ζp ^ a) = ρ := by
     intro a ha1 hap
@@ -488,15 +606,17 @@ theorem planar_monomial_stickelberger_bound
     have hvp1 : v (p : O) = 1 := by rw [hv_p, hρ1, one_pow]
     exact ((hv_one_iff (p : O)).mp hvp1) hp_mem_P
   have hπ_mem_P : π ∈ P := (hv_lt_one_iff π).mp hρ_lt1
+  obtain ⟨aρ, haρ⟩ := WithZero.ne_zero_iff_exists.mp hρ_ne
+  have hρ_neg : Multiplicative.toAdd aρ < 0 := by
+    have h1 : (aρ : WithZero (Multiplicative ℤ)) < (1 : WithZero (Multiplicative ℤ)) := by
+      rw [haρ]; exact hρ_lt1
+    exact Multiplicative.toAdd_lt.mp (WithZero.coe_lt_coe.mp h1)
   have hρ_pow_le_iff : ∀ a b : ℕ, ρ ^ a ≤ ρ ^ b ↔ b ≤ a := fun a b => by
+    rw [← haρ, ← WithZero.coe_pow, ← WithZero.coe_pow, WithZero.coe_le_coe,
+        ← Multiplicative.toAdd_le, toAdd_pow, toAdd_pow, nsmul_eq_mul, nsmul_eq_mul]
     constructor
-    · intro hle
-      by_contra hlt
-      have hab : a < b := by omega
-      have hstrict : ρ ^ b < ρ ^ a := pow_lt_pow_right_of_lt_one₀ hρ_pos hρ_lt1 hab
-      exact not_lt_of_ge hle hstrict
-    · intro hba
-      exact pow_le_pow_of_le_one (le_of_lt hρ_pos) (le_of_lt hρ_lt1) hba
+    · intro hle; zify; nlinarith
+    · intro hba; zify at hba; nlinarith
   -- Step 4: 15-line polynomial conjugation valuation lemma `v(g(ζp)) = v(g(ζp^(p-1)))`!
   have hζp_inv_eq : ζp ^ (p - 1) * ζp = 1 := by
     rw [← pow_succ, Nat.sub_add_cancel hp.pos, hζp.pow_eq_one]
@@ -506,7 +626,8 @@ theorem planar_monomial_stickelberger_bound
       rw [mul_comm, geom_sum_mul, hzp, sub_self]
     have hsum0 : ∑ i ∈ Finset.range p, z ^ i = 0 :=
       (mul_eq_zero.mp hmul).resolve_left (sub_ne_zero.mpr hz1)
-    simpa [eval₂_finset_sum] using hsum0
+    change (Polynomial.eval₂RingHom (Int.castRingHom O) z) (∑ i ∈ Finset.range p, (X : ℤ[X]) ^ i) = 0
+    simpa [map_sum] using hsum0
   have hζp_conj_ne1 : ζp ^ (p - 1) ≠ 1 := by
     intro h1
     have := hζp.dvd_of_pow_eq_one (p - 1) h1
@@ -522,12 +643,12 @@ theorem planar_monomial_stickelberger_bound
         have hnotP : g.eval₂ (Int.castRingHom O) ζp ∉ P := (hv_one_iff _).mp hv1
         -- Write g(X) - g(1) = (X - 1) * q(X) in ℤ[X]
         have hdvd1 : (X - 1 : ℤ[X]) ∣ (g - C (g.eval 1)) := by
-          rw [dvd_iff_isRoot, IsRoot.def, eval_sub, eval_C, sub_self]
+          rw [show (X - 1 : ℤ[X]) = X - C 1 by simp, dvd_iff_isRoot, IsRoot.def, eval_sub, eval_C, sub_self]
         rcases hdvd1 with ⟨q, hq⟩
         have hg_z : ∀ z : O, g.eval₂ (Int.castRingHom O) z =
             (g.eval 1 : O) + (z - 1) * q.eval₂ (Int.castRingHom O) z := fun z => by
           have h := congrArg (Polynomial.eval₂ (Int.castRingHom O) z) hq
-          simp only [eval₂_sub, eval₂_C, eval₂_mul, eval₂_X, eval₂_one] at h
+          simp only [eval₂_sub, eval₂_C, eval₂_mul, eval₂_X, eval₂_one, eq_intCast] at h
           linear_combination h
         have hg1_notP : (g.eval 1 : O) ∉ P := by
           intro hmem
@@ -549,16 +670,16 @@ theorem planar_monomial_stickelberger_bound
     | succ N ih =>
         intro g hge
         by_cases hnotP : g.eval₂ (Int.castRingHom O) ζp ∉ P
-        · exact ih g (le_trans (pow_le_pow_of_le_one (le_of_lt hρ_pos) (le_of_lt hρ_lt1) (Nat.zero_le N))
+        · exact ih g (le_trans (by simpa [pow_zero] using (hρ_pow_le_iff N 0).mpr (Nat.zero_le N))
             (by rw [(hv_one_iff _).mpr hnotP]))
-        · push_neg at hnotP
+        · rw [not_not] at hnotP
           -- g(ζp) ∈ P => g(1) ∈ P => (p : ℤ) ∣ g(1)!
           have hdvd1 : (X - 1 : ℤ[X]) ∣ (g - C (g.eval 1)) := by
-            rw [dvd_iff_isRoot, IsRoot.def, eval_sub, eval_C, sub_self]
+            rw [show (X - 1 : ℤ[X]) = X - C 1 by simp, dvd_iff_isRoot, IsRoot.def, eval_sub, eval_C, sub_self]
           rcases hdvd1 with ⟨q0, hq0⟩
           have hg1_P : (g.eval 1 : O) ∈ P := by
             have h := congrArg (Polynomial.eval₂ (Int.castRingHom O) ζp) hq0
-            simp only [eval₂_sub, eval₂_C, eval₂_mul, eval₂_X, eval₂_one] at h
+            simp only [eval₂_sub, eval₂_C, eval₂_mul, eval₂_X, eval₂_one, eq_intCast] at h
             have h1 : (g.eval 1 : O) = g.eval₂ (Int.castRingHom O) ζp -
                 π * q0.eval₂ (Int.castRingHom O) ζp := by simp only [π]; linear_combination -h
             rw [h1]; exact P.sub_mem hnotP (P.mul_mem_right _ hπ_mem_P)
@@ -578,14 +699,17 @@ theorem planar_monomial_stickelberger_bound
           let Φp : ℤ[X] := ∑ i ∈ Finset.range p, X ^ i
           let g1 : ℤ[X] := g - C c * Φp
           have hg1_root : g1.eval 1 = 0 := by
-            simp only [g1, Φp, eval_sub, eval_mul, eval_C, eval_finset_sum, eval_pow, eval_one,
-                       one_pow, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
+            have hΦ1 : Φp.eval 1 = (p : ℤ) := by
+              change (Polynomial.evalRingHom (1 : ℤ)) Φp = (p : ℤ)
+              simp [Φp, map_sum]
+            simp only [g1, eval_sub, eval_mul, eval_C, hΦ1]
             linarith
-          have hdvd_g1 : (X - 1 : ℤ[X]) ∣ g1 := by rwa [dvd_iff_isRoot, IsRoot.def]
+          have hdvd_g1 : (X - 1 : ℤ[X]) ∣ g1 := by
+            rwa [show (X - 1 : ℤ[X]) = X - C 1 by simp, dvd_iff_isRoot, IsRoot.def]
           rcases hdvd_g1 with ⟨q, hq⟩
           have hg_eq1 : g.eval₂ (Int.castRingHom O) ζp = π * q.eval₂ (Int.castRingHom O) ζp := by
             have h1 := congrArg (Polynomial.eval₂ (Int.castRingHom O) ζp) hq
-            have hΦ0 := hΦ_eval ζp hζp.pow_eq_one (hζp.ne_one hp.ne_one)
+            have hΦ0 := hΦ_eval ζp hζp.pow_eq_one (hζp.ne_one hp.one_lt)
             simp only [g1, Φp, eval₂_sub, eval₂_mul, eval₂_C, eval₂_X, eval₂_one, hΦ0, mul_zero, sub_zero] at h1
             exact h1
           have hg_eq2 : g.eval₂ (Int.castRingHom O) (ζp ^ (p - 1)) =
@@ -599,35 +723,25 @@ theorem planar_monomial_stickelberger_bound
           have hv_unit_conj : v (-(ζp ^ (p - 1))) = 1 := by
             rw [Valuation.map_neg]
             have h1 : v (ζp ^ (p - 1)) * v ζp = 1 := by rw [← map_mul, hζp_inv_eq, map_one]
-            exact le_antisymm (hv_le_one _) (by
-              have hle := hv_le_one ζp
-              by_contra hlt
-              have hstrict : v (ζp ^ (p - 1)) * v ζp < 1 * 1 :=
-                mul_lt_mul_of_lt_of_le_of_nonneg_of_pos (lt_of_not_ge hlt) hle (zero_le _) zero_lt_one
-              rw [h1, one_mul] at hstrict; exact lt_irrefl 1 hstrict)
+            have hge1 : 1 ≤ v (ζp ^ (p - 1)) := by
+              calc 1 = v (ζp ^ (p - 1)) * v ζp := h1.symm
+                _ ≤ v (ζp ^ (p - 1)) * 1 := hmul_le_left _ _ _ (hv_le_one ζp)
+                _ = v (ζp ^ (p - 1)) := mul_one _
+            exact le_antisymm (hv_le_one _) hge1
           have hq_ge : ρ ^ N ≤ v (q.eval₂ (Int.castRingHom O) ζp) := by
             rw [hg_eq1, map_mul, pow_succ'] at hge
-            exact le_of_mul_le_mul_left hge hρ_pos
+            exact hle_of_mul_le_mul_left ρ _ _ hρ_ne hge
           have hih := ih q hq_ge
           rw [hg_eq1, hg_eq2, map_mul, map_mul, hv_unit_conj, one_mul, hih]
   -- Existence of N with ρ^N ≤ v x for any nonzero x : O!
   have hv_ge_rho_pow : ∀ x : O, x ≠ 0 → ∃ N : ℕ, ρ ^ N ≤ v x := by
     intro x hx0
-    have hvx_ne : v x ≠ 0 := (Valuation.ne_zero_iff v).mpr hx0
-    have hρ_ne : ρ ≠ 0 := ne_of_gt hρ_pos
-    -- Both v x and ρ lie in WithZero (Multiplicative ℤ), both ≤ 1, with ρ < 1!
+    have hvx_ne : v x ≠ 0 := hv_ne_zero x hx0
     obtain ⟨ax, hax⟩ := WithZero.ne_zero_iff_exists.mp hvx_ne
-    obtain ⟨aρ, haρ⟩ := WithZero.ne_zero_iff_exists.mp hρ_ne
-    -- In Multiplicative ℤ, aρ < 1 means toAdd aρ < 0 (i.e. ≤ -1)!
-    have hρ_neg : Multiplicative.toAdd aρ < 0 := by
-      have h1 : (aρ : WithZero (Multiplicative ℤ)) < (1 : WithZero (Multiplicative ℤ)) := by
-        rw [haρ]; exact hρ_lt1
-      have h2 : aρ < 1 := WithZero.coe_lt_coe.mp h1
-      exact Multiplicative.toAdd_lt.mp h2
     set N : ℕ := (Multiplicative.toAdd ax).natAbs
     refine ⟨N, ?_⟩
     rw [← haρ, ← hax, ← WithZero.coe_pow, WithZero.coe_le_coe]
-    rw [← Multiplicative.toAdd_le, toAdd_pow, zsmul_eq_mul]
+    rw [← Multiplicative.toAdd_le, toAdd_pow, nsmul_eq_mul]
     have h1 : (Multiplicative.toAdd aρ : ℤ) ≤ -1 := by omega
     have h2 : -(N : ℤ) ≤ Multiplicative.toAdd ax := by simp only [N]; omega
     nlinarith
@@ -636,19 +750,26 @@ theorem planar_monomial_stickelberger_bound
     intro g hne
     obtain ⟨N, hN⟩ := hv_ge_rho_pow _ hne
     exact hconj_val_aux N g hN
-  -- Step 5: Construct field embedding ι : F →+* O ⧸ P and Teichmüller lift ω : Fˣ →* Oˣ!
+  -- Step 5: Construct field embedding ι : F →+* O ⧸ P and Teichmüller lift ω : Fˣ →* O!
+  haveI : P.IsMaximal := hP_max
   let k := O ⧸ P
-  haveI : Field k := Ideal.Quotient.field P
+  letI : Field k := Ideal.Quotient.field P
   let mkP : O →+* k := Ideal.Quotient.mk P
   haveI : CharP k p := by
     have hp0 : (p : k) = 0 := by
       rw [show (p : k) = mkP (p : O) by simp, Ideal.Quotient.eq_zero_iff_mem]; exact hp_mem_P
-    exact charP_of_prime_eq_zero hp hp0
+    have hring : ringChar k = p := by
+      have hdvd : ringChar k ∣ p := ringChar.dvd hp0
+      rcases (Nat.dvd_prime hp).mp hdvd with h1 | heq
+      · exfalso
+        have : (1 : k) = 0 := by simpa [h1] using (CharP.cast_eq_zero k (ringChar k))
+        exact one_ne_zero this
+      · exact heq
+    rw [← hring]; exact ringChar.charP k
   -- Show mkP ζq is STILL a primitive (q - 1)-th root of unity in k!
   have hζq_bar : IsPrimitiveRoot (mkP ζq) (q - 1) := by
     rw [IsPrimitiveRoot.iff_def]
     refine ⟨by rw [← map_pow, hζq.pow_eq_one, map_one], fun l hl => ?_⟩
-    -- If (mkP ζq)^l = 1, let r = l % (q - 1); if 1 ≤ r < q - 1, then (1 - ζq^r) ∈ P, contradicting (q - 1) ∉ P!
     set r := l % (q - 1)
     have hr_lt : r < q - 1 := Nat.mod_lt l (by omega)
     have hr_pow : (mkP ζq) ^ r = 1 := by
@@ -659,61 +780,24 @@ theorem planar_monomial_stickelberger_bound
       by_contra hne
       have hmem : 1 - ζq ^ r ∈ P := by
         rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_one, map_pow, hr_pow, sub_self]
-      -- In K[X], ∑ j < q - 1, X^j = ∏ a ∈ Ico 1 (q - 1), (X - ζqK^a), evaluate at 1 => (q - 1) = ∏ (1 - ζq^a)!
       have hqm1_prod : ((q - 1 : ℕ) : O) = ∏ a ∈ Finset.Ico 1 (q - 1), (1 - ζq ^ a) := by
-        let ζqK : K := (ζq : K)
+        let ζqK : K := algebraMap O K ζq
         have hζqK : IsPrimitiveRoot ζqK (q - 1) := by
           rw [IsPrimitiveRoot.iff_def]
-          exact ⟨by exact_mod_cast hζq.pow_eq_one,
-                 fun t ht => hζq.dvd_of_pow_eq_one t (Subtype.ext (by exact_mod_cast ht))⟩
-        have hprod_K : (X ^ (q - 1) - 1 : K[X]) = ∏ i ∈ Finset.range (q - 1), (X - C (ζqK ^ i)) := by
-          let R : K[X] := ∏ i ∈ Finset.range (q - 1), (X - C (ζqK ^ i))
-          have hR_monic : R.Monic := monic_prod_of_monic _ _ fun i _ => monic_X_sub_C _
-          have hL_monic : (X ^ (q - 1) - 1 : K[X]).Monic := monic_X_pow_sub_C 1 (by omega)
-          have hR_deg : R.natDegree = q - 1 := by
-            rw [natDegree_prod_of_monic _ _ fun i _ => monic_X_sub_C _]; simp [natDegree_X_sub_C]
-          have hL_deg : (X ^ (q - 1) - 1 : K[X]).natDegree = q - 1 := natDegree_X_pow_sub_C
-          have hdvd : R ∣ (X ^ (q - 1) - 1 : K[X]) := by
-            refine Finset.prod_dvd_of_coprime ?_ ?_
-            · intro i hi j hj hij
-              exact pairwise_coprime_X_sub_C (fun h => hij (hζqK.injOn_pow (Finset.mem_range.mp hi) (Finset.mem_range.mp hj) h))
-            · intro i _
-              rw [dvd_iff_isRoot, IsRoot.def, eval_sub, eval_pow, eval_X, eval_one,
-                  ← pow_mul, mul_comm, pow_mul, hζqK.pow_eq_one, one_pow, sub_self]
-          rcases hdvd with ⟨Q, hQ⟩
-          have hQ_ne : Q ≠ 0 := by intro h0; rw [h0, mul_zero] at hQ; exact hL_monic.ne_zero hQ
-          have hQ_deg : Q.natDegree = 0 := by
-            have hdeg := congrArg Polynomial.natDegree hQ
-            rw [hL_deg, natDegree_mul hR_monic.ne_zero hQ_ne, hR_deg] at hdeg; omega
-          have hQ_monic : Q.Monic := by
-            have hlc := congrArg Polynomial.leadingCoeff hQ
-            rw [hL_monic.leadingCoeff, leadingCoeff_mul, hR_monic.leadingCoeff, one_mul] at hlc
-            exact hlc.symm
-          rw [hQ, eq_one_of_monic_natDegree_zero hQ_monic hQ_deg, mul_one]
-        have hsplit_K : (X - 1 : K[X]) * (∑ i ∈ Finset.range (q - 1), X ^ i) =
-            (X - 1 : K[X]) * ∏ a ∈ Finset.Ico 1 (q - 1), (X - C (ζqK ^ a)) := by
-          have hL : (X - 1 : K[X]) * (∑ i ∈ Finset.range (q - 1), X ^ i) = X ^ (q - 1) - 1 := by
-            rw [mul_comm]; exact geom_sum_mul X (q - 1)
-          have hR : (X - 1 : K[X]) * ∏ a ∈ Finset.Ico 1 (q - 1), (X - C (ζqK ^ a)) =
-              ∏ i ∈ Finset.range (q - 1), (X - C (ζqK ^ i)) := by
-            have hrg : Finset.range (q - 1) = insert 0 (Finset.Ico 1 (q - 1)) := by
-              ext j; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]; omega
-            rw [hrg, Finset.prod_insert (by simp)]; simp
-          rw [hL, hR, hprod_K]
-        have heval_K := congrArg (Polynomial.eval 1) (mul_left_cancel₀ (X_sub_C_ne_zero (1 : K)) hsplit_K)
-        simp only [eval_finset_sum, eval_pow, eval_one, one_pow, Finset.sum_const, Finset.card_range,
-                   nsmul_eq_mul, mul_one, eval_prod, eval_sub, eval_X, eval_C] at heval_K
-        exact Subtype.ext (by simpa [ζqK] using heval_K)
+          refine ⟨by have h := congrArg (algebraMap O K) hζq.pow_eq_one; simpa [ζqK] using h, fun t ht => ?_⟩
+          apply hζq.dvd_of_pow_eq_one t
+          apply Subtype.ext
+          change (algebraMap O K) (ζq ^ t) = (algebraMap O K) 1
+          rw [map_pow, map_one]; exact ht
+        have heval_K := nat_eq_prod_one_sub_primRoot (by omega) hζqK
+        apply Subtype.ext
+        change (algebraMap O K) ((q - 1 : ℕ) : O) = (algebraMap O K) (∏ a ∈ Finset.Ico 1 (q - 1), (1 - ζq ^ a))
+        simp only [map_natCast, map_prod, map_sub, map_one, map_pow]
+        exact heval_K
       have hqm1_P : ((q - 1 : ℕ) : O) ∈ P := by
         rw [hqm1_prod]
         rcases Finset.dvd_prod_of_mem (fun a => 1 - ζq ^ a) (Finset.mem_Ico.mpr ⟨by omega, hr_lt⟩) with ⟨t, ht⟩
         rw [ht]; exact P.mul_mem_right t hmem
-      have hndvd_qm1 : ¬ p ∣ (q - 1) := by
-        intro hdvd
-        have hq_dvd : p ∣ q := dvd_pow_self p (by omega)
-        have h1 : p ∣ q - (q - 1) := Nat.dvd_sub hq_dvd hdvd
-        rw [show q - (q - 1) = 1 by omega] at h1
-        exact hp.not_dvd_one h1
       exact hnot_mem_of_coprime (q - 1) hndvd_qm1 hqm1_P
     exact Nat.dvd_of_mod_eq_zero hr0
   -- Construct field embedding ι : F →+* k and multiplicative Teichmüller lift ω : Fˣ →* O!
@@ -722,47 +806,22 @@ theorem planar_monomial_stickelberger_bound
     rw [orderOf_eq_card_of_forall_mem_zpowers hgen, Nat.card_eq_fintype_card, Fintype.card_units, hcard]
   letI : Algebra (ZMod p) F := ZMod.algebra F p
   letI : Algebra (ZMod p) k := ZMod.algebra k p
+  have hgen_pow_qm1 : (gen : F) ^ (q - 1) = 1 := by
+    have : gen ^ (q - 1) = 1 := by rw [← hord_gen, pow_orderOf_eq_one]
+    simpa [Units.val_pow_eq_pow_val] using congrArg Units.val this
+  have hgen_int : IsIntegral (ZMod p) (gen : F) :=
+    ⟨X ^ (q - 1) - 1, monic_X_pow_sub_C 1 (by omega), by simp [hgen_pow_qm1]⟩
   have hmin_dvd : minpoly (ZMod p) (gen : F) ∣ (X ^ (q - 1) - 1 : (ZMod p)[X]) := by
-    apply minpoly.dvd
-    have hpow : (gen : F) ^ (q - 1) = 1 := by
-      have : gen ^ (q - 1) = 1 := by rw [← hord_gen, pow_orderOf_eq_one]
-      simpa using congrArg Units.val this
-    simp [hpow]
+    apply minpoly.dvd; simp [hgen_pow_qm1]
   -- Over k, X^(q - 1) - 1 splits into ∏ i < q - 1, (X - (mkP ζq)^i), so minpoly has a root (mkP ζq)^c in k!
   have hmin_root : ∃ c : ℕ, c < q - 1 ∧ aeval ((mkP ζq) ^ c) (minpoly (ZMod p) (gen : F)) = 0 := by
     let mp := minpoly (ZMod p) (gen : F)
-    have hmp_deg : 1 ≤ mp.natDegree := by
-      have hirr := minpoly.irreducible (Algebra.IsIntegral.isIntegral (R := ZMod p) (gen : F))
-      exact hirr.natDegree_pos
-    -- In k[X], mp.map (algebraMap (ZMod p) k) divides ∏ i < q - 1, (X - C ((mkP ζq)^i))!
-    have hprod_k : (X ^ (q - 1) - 1 : k[X]) = ∏ i ∈ Finset.range (q - 1), (X - C ((mkP ζq) ^ i)) := by
-      let R : k[X] := ∏ i ∈ Finset.range (q - 1), (X - C ((mkP ζq) ^ i))
-      have hR_monic : R.Monic := monic_prod_of_monic _ _ fun i _ => monic_X_sub_C _
-      have hL_monic : (X ^ (q - 1) - 1 : k[X]).Monic := monic_X_pow_sub_C 1 (by omega)
-      have hR_deg : R.natDegree = q - 1 := by
-        rw [natDegree_prod_of_monic _ _ fun i _ => monic_X_sub_C _]; simp [natDegree_X_sub_C]
-      have hL_deg : (X ^ (q - 1) - 1 : k[X]).natDegree = q - 1 := natDegree_X_pow_sub_C
-      have hdvd : R ∣ (X ^ (q - 1) - 1 : k[X]) := by
-        refine Finset.prod_dvd_of_coprime ?_ ?_
-        · intro i hi j hj hij
-          exact pairwise_coprime_X_sub_C (fun h => hij (hζq_bar.injOn_pow (Finset.mem_range.mp hi) (Finset.mem_range.mp hj) h))
-        · intro i _
-          rw [dvd_iff_isRoot, IsRoot.def, eval_sub, eval_pow, eval_X, eval_one,
-              ← pow_mul, mul_comm, pow_mul, hζq_bar.pow_eq_one, one_pow, sub_self]
-      rcases hdvd with ⟨Q, hQ⟩
-      have hQ_ne : Q ≠ 0 := by intro h0; rw [h0, mul_zero] at hQ; exact hL_monic.ne_zero hQ
-      have hQ_deg : Q.natDegree = 0 := by
-        have hdeg := congrArg Polynomial.natDegree hQ
-        rw [hL_deg, natDegree_mul hR_monic.ne_zero hQ_ne, hR_deg] at hdeg; omega
-      have hQ_monic : Q.Monic := by
-        have hlc := congrArg Polynomial.leadingCoeff hQ
-        rw [hL_monic.leadingCoeff, leadingCoeff_mul, hR_monic.leadingCoeff, one_mul] at hlc
-        exact hlc.symm
-      rw [hQ, eq_one_of_monic_natDegree_zero hQ_monic hQ_deg, mul_one]
+    have hmp_deg : 1 ≤ mp.natDegree := minpoly.natDegree_pos hgen_int
+    have hprod_k : (X ^ (q - 1) - 1 : k[X]) = ∏ i ∈ Finset.range (q - 1), (X - C ((mkP ζq) ^ i)) :=
+      X_pow_sub_one_eq_prod (by omega) hζq_bar
     have hmp_dvd_k : mp.map (algebraMap (ZMod p) k) ∣ ∏ i ∈ Finset.range (q - 1), (X - C ((mkP ζq) ^ i)) := by
       rw [← hprod_k]
       simpa using Polynomial.map_dvd (algebraMap (ZMod p) k) hmin_dvd
-    -- Since mp.map has degree ≥ 1, it is not a unit, so it has an irreducible factor dividing some (X - C ((mkP ζq)^c))!
     have hmp_nu : ¬ IsUnit (mp.map (algebraMap (ZMod p) k)) := by
       intro hu
       have h0 := natDegree_eq_zero_of_isUnit hu
@@ -785,49 +844,7 @@ theorem planar_monomial_stickelberger_bound
     rw [aeval_def, eval₂_eq_eval_map]
     exact dvd_iff_isRoot.mp hlin_dvd_mp
   rcases hmin_root with ⟨c, _, hc_root⟩
-  -- Build AlgHom `ι : F →ₐ[ZMod p] k` sending `gen ↦ (mkP ζq)^c`!
-  have hgen_adjoin : Algebra.adjoin (ZMod p) {(gen : F)} = ⊤ := by
-    rw [eq_top_iff]
-    intro x _
-    by_cases hx : x = 0
-    · subst hx; exact Subalgebra.zero_mem _
-    · obtain ⟨t, ht⟩ := Subgroup.mem_zpowers_iff.mp (hgen (Units.mk0 x hx))
-      have hpos : (0 : ℤ) < orderOf gen := by rw [hord_gen]; omega
-      set r : ℕ := (t % (orderOf gen : ℤ)).toNat
-      have hr_eq : gen ^ r = Units.mk0 x hx := by
-        have hnn : 0 ≤ t % (orderOf gen : ℤ) := Int.emod_nonneg t (ne_of_gt hpos)
-        have hrz : (r : ℤ) = t % (orderOf gen : ℤ) := Int.toNat_of_nonneg hnn
-        rw [← ht, ← zpow_natCast, hrz]
-        have hdiv := (Int.emod_add_mul_ediv t (orderOf gen : ℤ)).symm
-        conv_rhs => rw [hdiv, zpow_add, zpow_mul, zpow_natCast, pow_orderOf_eq_one, one_zpow, mul_one]
-      have hx_eq : x = (gen : F) ^ r := by exact_mod_cast (congrArg Units.val hr_eq).symm
-      rw [hx_eq]
-      exact Subalgebra.pow_mem _ (Algebra.subset_adjoin rfl) r
-  let pb := Algebra.adjoin.powerBasis (K := ZMod p) (x := (gen : F)) (Algebra.IsIntegral.isIntegral _)
-  let ι0 : Algebra.adjoin (ZMod p) {(gen : F)} →ₐ[ZMod p] k := pb.lift ((mkP ζq) ^ c) (by simpa [pb] using hc_root)
-  let topEquiv : F ≃ₐ[ZMod p] Algebra.adjoin (ZMod p) {(gen : F)} :=
-    (Subalgebra.topEquiv.symm.trans (AlgEquiv.ofEq _ _ hgen_adjoin.symm))
-  let ι : F →ₐ[ZMod p] k := ι0.comp topEquiv.toAlgHom
-  have hι_gen : ι (gen : F) = (mkP ζq) ^ c := by
-    have h1 : topEquiv (gen : F) = pb.gen := by
-      apply Subtype.ext; rfl
-    change ι0 (topEquiv (gen : F)) = (mkP ζq) ^ c
-    rw [h1, pb.lift_gen]
-  -- Define Teichmüller lift ω : Fˣ →* O via gen^t ↦ (ζq^c)^t!
-  let ζ0 : O := ζq ^ c
-  have hζ0_pow : ζ0 ^ (q - 1) = 1 := by
-    simp only [ζ0]; rw [← pow_mul, mul_comm, pow_mul, hζq.pow_eq_one, one_pow]
-  have hζ0_prim : IsPrimitiveRoot ζ0 (q - 1) := by
-    rw [IsPrimitiveRoot.iff_def]
-    refine ⟨hζ0_pow, fun l hl => ?_⟩
-    have hbar : (ι (gen : F)) ^ l = 1 := by
-      rw [hι_gen, ← map_pow, ← map_pow]; simpa [ζ0] using congrArg mkP hl
-    have hgen_pow : gen ^ l = 1 := by
-      apply Units.ext
-      apply ι.injective
-      rw [map_one]; simpa [map_pow] using hbar
-    simpa [hord_gen] using orderOf_dvd_of_pow_eq_one hgen_pow
-  -- Construct ω : Fˣ →* O!
+  -- Discrete logarithm on Fˣ!
   classical
   have hlog : ∀ u : Fˣ, ∃ r : ℕ, r < q - 1 ∧ gen ^ r = u := fun u => by
     obtain ⟨t, ht⟩ := Subgroup.mem_zpowers_iff.mp (hgen u)
@@ -842,6 +859,56 @@ theorem planar_monomial_stickelberger_bound
     conv_rhs => rw [hdiv, zpow_add, zpow_mul, zpow_natCast, pow_orderOf_eq_one, one_zpow, mul_one]
   let logG : Fˣ → ℕ := fun u => Classical.choose (hlog u)
   have hlog_pow : ∀ u : Fˣ, gen ^ (logG u) = u := fun u => (Classical.choose_spec (hlog u)).2
+  -- Build field embedding `ι : F →+* k` sending `gen ↦ (mkP ζq)^c` directly via `minpoly.dvd`!
+  let zc : k := (mkP ζq) ^ c
+  have hpoly_eq : ∀ P Q : (ZMod p)[X], aeval (gen : F) P = aeval (gen : F) Q →
+      aeval zc P = aeval zc Q := by
+    intro P Q hPQ
+    have hdvd : minpoly (ZMod p) (gen : F) ∣ (P - Q) :=
+      minpoly.dvd (ZMod p) (gen : F) (by rw [map_sub, hPQ, sub_self])
+    rcases hdvd with ⟨R, hR⟩
+    have h0 : aeval zc (P - Q) = 0 := by rw [hR, map_mul, hc_root, zero_mul]
+    rw [map_sub] at h0
+    exact sub_eq_zero.mp h0
+  let polyOf : F → (ZMod p)[X] := fun x => if hx : x = 0 then 0 else X ^ (logG (Units.mk0 x hx))
+  have hpolyOf : ∀ x : F, aeval (gen : F) (polyOf x) = x := fun x => by
+    by_cases hx : x = 0
+    · subst hx; simp [polyOf]
+    · simp only [polyOf, hx, ↓reduceDIte, map_pow, aeval_X]
+      have := congrArg Units.val (hlog_pow (Units.mk0 x hx))
+      simpa [Units.val_pow_eq_pow_val] using this
+  let ι : F →+* k :=
+    { toFun := fun x => aeval zc (polyOf x)
+      map_one' := by
+        have h1 : aeval (gen : F) (polyOf 1) = aeval (gen : F) 1 := by rw [hpolyOf, map_one]
+        rw [hpoly_eq _ _ h1, map_one]
+      map_mul' := fun x y => by
+        have h1 : aeval (gen : F) (polyOf (x * y)) = aeval (gen : F) (polyOf x * polyOf y) := by
+          rw [hpolyOf, map_mul, hpolyOf, hpolyOf]
+        rw [hpoly_eq _ _ h1, map_mul]
+      map_zero' := by simp [polyOf]
+      map_add' := fun x y => by
+        have h1 : aeval (gen : F) (polyOf (x + y)) = aeval (gen : F) (polyOf x + polyOf y) := by
+          rw [hpolyOf, map_add, hpolyOf, hpolyOf]
+        rw [hpoly_eq _ _ h1, map_add] }
+  have hι_gen : ι (gen : F) = (mkP ζq) ^ c := by
+    change aeval zc (polyOf (gen : F)) = zc
+    have h1 : aeval (gen : F) (polyOf (gen : F)) = aeval (gen : F) X := by rw [hpolyOf, aeval_X]
+    rw [hpoly_eq _ _ h1, aeval_X]
+  -- Define Teichmüller lift ω : Fˣ →* O via gen^t ↦ (ζq^c)^t!
+  let ζ0 : O := ζq ^ c
+  have hζ0_pow : ζ0 ^ (q - 1) = 1 := by
+    simp only [ζ0]; rw [← pow_mul, mul_comm, pow_mul, hζq.pow_eq_one, one_pow]
+  have hζ0_prim : IsPrimitiveRoot ζ0 (q - 1) := by
+    rw [IsPrimitiveRoot.iff_def]
+    refine ⟨hζ0_pow, fun l hl => ?_⟩
+    have hbar : (ι (gen : F)) ^ l = 1 := by
+      rw [hι_gen, ← map_pow, ← map_pow]; simpa [ζ0] using congrArg mkP hl
+    have hgen_pow : gen ^ l = 1 := by
+      apply Units.ext
+      apply ι.injective
+      rw [map_one]; simpa [Units.val_pow_eq_pow_val, map_pow] using hbar
+    simpa [hord_gen] using orderOf_dvd_of_pow_eq_one hgen_pow
   have hpow_ζ0_eq : ∀ a b : ℕ, gen ^ a = gen ^ b → ζ0 ^ a = ζ0 ^ b := by
     have haux : ∀ a b : ℕ, gen ^ a = gen ^ b → a ≤ b → ζ0 ^ a = ζ0 ^ b := by
       intro a b hab hle
@@ -948,8 +1015,10 @@ theorem planar_monomial_stickelberger_bound
       rw [hreidx, Finset.sum_eq_single (0 : F)]
       · simp [hψ_zero, hcard, q]
       · intro δ _ hδ0
+        have hmul_bij : Function.Bijective (fun y : F => a * y) :=
+          ⟨fun _ _ h => mul_left_cancel₀ ha0 h, fun y => ⟨a⁻¹ * y, by simp [mul_inv_cancel_left₀ ha0]⟩⟩
         have hbij : Function.Bijective (fun y : F => a * ((y + δ) ^ d - y ^ d)) :=
-          (mulLeft_bijective₀ a ha0).comp (hplanar δ hδ0)
+          hmul_bij.comp (hplanar δ hδ0)
         have hinner : ∑ y : F, ψ (a * ((y + δ) ^ d - y ^ d)) = 0 := by
           rw [Fintype.sum_bijective _ hbij _ _ fun _ => rfl]
           exact hψ_sum_zero
@@ -958,35 +1027,24 @@ theorem planar_monomial_stickelberger_bound
     -- Express S and Sbar as evaluations of g(X) = ∑ x : F, X^(tr(a*x^d - u*x)).val at ζp and ζp^(p-1)!
     let g : ℤ[X] := ∑ x : F, X ^ (tr (a * x ^ d - u * x)).val
     have hg1 : g.eval₂ (Int.castRingHom O) ζp = S a u := by
-      simp [g, S, ψ, eval₂_finset_sum]
+      change (Polynomial.eval₂RingHom (Int.castRingHom O) ζp) g = S a u
+      simp [g, S, ψ, map_sum]
     have hg2 : g.eval₂ (Int.castRingHom O) (ζp ^ (p - 1)) = Sbar := by
-      simp [g, Sbar, hψ_neg, eval₂_finset_sum]
+      change (Polynomial.eval₂RingHom (Int.castRingHom O) (ζp ^ (p - 1))) g = Sbar
+      simp [g, Sbar, hψ_neg, map_sum]
     have hS_ne0 : S a u ≠ 0 := by
       intro h0; rw [h0, zero_mul] at hprod
       exact (Nat.cast_ne_zero.mpr (by omega : q ≠ 0)) hprod.symm
     have hv_eq : v (S a u) = v Sbar := by
       rw [← hg1, ← hg2]; exact hconj_val g (by rwa [hg1])
     have hv_sq : (v (S a u)) ^ 2 = (ρ ^ (n * (p - 1) / 2)) ^ 2 := by
-      have h2div : 2 * (n * (p - 1) / 2) = n * (p - 1) := by
-        rcases hodd with ⟨k, hk⟩
-        have : n * (p - 1) = 2 * (n * k) := by rw [hk]; ring
-        omega
       calc (v (S a u)) ^ 2 = v (S a u) * v Sbar := by rw [sq, hv_eq]
         _ = v (S a u * Sbar) := (map_mul v _ _).symm
         _ = v (q : O) := by rw [hprod]
         _ = (v (p : O)) ^ n := by simp only [q, Nat.cast_pow, map_pow]
         _ = ρ ^ (n * (p - 1)) := by rw [hv_p, ← pow_mul, mul_comm]
         _ = (ρ ^ (n * (p - 1) / 2)) ^ 2 := by rw [← pow_mul, mul_comm, h2div]
-    -- Since v is valued in a linearly ordered cancel monoid with zero, a^2 = b^2 ⇒ a = b!
-    rcases lt_trichotomy (v (S a u)) (ρ ^ (n * (p - 1) / 2)) with hlt | heq | hgt
-    · exfalso
-      have := mul_lt_mul_of_lt_of_le_of_nonneg_of_pos hlt (le_of_lt hlt) (zero_le _) (pow_pos hρ_pos _)
-      rw [← sq, ← sq] at this; exact (ne_of_lt this) hv_sq
-    · exact heq
-    · exfalso
-      have := mul_lt_mul_of_lt_of_le_of_nonneg_of_pos hgt (le_of_lt hgt) (zero_le _)
-        (zero_lt_iff.mpr ((Valuation.ne_zero_iff v).mpr hS_ne0))
-      rw [← sq, ← sq] at this; exact (ne_of_gt this) hv_sq
+    exact heq_of_sq_eq _ _ hv_sq
   -- Step 8: Gauss sums G_+(j) and 10-line elementary proof of Stickelberger's Valuation Theorem!
   let Gp : ℕ → O := fun j => -(∑ u : Fˣ, ψ (u : F) * (ω u⁻¹) ^ j)
   let Gm : ℕ → O := fun j => -(∑ u : Fˣ, ψ (-(u : F)) * (ω u⁻¹) ^ j)
@@ -1043,11 +1101,10 @@ theorem planar_monomial_stickelberger_bound
     -- Show mkP C1 = 1 ≠ 0!
     have hC1_mkP : mkP C1 = 1 := by
       simp only [C1, map_neg, map_sum, map_mul, map_natCast, hω_mkP]
-      have hcast : ∀ u : Fˣ, ((tr (u : F)).val : k) = ι (((tr (u : F) : ZMod p) : F)) := fun u => by
-        have h1 : ((tr (u : F) : ZMod p) : F) = ((tr (u : F)).val : F) := by
-          simp [ZMod.natCast_zmod_val]
-        rw [h1, map_natCast]
-      simp_rw [hcast, htr_eq, map_sum, map_pow, ← map_mul, Finset.sum_mul, Finset.sum_comm]
+      have hcast : ∀ u : Fˣ, ((tr (u : F)).val : k) = ι (((tr (u : F)).val : F)) := fun u =>
+        (map_natCast ι _).symm
+      simp_rw [hcast, htr_eq, map_sum, map_pow, ← map_mul, Finset.sum_mul]
+      rw [Finset.sum_comm]
       -- For each i < n, compute ∑ u : Fˣ, (u : F)^(p^i) * (u⁻¹ : F) = ∑ u : Fˣ, (u : F)^(p^i - 1)!
       have hsum_i : ∀ i ∈ Finset.range n,
           ∑ u : Fˣ, (u : F) ^ (p ^ i) * ((u⁻¹ : Fˣ) : F) = if i = 0 then -1 else 0 := by
@@ -1063,8 +1120,8 @@ theorem planar_monomial_stickelberger_bound
         by_cases hi0 : i = 0
         · subst hi0; simp only [pow_zero, Nat.sub_self, pow_zero, ↓reduceIte, Finset.sum_const,
             Finset.card_univ, Fintype.card_units, hcard, nsmul_eq_mul, mul_one]
-          have hq0 : (p ^ n : F) = 0 := by rw [Nat.cast_pow, CharP.cast_eq_zero F p, zero_pow (by omega)]
-          have h1 : ((p ^ n - 1 : ℕ) : F) + 1 = (p ^ n : F) := by
+          have hq0 : ((p ^ n : ℕ) : F) = 0 := by rw [Nat.cast_pow, CharP.cast_eq_zero F p, zero_pow (by omega)]
+          have h1 : ((p ^ n - 1 : ℕ) : F) + 1 = ((p ^ n : ℕ) : F) := by
             rw [← Nat.cast_one, ← Nat.cast_add, Nat.sub_add_cancel (Nat.one_le_pow n p hp.pos)]
           linear_combination h1 - hq0
         · simp only [hi0, ↓reduceIte]
@@ -1075,7 +1132,7 @@ theorem planar_monomial_stickelberger_bound
           apply sum_hom_eq_zero_of_ne_one χi (a := gen)
           simp only [χi, MonoidHom.coe_mk, OneHom.coe_mk]
           intro h1
-          have hgu : gen ^ (p ^ i - 1) = 1 := Units.ext (by simpa using h1)
+          have hgu : gen ^ (p ^ i - 1) = 1 := Units.ext (by simpa [Units.val_pow_eq_pow_val] using h1)
           have hdvd := orderOf_dvd_of_pow_eq_one hgu
           rw [hord_gen] at hdvd
           have hpos : 0 < p ^ i - 1 := by
@@ -1087,18 +1144,20 @@ theorem planar_monomial_stickelberger_bound
           exact Nat.not_dvd_of_pos_of_lt hpos hlt hdvd
       have htot : ∑ i ∈ Finset.range n, ∑ u : Fˣ, (u : F) ^ (p ^ i) * ((u⁻¹ : Fˣ) : F) = -1 := by
         rw [Finset.sum_congr rfl hsum_i, Finset.sum_ite_eq']
-        simp [hn]
+        simp [Finset.mem_range, show 0 < n by omega]
       rw [← map_sum, ← map_sum, htot, map_neg, map_one, neg_neg]
     have hv_C1 : v C1 = 1 := (hv_one_iff C1).mpr fun hmem =>
       one_ne_zero (hC1_mkP.symm.trans (Ideal.Quotient.eq_zero_iff_mem.mpr hmem))
     have hv_term1 : v (π * C1) = ρ := by rw [map_mul, hv_C1, mul_one]
     have hv_term2 : v (π ^ 2 * R1) < v (π * C1) := by
       rw [hv_term1, map_mul, map_pow]
-      calc ρ ^ 2 * v R1 ≤ ρ ^ 2 * 1 := mul_le_mul_left' (hv_le_one R1) _
-        _ = ρ * ρ := by rw [mul_one, sq]
-        _ < ρ * 1 := mul_lt_mul_of_pos_left hρ_lt1 hρ_pos
-        _ = ρ := mul_one ρ
-    rw [hGp1, Valuation.map_add_eq_of_lt_left hv_term2, hv_term1]
+      have hρ2_lt : ρ ^ 2 < ρ := by
+        rw [← haρ, ← WithZero.coe_pow, WithZero.coe_lt_coe, ← Multiplicative.toAdd_lt, toAdd_pow, nsmul_eq_mul]
+        omega
+      calc ρ ^ 2 * v R1 ≤ ρ ^ 2 * 1 := hmul_le_left _ _ _ (hv_le_one R1)
+        _ = ρ ^ 2 := mul_one _
+        _ < ρ := hρ2_lt
+    rw [hGp1, hv_add_of_lt _ _ hv_term2, hv_term1]
   -- Frobenius invariance: Gp (p * j) = Gp j!
   have hGp_frob : ∀ j : ℕ, Gp (p * j) = Gp j := fun j => by
     simp only [Gp]
@@ -1142,35 +1201,30 @@ theorem planar_monomial_stickelberger_bound
         -- Pick an index i < n where digit j_i = (j / p^i) % p ≥ 1!
         have hex_dig : ∃ i < n, 1 ≤ (j / p ^ i) % p := by
           by_contra hall
-          push_neg at hall
-          have hsum0 : digitSum p j = 0 := by
-            rw [digitSum_eq_sum_digits hp.two_le n j hj_lt]
-            exact Finset.sum_eq_zero fun i hi => by have := hall i (Finset.mem_range.mp hi); omega
-          have : j = 0 := by
-            by_contra hne
-            have h1 := digitSum_eq_sum_digits hp.two_le n j hj_lt
-            -- Wait: if all digits < n are 0, then j = 0!
-            have hall0 : ∀ k ≤ n, j % p ^ k = 0 := by
-              intro k hk
-              induction k with
-              | zero => simp
-              | succ k ihk =>
-                  have h1' : j % p ^ (k + 1) = j % p ^ k + p ^ k * ((j / p ^ k) % p) := by
-                    have hdiv := (Nat.mod_add_div (j % p ^ (k + 1)) (p ^ k)).symm
-                    have hm : (j % p ^ (k + 1)) % p ^ k = j % p ^ k := Nat.mod_mod_of_dvd j (pow_dvd_pow p (by omega))
-                    have hd : (j % p ^ (k + 1)) / p ^ k = (j / p ^ k) % p := by rw [pow_succ, Nat.mod_mul_right_div_self]
-                    rw [hm, hd] at hdiv; exact hdiv
-                  rw [h1', ihk (by omega), show (j / p ^ k) % p = 0 by have := hall k (by omega); omega]; simp
-            have := hall0 n le_rfl
-            rw [Nat.mod_eq_of_lt hj_lt] at this; exact hne this
+          have hhall : ∀ i < n, (j / p ^ i) % p = 0 := fun i hi => by
+            by_contra hne; exact hall ⟨i, hi, by omega⟩
+          have hall0 : ∀ k ≤ n, j % p ^ k = 0 := by
+            intro k hk
+            induction k with
+            | zero => simp
+            | succ k ihk =>
+                have h1' : j % p ^ (k + 1) = j % p ^ k + p ^ k * ((j / p ^ k) % p) := by
+                  have hdiv := (Nat.mod_add_div (j % p ^ (k + 1)) (p ^ k)).symm
+                  have hm : (j % p ^ (k + 1)) % p ^ k = j % p ^ k := Nat.mod_mod_of_dvd j (pow_dvd_pow p (by omega))
+                  have hd : (j % p ^ (k + 1)) / p ^ k = (j / p ^ k) % p := by rw [pow_succ, Nat.mod_mul_right_div_self]
+                  rw [hm, hd] at hdiv; exact hdiv
+                rw [h1', ihk (by omega), hhall k (by omega)]; simp
+          have hmodn := hall0 n le_rfl
+          rw [Nat.mod_eq_of_lt hj_lt] at hmodn
           omega
         rcases hex_dig with ⟨i, hi_lt, hji_pos⟩
         set a := p ^ i
         have ha_le : a ≤ j := by
           have h1 : 1 ≤ j / p ^ i := by
             have := Nat.mod_le (j / p ^ i) p; omega
-          have := Nat.mul_div_le j (p ^ i)
-          nlinarith
+          have h2 : p ^ i * 1 ≤ p ^ i * (j / p ^ i) := Nat.mul_le_mul_left (p ^ i) h1
+          have h3 := Nat.mul_div_le j (p ^ i)
+          omega
         by_cases hjeq : j = a
         · rw [hjeq, hGp_pow, hv_Gp_one]
           have hs1 : s = 1 := by rw [← hjs, hjeq, digitSum_pow hp.two_le i]
@@ -1193,7 +1247,7 @@ theorem planar_monomial_stickelberger_bound
               have h3 : j / p ^ i / p = jhi := by rw [Nat.div_div_eq_div_mul, ← pow_succ]
               rw [h1, h2, h3]
             have hb_eq : b = jlo + p ^ i * ((ji - 1) + p * jhi) := by
-              zify [ha_le, hji_pos]; simp only [b, a]; rw [hj_eq]; push_cast; ring
+              simp only [b, a]; zify [ha_le, hji_pos]; rw [hj_eq]; push_cast; ring
             have h1 : digitSum p j = digitSum p jlo + ji + digitSum p jhi := by
               rw [hj_eq, digitSum_add_mul_pow hp.two_le i jlo _ hjlo_lt, digitSum_add_mul hp.two_le hji_lt]; ring
             have h2 : digitSum p b = digitSum p jlo + (ji - 1) + digitSum p jhi := by
@@ -1230,7 +1284,7 @@ theorem planar_monomial_stickelberger_bound
                   exact hnot (Finset.mem_image.mpr ⟨Units.mk0 x hne, Finset.mem_univ _, rfl⟩)
                 subst hx0; simp [ω0, zero_pow (by omega : k ≠ 0)]
             rw [hGp_eq a (pow_pos hp.pos i), hGp_eq b hb1, hGp_eq j hj1, neg_mul_neg, neg_mul_neg,
-                Finset.sum_mul_sum, Finset.sum_mul_sum]
+                Finset.sum_mul_sum]
             -- Reindex (x, y) ↦ (z = x + y, x) so y = z - x!
             have hreidx : ∑ x : F, ∑ y : F, ψ x * (ω0 x) ^ a * (ψ y * (ω0 y) ^ b) =
                 ∑ z : F, ψ z * ∑ x : F, (ω0 x) ^ a * (ω0 (z - x)) ^ b := by
@@ -1249,7 +1303,8 @@ theorem planar_monomial_stickelberger_bound
                 ψ z * (ω0 z) ^ j * Jab := fun z => by
               by_cases hz0 : z = 0
               · subst hz0
-                simp only [zero_sub, ω0, ↓reduceDIte, zero_pow (by omega : j ≠ 0), mul_zero, zero_mul]
+                have hω0_zero : ω0 0 = 0 := by simp [ω0]
+                rw [zero_sub, hω0_zero, zero_pow (by omega : j ≠ 0), mul_zero, zero_mul]
                 have hinner0 : ∑ x : F, (ω0 x) ^ a * (ω0 (-x)) ^ b = 0 := by
                   have h1 : ∀ x : F, (ω0 x) ^ a * (ω0 (-x)) ^ b = (ω0 (-1)) ^ b * (ω0 x) ^ j := fun x => by
                     rw [show -x = -1 * x by ring, hω0_mul, mul_pow, ← hab_eq, pow_add]; ring
@@ -1272,7 +1327,7 @@ theorem planar_monomial_stickelberger_bound
                   ring
                 rw [hinner_nz]; ring
             simp_rw [hterm_z, ← Finset.sum_mul]
-            simp only [Jab, Finset.sum_mul]; ring
+            rw [mul_comm]
           -- Compute mkP Jab = ι ((-1)^(a + 1) * C(q - 1 - b, a)) ≠ 0!
           have hv_Jab : v Jab = 1 := by
             rw [hv_one_iff]
@@ -1336,8 +1391,8 @@ theorem planar_monomial_stickelberger_bound
                         have hc : Fintype.card Fˣ = q - 1 := by rw [Fintype.card_units, hcard]
                         exact congrArg Units.val (by rw [← hc, pow_card_eq_one] : u ^ (q - 1) = 1)
                       simp only [hu1, Finset.sum_const, Finset.card_univ, Fintype.card_units, hcard, nsmul_eq_mul, mul_one]
-                      have hq0 : (p ^ n : F) = 0 := by rw [Nat.cast_pow, CharP.cast_eq_zero F p, zero_pow (by omega)]
-                      have h1 : ((p ^ n - 1 : ℕ) : F) + 1 = (p ^ n : F) := by
+                      have hq0 : ((p ^ n : ℕ) : F) = 0 := by rw [Nat.cast_pow, CharP.cast_eq_zero F p, zero_pow (by omega)]
+                      have h1 : ((p ^ n - 1 : ℕ) : F) + 1 = ((p ^ n : ℕ) : F) := by
                         rw [← Nat.cast_one, ← Nat.cast_add, Nat.sub_add_cancel (Nat.one_le_pow n p hp.pos)]
                       linear_combination h1 - hq0
                     · intro x _ hnot
@@ -1349,7 +1404,12 @@ theorem planar_monomial_stickelberger_bound
                   have hndvd_Ar : ¬ (q - 1) ∣ (A + r) := by
                     intro hdvd
                     rcases hdvd with ⟨k, hk⟩
-                    have hk1 : k = 1 := by nlinarith
+                    have hk1 : k = 1 := by
+                      by_cases hk0 : k = 0
+                      · subst hk0; simp at hk; omega
+                      · by_cases hk2 : 2 ≤ k
+                        · have := Nat.mul_le_mul_left (q - 1) hk2; omega
+                        · omega
                     rw [hk1, mul_one] at hk; omega
                   have hsum0 : ∑ t : F, t ^ (A + r) = 0 := by
                     rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image (fun u : Fˣ => (u : F))))]
@@ -1361,7 +1421,7 @@ theorem planar_monomial_stickelberger_bound
                       apply sum_hom_eq_zero_of_ne_one χr (a := gen)
                       simp only [χr, MonoidHom.coe_mk, OneHom.coe_mk]
                       intro h1
-                      have hdvd := orderOf_dvd_of_pow_eq_one (Units.ext (by simpa using h1) : gen ^ (A + r) = 1)
+                      have hdvd := orderOf_dvd_of_pow_eq_one (Units.ext (by simpa [Units.val_pow_eq_pow_val] using h1) : gen ^ (A + r) = 1)
                       rw [hord_gen] at hdvd; exact hndvd_Ar hdvd
                     · intro x _ hnot
                       have hx0 : x = 0 := by
@@ -1396,18 +1456,20 @@ theorem planar_monomial_stickelberger_bound
                 have h3 : j / p ^ i / p = jhi := by rw [Nat.div_div_eq_div_mul, ← pow_succ]
                 rw [h1, h2, h3]
               have hb_eq : b = jlo + p ^ i * ((ji - 1) + p * jhi) := by
-                zify [ha_le, hji_pos]; simp only [b, a]; rw [hj_eq]; push_cast; ring
+                simp only [b, a]; zify [ha_le, hji_pos]; rw [hj_eq]; push_cast; ring
               have hpow_n : p ^ n = p ^ i * (p * p ^ (n - 1 - i)) := by
                 rw [← pow_succ', ← pow_add]; congr 1; omega
               have hB_eq : B = (p ^ i - 1 - jlo) + p ^ i * ((p - ji) + p * (p ^ (n - 1 - i) - 1 - jhi)) := by
                 have hp1 : 1 ≤ p ^ i := Nat.one_le_pow i p hp.pos
                 have hp2 : 1 ≤ p ^ (n - 1 - i) := Nat.one_le_pow (n - 1 - i) p hp.pos
-                zify [hp1, hp2, (by omega : b ≤ q - 1), (by omega : 1 ≤ q), (by omega : jlo ≤ p ^ i - 1),
-                      (by omega : ji ≤ p), (by omega : jhi ≤ p ^ (n - 1 - i) - 1), hji_pos]
                 have hbz : (b : ℤ) = (jlo : ℤ) + (p : ℤ) ^ i * (((ji : ℤ) - 1) + (p : ℤ) * (jhi : ℤ)) := by
-                  zify [hji_pos]; exact_mod_cast hb_eq
+                  have hcast := congrArg (Nat.cast (R := ℤ)) hb_eq
+                  simpa [Nat.cast_sub hji_pos] using hcast
                 have hpnz : (p : ℤ) ^ n = (p : ℤ) ^ i * ((p : ℤ) * (p : ℤ) ^ (n - 1 - i)) := by exact_mod_cast hpow_n
-                simp only [B, q]; rw [hbz, hpnz]; ring
+                simp only [B, q]
+                zify [hp1, hp2, (by omega : b ≤ p ^ n - 1), (by omega : 1 ≤ p ^ n), (by omega : jlo ≤ p ^ i - 1),
+                      (by omega : ji ≤ p), (by omega : jhi ≤ p ^ (n - 1 - i) - 1)]
+                rw [hbz, hpnz]; ring
               have hdiv_B : B / p ^ i = (p - ji) + p * (p ^ (n - 1 - i) - 1 - jhi) := by
                 rw [hB_eq, Nat.add_mul_div_left _ _ (pow_pos hp.pos i),
                     Nat.div_eq_of_lt (by omega : p ^ i - 1 - jlo < p ^ i), zero_add]
@@ -1453,12 +1515,7 @@ theorem planar_monomial_stickelberger_bound
         conv_lhs => rw [← Nat.mod_add_div b (q - 1), pow_add, pow_mul, hω_pow_qm1, one_pow, mul_one]
       rw [ha, hb, hab]
     exact hpow_mod _ _ hk_mod.symm
-  have hv_qm1 : v ((q - 1 : ℕ) : O) = 1 := by
-    apply hv_nat_of_ndvd
-    intro hdvd
-    have h1 : p ∣ q - (q - 1) := Nat.dvd_sub (dvd_pow_self p (by omega)) hdvd
-    rw [show q - (q - 1) = 1 by omega] at h1
-    exact hp.not_dvd_one h1
+  have hv_qm1 : v ((q - 1 : ℕ) : O) = 1 := hv_nat_of_ndvd (q - 1) hndvd_qm1
   -- Case 1: k = q - 1 -> single sum D0 = ∑ a : Fˣ, (ω a⁻¹)^e * S(a, 0) = -(q - 1) * Gp e!
   by_cases hk_top : k = q - 1
   · let D0 : O := ∑ a : Fˣ, (ω a⁻¹) ^ e * S (a : F) 0
@@ -1484,11 +1541,10 @@ theorem planar_monomial_stickelberger_bound
           by_contra hne; exact hnot (Finset.mem_image.mpr ⟨Units.mk0 x hne, Finset.mem_univ _, rfl⟩)
         subst hx0'; exact hx0
     have hv_D0_le : v D0 ≤ ρ ^ (n * (p - 1) / 2) := by
-      refine Valuation.map_sum_le v _ fun a _ => ?_
+      refine hv_sum_le _ _ _ fun a _ => ?_
       rw [map_mul, map_pow, hv_ω, one_pow, one_mul, hS_val a.1 0 a.ne_zero]
     rw [hD0_id, Valuation.map_neg, map_mul, hv_qm1, one_mul, hv_Gp e he1 he_le2, hρ_pow_le_iff] at hv_D0_le
     have hdig_k : digitSum p k = n * (p - 1) := by rw [hk_top]; exact digitSum_pow_pred hp.two_le n
-    have h2div : 2 * (n * (p - 1) / 2) = n * (p - 1) := by rcases hodd with ⟨t, ht⟩; omega
     omega
   -- Case 2: 1 ≤ k ≤ q - 2 -> double sum D = (q - 1) * Gp e * Gm (q - 1 - k)!
   · have hk_le2 : k ≤ q - 2 := by omega
@@ -1513,7 +1569,7 @@ theorem planar_monomial_stickelberger_bound
         _ = ((q - 1 : ℕ) : O) * Gp e * Gm (q - 1 - k) := by
               have hx0 : (∑ a : Fˣ, (ω a⁻¹) ^ e * ψ ((a : F) * (0 : F) ^ d)) *
                   (∑ u : Fˣ, (ω u) ^ k * ψ (-((u : F) * (0 : F)))) = 0 := by
-                simp only [zero_pow (by omega : d ≠ 0), mul_zero, hψ_zero, mul_one]
+                simp only [zero_pow (by omega : d ≠ 0), mul_zero, neg_zero, hψ_zero, mul_one]
                 rw [hω_sum_zero e he1 he_le2, zero_mul]
               have hx_nz : ∀ x : Fˣ, (∑ a : Fˣ, (ω a⁻¹) ^ e * ψ ((a : F) * (x : F) ^ d)) *
                   (∑ u : Fˣ, (ω u) ^ k * ψ (-((u : F) * (x : F)))) = Gp e * Gm (q - 1 - k) := fun x => by
@@ -1557,14 +1613,13 @@ theorem planar_monomial_stickelberger_bound
                   by_contra hne; exact hnot (Finset.mem_image.mpr ⟨Units.mk0 x hne, Finset.mem_univ _, rfl⟩)
                 subst hx0'; exact hx0
     have hv_D_le : v D ≤ ρ ^ (n * (p - 1) / 2) := by
-      refine Valuation.map_sum_le v _ fun a _ => ?_
-      refine Valuation.map_sum_le v _ fun u _ => ?_
+      refine hv_sum_le _ _ _ fun a _ => ?_
+      refine hv_sum_le _ _ _ fun u _ => ?_
       rw [map_mul, map_mul, map_pow, map_pow, hv_ω, hv_ω, one_pow, one_pow, one_mul, one_mul,
           hS_val a.1 u.1 a.ne_zero]
     rw [hD_id, map_mul, map_mul, hv_qm1, one_mul, hv_Gm, hv_Gp e he1 he_le2,
         hv_Gp (q - 1 - k) (by omega) (by omega), ← pow_add, hρ_pow_le_iff] at hv_D_le
     have hcomp := digitSum_add_sub_pow_pred hp.two_le n k (by omega)
-    have h2div : 2 * (n * (p - 1) / 2) = n * (p - 1) := by rcases hodd with ⟨t, ht⟩; omega
     omega
 
 /-! ## Section 3: Unconditional End-to-End Classifications of Planar Monomials -/
@@ -1573,6 +1628,19 @@ theorem planar_monomial_stickelberger_bound
 lemma eq_pow_add_pow_of_digitSum_eq_two {p n d : ℕ} (hp : 3 ≤ p) (hn : 1 ≤ n)
     (hd2 : d ≤ p ^ n - 1) (hdig : digitSum p d = 2) :
     ∃ i j : ℕ, i ≤ j ∧ j < n ∧ d = p ^ i + p ^ j := by
+  have hpos_ds : ∀ y : ℕ, 1 ≤ y → 1 ≤ digitSum p y := by
+    intro y
+    induction y using Nat.strong_induction_on with
+    | ind y ihy =>
+        intro hy
+        rw [digitSum_eq (by omega) (by omega)]
+        by_cases hy0 : y % p = 0
+        · have hdy : 1 ≤ y / p := Nat.pos_of_ne_zero fun h0 => by
+            have hdiv := (Nat.mod_add_div y p).symm
+            rw [hy0, h0] at hdiv; omega
+          have := ihy (y / p) (Nat.div_lt_self hy (by omega)) hdy
+          omega
+        · omega
   have haux : ∀ m x : ℕ, x < p ^ m → digitSum p x = 1 → ∃ i < m, x = p ^ i := by
     intro m
     induction m with
@@ -1592,18 +1660,8 @@ lemma eq_pow_add_pow_of_digitSum_eq_two {p n d : ℕ} (hp : 3 ≤ p) (hn : 1 ≤
           have hdig0 : digitSum p (x / p) = 0 := by omega
           have hdiv0 : x / p = 0 := by
             by_contra hne
-            have := digitSum_eq (by omega : 2 ≤ p) hne
-            -- cleaner: x / p > 0 => digitSum > 0!
-            have hpos_ds : ∀ y : ℕ, 1 ≤ y → 1 ≤ digitSum p y := by
-              intro y; induction y using Nat.strong_induction_on with
-              | ind y ihy =>
-                  intro hy
-                  rw [digitSum_eq (by omega) (by omega)]
-                  by_cases hy0 : y % p = 0
-                  · have hdy : 1 ≤ y / p := by have := (Nat.mod_add_div y p).symm; nlinarith
-                    have := ihy (y / p) (Nat.div_lt_self hy (by omega)) hdy; omega
-                  · omega
-            have := hpos_ds (x / p) (by omega); omega
+            have := hpos_ds (x / p) (Nat.pos_of_ne_zero hne)
+            omega
           exact ⟨0, by omega, by rw [hxeq, hm1, hdiv0]; simp⟩
   have haux2 : ∀ m x : ℕ, x < p ^ m → digitSum p x = 2 →
       ∃ i j : ℕ, i ≤ j ∧ j < m ∧ x = p ^ i + p ^ j := by
@@ -1626,14 +1684,8 @@ lemma eq_pow_add_pow_of_digitSum_eq_two {p n d : ℕ} (hp : 3 ≤ p) (hn : 1 ≤
           exact ⟨0, j + 1, by omega, by omega, by rw [hxeq, hm1, hdiv, pow_zero, pow_succ']⟩
         · have hdiv0 : x / p = 0 := by
             by_contra hne
-            have hpos_ds : ∀ y : ℕ, 1 ≤ y → 1 ≤ digitSum p y := by
-              intro y; induction y using Nat.strong_induction_on with
-              | ind y ihy =>
-                  intro hy; rw [digitSum_eq (by omega) (by omega)]
-                  by_cases hy0 : y % p = 0
-                  · have := ihy (y / p) (Nat.div_lt_self hy (by omega)) (by have := (Nat.mod_add_div y p).symm; nlinarith); omega
-                  · omega
-            have := hpos_ds (x / p) (by omega); omega
+            have := hpos_ds (x / p) (Nat.pos_of_ne_zero hne)
+            omega
           exact ⟨0, 0, le_rfl, by omega, by rw [hxeq, hm2, hdiv0]; simp⟩
   exact haux2 n d (by have : 1 ≤ p ^ n := Nat.one_le_pow n p (by omega); omega) hdig
 
@@ -1651,12 +1703,6 @@ theorem planar_monomial_p1 {F : Type*} [Field F] [Fintype F]
     have hne1 : d ≠ 1 := fun h => by subst h; exact isPlanar_not_linear hpl
     have hnehalf : d ≠ (p + 1) / 2 := fun h => by
       subst h; exact isPlanar_not_half_prime_field hp hp5 hcard hpl
-    have hmod_ne : ∀ r : ℕ, r < p - 1 → d ≠ r → d % (p - 1) ≠ r % (p - 1) := fun r hr hne hmod => by
-      by_cases htop : d = p - 1
-      · subst htop; rw [Nat.mod_self, Nat.mod_eq_of_lt hr] at hmod
-        -- if r = 0 then d = p - 1 violates via r = 0!
-        exact hne (by omega)
-      · rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt hr] at hmod; exact hne hmod
     have h1 : d % (p - 1) ≠ 1 % (p - 1) := by
       by_cases htop : d = p - 1
       · rw [htop, Nat.mod_self, Nat.mod_eq_of_lt (by omega)]; omega
@@ -1724,7 +1770,7 @@ theorem planar_monomial_p2 {F : Type*} [Field F] [Fintype F]
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · left; ring
     · right; ring
-    · exfalso; simp at hodd
+    · exfalso; rcases hodd with ⟨t, ht⟩; omega
   · rintro (rfl | rfl)
     · simpa [pow_zero] using (isPlanar_do_monomial_iff hp (by omega) (by omega) hcard (le_refl 0)).mpr (by simp)
     · simpa [pow_one, two_mul] using (isPlanar_do_monomial_iff hp (by omega) (by omega) hcard (le_refl 1)).mpr (by simp)
@@ -1748,7 +1794,7 @@ theorem planar_monomial_p3 {F : Type*} [Field F] [Fintype F]
   · rintro ⟨i, j, hij, hj3, rfl⟩
     apply (isPlanar_do_monomial_iff hp (by omega) (by omega) hcard hij).mpr
     have hcases : j - i = 0 ∨ j - i = 1 ∨ j - i = 2 := by omega
-    rcases hcases with h | h | h <;> simp [h]
+    rcases hcases with h | h | h <;> rw [h] <;> decide
 
 /-- **Unconditional Classification over `F_{p^{2^k}}` (`p > 5` — Self-Contained Beierle–Beyne Theorem 1.4):**
 For ALL `k ≥ 0` and ALL primes `p ≥ 7`, `x ↦ x^d` (`1 ≤ d ≤ p^(2^k) - 1`) is planar over
@@ -1762,7 +1808,8 @@ theorem planar_monomial_pow2 :
   induction k with
   | zero =>
       intro F _ _ p d hp hp7 hcard hd1 hd2
-      rw [pow_zero, pow_one] at hcard hd2 ⊢
+      rw [pow_zero, pow_one] at hcard hd2
+      rw [pow_zero]
       rw [planar_monomial_p1 hp (by omega) hcard hd1 hd2]
       exact ⟨fun h => ⟨0, by omega, by simp [h]⟩, fun ⟨i, hi, h⟩ => by have : i = 0 := by omega; subst this; simpa using h⟩
   | succ k ih =>
@@ -1786,7 +1833,8 @@ theorem planar_monomial_pow2 :
         · intro hpl
           classical
           haveI : Fact p.Prime := ⟨hp⟩
-          haveI : CharP F p := charP_of_card_eq_prime_pow hp (by positivity) hcard
+          have h2k1 : 1 ≤ 2 ^ (k + 1) := Nat.one_le_pow (k + 1) 2 (by omega)
+          haveI : CharP F p := charP_of_card_eq_prime_pow hp h2k1 hcard
           let S := fixedSubfield F p m
           have hScard : Fintype.card S = p ^ m :=
             card_fixedSubfield (F := F) (p := p) (m := m) (n := 2 ^ (k + 1)) (by omega)
@@ -1807,7 +1855,7 @@ theorem planar_monomial_pow2 :
             rwa [← hfun]
           obtain ⟨j, _, hj_eq⟩ := (ih hp hp7 hScard hd0_1 hd0_2).mp hSpl0
           have hmod_j : d ≡ 2 * p ^ j [MOD p ^ m - 1] := by rwa [hj_eq] at hd0_mod
-          have hnotv := planar_monomial_stickelberger_bound hp (by positivity) hcard hd1 hd2 hpl
+          have hnotv := planar_monomial_stickelberger_bound hp h2k1 hcard hd1 hd2 hpl
           rw [h2m] at hcard hd2 hnotv ⊢
           rcases beierle_beyne_caseA_even hp hp7 hm2 hd1 hd2 hmod_j with hgood | ⟨i, hi, rfl⟩ | hviol
           · exact hgood
@@ -1819,7 +1867,8 @@ theorem planar_monomial_pow2 :
             rcases hodd with ⟨t, ht⟩; omega
           · exact absurd hviol hnotv
         · rintro ⟨i, hi, rfl⟩
-          have hdo := (isPlanar_do_monomial_iff hp (by omega) (by positivity) hcard (le_refl i)).mpr (by simp)
+          have h2k1 : 1 ≤ 2 ^ (k + 1) := Nat.one_le_pow (k + 1) 2 (by omega)
+          have hdo := (isPlanar_do_monomial_iff hp (by omega) h2k1 hcard (le_refl i)).mpr (by simp)
           simpa [two_mul] using hdo
 
 /-- **Theorem 3A (BRAND-NEW Complete Classification of Planar Monomials over `F_{p^6}`, ALL Primes `p > 5`):**
@@ -1914,10 +1963,13 @@ theorem planar_monomial_p6 {F : Type*} [Field F] [Fintype F]
         have h1 : p ^ i ≤ p ^ 5 := Nat.pow_le_pow_right hp.pos (by omega)
         have h2 : p ^ j ≤ p ^ 5 := Nat.pow_le_pow_right hp.pos (by omega)
         have h3 : p ^ 6 = p * p ^ 5 := by rw [pow_succ']
-        nlinarith
+        have h4 : 7 * p ^ 5 ≤ p ^ 6 := by rw [h3]; exact Nat.mul_le_mul_right _ hp7
+        have h5 : 1 ≤ p ^ 5 := Nat.one_le_pow 5 p hp.pos
+        omega
       have hd_eq : d = p ^ i + p ^ j := by
         have h1 := starOp_one_left hp.two_le (by omega) hd1 hd2
-        have h2 := starOp_eq_of_modEq hp.two_le (by omega) le_rfl hd1 (by positivity) hle_sum (by simpa using hmod')
+        have hpos_sum : 1 ≤ p ^ i + p ^ j := Nat.succ_le_of_lt (add_pos (pow_pos hp.pos i) (pow_pos hp.pos j))
+        have h2 := starOp_eq_of_modEq hp.two_le (by omega) le_rfl hd1 hpos_sum hle_sum (by simpa using hmod')
         omega
       by_cases hij : i ≤ j
       · refine ⟨i, j, hij, hj6, hd_eq, ?_⟩
@@ -1966,7 +2018,13 @@ theorem planar_monomial_p12 {F : Type*} [Field F] [Fintype F]
       rw [hd6_eq] at hd6_mod
       have hdiff : j - i = 0 ∨ j - i = 2 ∨ j - i = 4 := by
         have hlt : j - i < 6 := by omega
-        interval_cases h : (j - i) <;> simp_all
+        interval_cases h : (j - i)
+        · exact Or.inl rfl
+        · exfalso; rw [h] at hodd6; exact absurd hodd6 (by decide)
+        · exact Or.inr (Or.inl rfl)
+        · exfalso; rw [h] at hodd6; exact absurd hodd6 (by decide)
+        · exact Or.inr (Or.inr rfl)
+        · exfalso; rw [h] at hodd6; exact absurd hodd6 (by decide)
       rcases hdiff with h0 | h2 | h4
       · left; exact ⟨i, by rw [show j = i by omega, ← two_mul] at hd6_mod; exact hd6_mod⟩
       · right; refine ⟨i, hd6_mod.trans ?_⟩
@@ -1978,7 +2036,8 @@ theorem planar_monomial_p12 {F : Type*} [Field F] [Fintype F]
         have hmul : p ^ j * (1 + p ^ 2) = p ^ j + p ^ i * p ^ 6 := by
           rw [mul_add, mul_one, ← pow_add, ← pow_add]; congr 2; omega
         rw [hmul, add_comm (p ^ i) (p ^ j)]
-        exact (by simpa using h1.symm.mul_left (p ^ i)).add_left (p ^ j)
+        have h1' : p ^ i ≡ p ^ i * p ^ 6 [MOD p ^ 6 - 1] := by simpa using h1.symm.mul_left (p ^ i)
+        exact h1'.add_left (p ^ j)
     have hsub4 : ∃ u, d ≡ 2 * p ^ u [MOD p ^ 4 - 1] := by
       let S4 := fixedSubfield F p 4
       have hS4card : Fintype.card S4 = p ^ 4 :=
@@ -2020,10 +2079,13 @@ theorem planar_monomial_p12 {F : Type*} [Field F] [Fintype F]
         have h1 : p ^ i ≤ p ^ 11 := Nat.pow_le_pow_right hp.pos (by omega)
         have h2 : p ^ j ≤ p ^ 11 := Nat.pow_le_pow_right hp.pos (by omega)
         have h3 : p ^ 12 = p * p ^ 11 := by rw [pow_succ']
-        nlinarith
+        have h4 : 7 * p ^ 11 ≤ p ^ 12 := by rw [h3]; exact Nat.mul_le_mul_right _ hp7
+        have h5 : 1 ≤ p ^ 11 := Nat.one_le_pow 11 p hp.pos
+        omega
       have hd_eq : d = p ^ i + p ^ j := by
         have h1 := starOp_one_left hp.two_le (by omega) hd1 hd2
-        have h2 := starOp_eq_of_modEq hp.two_le (by omega) le_rfl hd1 (by positivity) hle_sum (by simpa using hmod')
+        have hpos_sum : 1 ≤ p ^ i + p ^ j := Nat.succ_le_of_lt (add_pos (pow_pos hp.pos i) (pow_pos hp.pos j))
+        have h2 := starOp_eq_of_modEq hp.two_le (by omega) le_rfl hd1 hpos_sum hle_sum (by simpa using hmod')
         omega
       by_cases hij : i ≤ j
       · refine ⟨i, j, hij, hj12, hd_eq, ?_⟩
