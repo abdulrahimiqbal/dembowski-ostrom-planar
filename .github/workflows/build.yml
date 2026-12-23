@@ -1,0 +1,47 @@
+name: Lean Build & Axiom Audit
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan & Lean toolchain
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Fetch Mathlib cache and build
+        run: |
+          lake exe cache get
+          lake build DembowskiOstromPlanar
+      - name: Axiom audit
+        run: |
+          OUT=$(lake env lean CheckAxioms.lean 2>&1)
+          echo "$OUT"
+          if echo "$OUT" | grep -qE "sorryAx|ofReduceBool|trustCompiler|error:"; then
+            echo "ERROR: non-standard axiom or error detected"
+            exit 1
+          fi
+          COUNT=$(echo "$OUT" | grep -cE "depends on axioms:|does not depend on any axioms")
+          echo "Verified theorems audited: $COUNT"
+          test "$COUNT" -eq 26
+          python3 -c '
+          import re, sys
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for line in sys.stdin:
+              m = re.search(r"depends on axioms: \[(.*)\]", line)
+              if m:
+                  axioms = {a.strip() for a in m.group(1).split(",") if a.strip()}
+                  bad = axioms - allowed
+                  if bad:
+                      print("DISALLOWED AXIOMS:", bad, "in line:", line.strip())
+                      sys.exit(1)
+          print("All audited theorems use ONLY standard Lean 4 axioms.")
+          ' <<< "$OUT"
+      - name: Independent Python verification
+        run: |
+          python3 scripts/verify_all.py

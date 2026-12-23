@@ -1,0 +1,1201 @@
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[margin=1in]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Oint}{\mathcal{O}}
+\newcommand{\fP}{\mathfrak{P}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\starop}{\mathbin{\star}}
+\newcommand{\Op}{\operatorname{Op}}
+
+\title[Beierle--Beyne's Conjecture and Planar Monomials over $\F_{p^6}$ and $\F_{p^{12}}$]{%
+Beierle--Beyne's Digit-Sum Conjecture and Classification of\\
+Planar Monomials over $\mathbb{F}_{p^6}$ and $\mathbb{F}_{p^{12}}$}
+
+\author{Abdul Rahim Iqbal}
+\date{December 23, 2026}
+
+\begin{document}
+
+\begin{abstract}
+A function $f \colon \F_{p^n} \to \F_{p^n}$ is \emph{planar} if
+$x \mapsto f(x+a) - f(x)$ is a bijection for every $a \in \F_{p^n}^\times$.
+The 1968 Monomial Dembowski--Ostrom Conjecture asserts that for every prime
+$p > 3$ and every $n \ge 1$, every planar monomial $x \mapsto x^d$ over
+$\F_{p^n}$ has the Dembowski--Ostrom form $d \equiv p^i + p^j \pmod{p^n - 1}$
+with $n/\gcd(j - i, n)$ odd. Recently, Beierle and Beyne
+(\emph{Combinatorial Theory}, 2025) established a Stickelberger-type digit-sum
+bound for planar monomials, classified all power-of-two extensions
+$n = 2^k$ ($p > 5$), and formulated Conjecture~5.1 predicting that their
+digit-sum criterion alone rules out every non-Dembowski--Ostrom exponent
+with $d \not\equiv 1, (p+1)/2 \pmod{p-1}$ (verified computationally only for
+$n=2, p \le 800$ and $n=3, p \le 400$).
+
+We prove five main results, all formally verified end-to-end in Lean~4
+(\texttt{v4.36.0} / Mathlib, zero \texttt{sorry}, zero \texttt{native\_decide},
+standard axioms only):
+\begin{enumerate}
+  \item \textbf{Full reduction of Conjecture~5.1 and complete $n=2$.}
+  For every prime $p$, every $n \ge 1$, and every $1 \le d \le p^n - 1$ with
+  $d \not\equiv 1, 2, \lfloor(p+1)/2\rfloor \pmod{p-1}$, an explicit repunit
+  witness violates Stickelberger's bound. This settles Conjecture~5.1
+  unconditionally for all $n=2$ and every prime $p$, and explains
+  Beierle--Beyne's Remark~5.2 via the unique odd obstruction
+  $(m,r,a,b) = (9,3,2,2)$.
+  \item \textbf{Resolution of open Conjecture~5.1 for $n=3$ ($p > 5$).}
+  An explicit six-branch closed-form construction for all primes $p \ge 11$
+  together with a $7$-entry table for $p = 7$ settles Conjecture~5.1
+  completely for $n = 3$ and all primes $p > 5$, yielding a self-contained
+  Stickelberger reproof of the Bergman--Coulter--Villa (2022) classification
+  over $\F_{p^3}$.
+  \item \textbf{Complete classification of planar monomials over $\F_{p^6}$
+  and $\F_{p^{12}}$ ($p > 5$).}
+  For every prime $p > 5$ and $n \in \{6, 12\}$, the only planar monomials over
+  $\F_{p^n}$ are the Dembowski--Ostrom monomials $x^{p^i + p^j}$ with
+  $n/\gcd(j - i, n)$ odd. These are the first non-power-of-two even extension
+  degrees ever classified for all primes $p > 5$.
+  \item \textbf{All-$k$ two-subfield CRT reduction and Families~1--3 for
+  $n = 3 \cdot 2^k$.}
+  For every $k \ge 1$ ($r = 2^{k-1}$, $P = p^r$, $n = 6r$) and every prime
+  $p > 5$, restricting to $\F_{P^3}$ and $\F_{P^2}$ splits the problem into
+  Beierle--Beyne's Case~A, the two planar Dembowski--Ostrom exponents
+  $\{1 + P^4, P + P^3\}$, and four explicit base-$P$ families. We completely
+  eliminate Families~1, 2, and~3, and establish universal sub-theorems for
+  Family~4 for all $k \ge 1$; the remaining multi-block boundary regimes of
+  Family~4 at $k \ge 3$ ($n = 24, 48, \dots$) are explicitly isolated as an
+  open frontier.
+  \item \textbf{Self-contained global cyclotomic proof of Stickelberger's
+  monomial degree bound.}
+  We prove Beierle--Beyne's degree bound directly inside the single global
+  cyclotomic ring $\Oint_{\Q(\zeta_{p(q-1)})}$ via a five-line double-sum
+  identity, an elementary Jacobi-sum/binomial valuation proof, and a
+  $15$-line polynomial conjugation lemma---avoiding $\Q_p$, Hensel lifting,
+  Witt vectors, and $q \times q$ matrices entirely.
+\end{enumerate}
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Let $q = p^n$ be a prime power. A function $f \colon \F_q \to \F_q$ is called
+\emph{planar} (or \emph{perfect nonlinear}) if for every $a \in \F_q^\times$,
+the difference map $x \mapsto f(x + a) - f(x)$ is a bijection on $\F_q$.
+Introduced by Dembowski and Ostrom~\cite{DembowskiOstrom1968} in connection
+with projective planes admitting large collineation groups, planar functions
+have since become central objects in finite geometry, coding theory, and
+symmetric cryptography~\cite{Pott2016}. Since $f(x+a) - f(x) = f((x+a)+a) - f(x+a)$
+in characteristic~$2$, planar functions exist only in odd characteristic.
+
+A polynomial of the form $\sum_{i,j} c_{ij} x^{p^i + p^j}$ is called a
+\emph{Dembowski--Ostrom (DO) polynomial}. In particular, a monomial
+$x^{p^i + p^j}$ ($0 \le i \le j < n$) is planar over $\F_{p^n}$ ($p$ odd) if
+and only if $n / \gcd(j - i, n)$ is odd~\cite{CoulterMatthews1997}. In
+characteristic $p = 3$, Coulter and Matthews~\cite{CoulterMatthews1997}
+discovered the remarkable non-DO planar monomials $x^{(3^k + 1)/2}$ whenever
+$k$ is odd and $\gcd(k, n) = 1$. For every prime $p > 3$, however, no non-DO
+planar monomial is known, motivating the long-standing:
+
+\begin{conjecture}[Monomial Dembowski--Ostrom Conjecture, 1968]
+Let $p > 3$ be a prime and $n \ge 1$. If $x \mapsto x^d$ ($1 \le d \le p^n - 1$)
+is planar over $\F_{p^n}$, then $d = p^i + p^j$ for some $0 \le i \le j < n$
+with $n / \gcd(j - i, n)$ odd.
+\end{conjecture}
+
+For general $n$, Zieve~\cite{Zieve2015} proved the conjecture for fixed $d$
+and sufficiently large primes $p$ using algebraic curves and the
+Lang--Weil bound. Unconditional classifications covering \emph{all} primes
+$p > 3$ (or $p > 5$) for a fixed extension degree $n$ have progressed much
+more slowly:
+\begin{itemize}
+  \item $n = 1$: Gluck~\cite{Gluck1990}, Hiramine~\cite{Hiramine1989}, and
+  R\'onyai--Sz\H{o}nyi~\cite{RonyaiSzonyi1989} ($p$ odd);
+  \item $n = 2$: Coulter~\cite{Coulter2006} ($p > 3$);
+  \item $n = 4$: Coulter and Lazebnik~\cite{CoulterLazebnik2012} ($p > 3$);
+  \item $n = 3$: Bergman, Coulter, and Villa~\cite{BergmanCoulterVilla2022}
+  ($p > 3$, using deep factorization results on bivariate polynomials and
+  curves);
+  \item $n = 2^k$ ($k \ge 1$): Beierle and Beyne~\cite{BeierleBeyne2025}
+  ($p > 5$).
+\end{itemize}
+Notably, prior to the present work, \emph{no non-power-of-two even degree}
+$n$ (not even $n = 6$) had been classified unconditionally for all primes
+$p > 5$.
+
+\subsection{Beierle--Beyne's digit-sum criterion and Conjecture~5.1}
+For integers $x \ge 0$ and $p \ge 2$, let $s_p(x)$ denote the sum of the
+base-$p$ digits of $x$. For $n \ge 1$ and $1 \le e, d \le p^n - 1$, define
+the modular product $e \starop d \in \{1, \dots, p^n - 1\}$ to be the unique
+integer in $\{1, \dots, p^n - 1\}$ congruent to $ed$ modulo $p^n - 1$.
+
+In their breakthrough paper~\cite{BeierleBeyne2025}, Beierle and Beyne proved
+(via $p$-adic Fourier transforms and Stickelberger's theorem on Gauss sums)
+that if $x \mapsto x^d$ is planar over $\F_{p^n}$ ($p$ odd), then
+\begin{equation}\label{eq:stickelberger-bound}
+  s_p(e \starop d) - s_p(e) \le \frac{n(p - 1)}{2}
+  \qquad \text{for all } 1 \le e \le p^n - 1.
+\end{equation}
+We say that $d$ \emph{violates Stickelberger's bound} (over $\F_{p^n}$) if
+there exists $1 \le e \le p^n - 1$ such that
+$s_p(e \starop d) - s_p(e) > \frac{n(p-1)}{2}$ (equivalently,
+$2 s_p(e \starop d) > 2 s_p(e) + n(p - 1)$).
+Based on extensive numerical searches, Beierle and Beyne posed the following
+purely combinatorial conjecture~\cite[Conjecture~5.1]{BeierleBeyne2025}:
+
+\begin{conjecture}[Beierle--Beyne, 2025, Conjecture~5.1]\label{conj:bb51}
+Let $p > 5$ be a prime, $n \ge 1$, and $1 \le d \le p^n - 1$ with
+$d \not\equiv 1, (p+1)/2 \pmod{p-1}$ and $s_p(d) \neq 2$. Then $d$ violates
+Stickelberger's bound~\eqref{eq:stickelberger-bound}.
+\end{conjecture}
+
+In~\cite{BeierleBeyne2025}, Conjecture~\ref{conj:bb51} was verified
+computationally only for $(n=2, p \le 800)$ and $(n=3, p \le 400)$, and its
+proof even for $n = 2$ or $n = 3$ was left open. (For $p = 5$, Beierle and
+Beyne noted that $d = 5^i \cdot 19$ over $\F_{5^3}$ satisfies~\eqref{eq:stickelberger-bound}
+for every $e$; for $p = 9$ composite, \cite[Remark~5.2]{BeierleBeyne2025}
+observed that $d = 3 \cdot 9^i$ fails the bound as well.)
+
+\subsection{Summary of main results}
+We resolve Conjecture~\ref{conj:bb51} completely for all $d \not\equiv 2 \pmod{p-1}$,
+for all $n = 2$, and for all $n = 3$ ($p > 5$), and we harness a new
+base-$P$ two-subfield CRT architecture to classify all planar monomials over
+$\F_{p^6}$ and $\F_{p^{12}}$ for every prime $p > 5$.
+
+\begin{theorem}[Theorem~1: Full reduction of Conjecture~5.1, Remark~5.2, and complete $n=2$]\label{thm:main1}
+Let $p$ be a prime and $n \ge 1$.
+\begin{enumerate}
+  \item For every $1 \le d \le p^n - 1$ with
+  $d \not\equiv 1, 2, \lfloor(p+1)/2\rfloor \pmod{p-1}$, there exists an
+  explicit repunit multiple $e = a(p^n - 1)/(p - 1)$ such that
+  $s_p(e \starop d) - s_p(e) > \frac{n(p-1)}{2}$.
+  \item For any odd integer $m \ge 5$ and $3 \le r \le (m-1)/2$, writing
+  $m - 1 = a r + b$ ($0 \le b < r$), one has $a(r - 2) > b$ unless
+  $(m, r, a, b) = (9, 3, 2, 2)$, giving the exact algebraic explanation of
+  Beierle--Beyne~\cite[Remark~5.2]{BeierleBeyne2025}.
+  \item For $n = 2$, Conjecture~\ref{conj:bb51} holds unconditionally for
+  every prime $p$ and every $1 \le d \le p^2 - 1$ with
+  $d \not\equiv 1, \lfloor(p+1)/2\rfloor \pmod{p-1}$ and $s_p(d) \neq 2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Theorem~2: Complete resolution of Conjecture~5.1 for $n=3$, all $p > 5$]\label{thm:main2}
+For every prime $p \ge 7$ and every $1 \le d \le p^3 - 1$ with
+$d \not\equiv 1, (p+1)/2 \pmod{p-1}$ and $s_p(d) \neq 2$, there exists an
+explicit $1 \le e \le p^3 - 1$ such that
+$s_p(e \starop d) - s_p(e) > \frac{3(p-1)}{2}$.
+Consequently, for every prime $p > 5$, a monomial $x \mapsto x^d$
+($1 \le d \le p^3 - 1$) is planar over $\F_{p^3}$ if and only if
+$d = p^i + p^j$ for some $0 \le i \le j < 3$.
+\end{theorem}
+
+\begin{theorem}[Theorem~3: Classification of planar monomials over $\F_{p^6}$ and $\F_{p^{12}}$]\label{thm:main3}
+Let $p > 5$ be a prime and let $n \in \{6, 12\}$. For $1 \le d \le p^n - 1$,
+the monomial $x \mapsto x^d$ is planar over $\F_{p^n}$ if and only if
+$d = p^i + p^j$ for some $0 \le i \le j < n$ with $n / \gcd(j - i, n)$ odd;
+equivalently:
+\begin{itemize}
+  \item for $n = 6$: $d = 2p^i$ ($0 \le i < 6$) or
+  $d \equiv p^i + p^{i+2} \pmod{p^6 - 1}$ ($0 \le i < 6$);
+  \item for $n = 12$: $d = 2p^i$ ($0 \le i < 12$) or
+  $d \equiv p^i + p^{i+4} \pmod{p^{12} - 1}$ ($0 \le i < 12$).
+\end{itemize}
+\end{theorem}
+
+\begin{theorem}[Theorem~4: All-$k$ base-$P$ CRT reduction and Families~1--3 for $n = 3 \cdot 2^k$]\label{thm:main4}
+Let $p > 5$ be a prime, $k \ge 1$, $r = 2^{k-1}$, $P = p^r$, and $n = 6r = 3 \cdot 2^k$.
+\begin{enumerate}
+  \item \textbf{Case~A (all even $n = 2m$, $m \ge 2$).} If
+  $1 \le d \le p^{2m} - 1$ satisfies $d \equiv 2p^j \pmod{p^m - 1}$, then
+  either $d \in \{2p^i, p^i + p^{i+m}\}$ or $d$ violates~\eqref{eq:stickelberger-bound}.
+  \item \textbf{Base-$P$ CRT reduction.} If $1 \le d \le P^6 - 1$ satisfies
+  $d \equiv 1 + P \pmod{P^3 - 1}$ and $d \equiv 2 \text{ or } 2P \pmod{P^2 - 1}$,
+  then $d$ or its $P^3$-shift $P^3 \starop d$ is either a planar DO exponent
+  in $\{1 + P^4, P + P^3\}$ or belongs to one of four explicit base-$P$
+  families (Families~1--4, Section~\ref{sec:crt-families}).
+  \item \textbf{Complete closure of Families~1, 2, 3 and Family~4 universal
+  sub-theorems.} Every exponent in Family~1, Family~2, or Family~3 violates
+  Stickelberger's bound for \emph{all} $r \ge 1$ and \emph{all} primes $p \ge 5$.
+  Moreover, for Family~4 we prove three universal all-$r$ sub-theorems
+  covering all points with $p \nmid d_0, d_1$, all balanced valuations
+  $\max(v_0, v_1) \le 2\min(v_0, v_1)$ ($v_0, v_1 \ge 1$), and all mixed
+  valuations with an interior digit at position $v$.
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Honest boundary at $k \ge 3$]
+For $n = 6$ ($r = 1$), Universal Sub-Theorem~1 alone closes Family~4 in one
+line. For $n = 12$ ($r = 2$), combining Universal Sub-Theorems~1--3 with the
+uniform witness $1 + P^2$ collapses Family~4 to exactly six one-parameter
+lines, each closed by explicit $12$-digit witnesses (Section~\ref{sec:n6n12}).
+For $k \ge 3$ ($r \ge 4$, $n = 24, 48, \dots$), the remaining multi-block
+boundary regimes of Family~4 where $v_0, v_1$ are highly unbalanced or where
+mixed-valuation digits lie in $\{0, p-1\}$ remain open beyond our universal
+sub-theorems.
+\end{remark}
+
+\begin{theorem}[Theorem~5: Global cyclotomic proof of Stickelberger's monomial degree bound]\label{thm:stickelberger}
+Let $p$ be an odd prime, $n \ge 1$, $q = p^n$, and $1 \le d \le q - 1$. If
+$x \mapsto x^d$ is planar over $\F_q$, then
+$s_p(e \starop d) - s_p(e) \le \frac{n(p - 1)}{2}$ for all
+$1 \le e \le q - 1$.
+\end{theorem}
+
+All five theorems and every auxiliary lemma---including the unconditional
+end-to-end classifications over $\F_{p^n}$ for $n \in \{1, 2, 3, 2^k, 6, 12\}$
+directly from the definition of planarity---are formally verified in Lean~4
+(\texttt{v4.36.0} / Mathlib) with zero \texttt{sorry}, zero
+\texttt{native\_decide}, and only the three standard axioms
+\texttt{[propext, Classical.choice, Quot.sound]} (Section~\ref{sec:lean4}).
+
+\section{Global Cyclotomic Proof of Stickelberger's Monomial Degree Bound}\label{sec:stickelberger}
+
+In this section we establish basic digit-sum identities, an elementary
+four-line $n=1$ elimination, and a completely self-contained proof of
+Theorem~\ref{thm:stickelberger} inside the single global cyclotomic ring
+$\Oint = \Oint_{\Q(\zeta_{p(q-1)})}$.
+
+\subsection{Digit-sum primitives and cyclic shift invariance}
+For $p \ge 2$ and $x \in \N$, the base-$p$ digit sum $s_p(x)$ satisfies
+$s_p(a + b p^r) = s_p(a) + s_p(b)$ whenever $a < p^r$,
+$s_p(x) \equiv x \pmod{p-1}$, and $s_p(p^r - 1) = r(p - 1)$. We repeatedly
+use the following complement identities, proved immediately by induction on
+$r \ge 1$:
+\begin{lemma}[Complement identities]\label{lem:complement}
+Let $p \ge 2$ and $r \ge 1$.
+\begin{enumerate}
+  \item For $0 \le x < p^r$: $s_p(x) + s_p(p^r - 1 - x) = r(p - 1)$.
+  \item For $1 \le x < p^r$ with $p \nmid x$:
+  $s_p(x) + s_p(p^r - x) = r(p - 1) + 1$.
+  \item For $1 \le x < p^r$ with $x \bmod p \notin \{0, 1\}$:
+  $s_p(x) + s_p(p^r + 1 - x) = r(p - 1) + 2$.
+  \item For $p \ge 5$ and $2 \le x < p^r$ with $x \bmod p \notin \{0, 1, 2\}$:
+  $s_p(x) + s_p(p^r + 2 - x) = r(p - 1) + 3$.
+  \item For $x = p^v t'$ with $0 \le v < r$, $1 \le t' < p^{r-v}$, and
+  $p \nmid t'$: $s_p(x) + s_p(p^r - x) = (r - v)(p - 1) + 1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{lemma}[Cyclic $p$-shift invariance]\label{lem:pshift}
+If $1 \le d, d' \le p^n - 1$ satisfy $d' \equiv p^k d \pmod{p^n - 1}$, then
+$d$ violates~\eqref{eq:stickelberger-bound} if and only if $d'$ does.
+\end{lemma}
+\begin{proof}
+Multiplication by $p^k$ modulo $p^n - 1$ cyclically permutes the $n$ base-$p$
+digits of any $x \in \{1, \dots, p^n - 1\}$, hence preserves $s_p$. Thus
+$e' = p^k \starop e$ satisfies $s_p(e') = s_p(e)$ and
+$e' \starop d = e \starop d'$.
+\end{proof}
+
+We also record the elementary prime-field reduction needed for $n = 1$ and
+for forcing $d \equiv 2 \pmod{p - 1}$ on any planar monomial over $\F_{p^n}$.
+
+\begin{lemma}[Subfield restriction and $n = 1$]\label{lem:n1-subfield}
+Let $p \ge 5$ be a prime, $n \ge 1$, and suppose $x \mapsto x^d$
+($1 \le d \le p^n - 1$) is planar over $\F_{p^n}$.
+\begin{enumerate}
+  \item For every $m \mid n$, the restriction of $x \mapsto x^d$ to the
+  unique subfield $\F_{p^m} = \{x \in \F_{p^n} : x^{p^m} = x\}$ is planar.
+  \item Over $\F_p$, $x \mapsto x^{(p+1)/2}$ is not planar: the derivative
+  $D_1(x) = (x+1)^{(p+1)/2} - x^{(p+1)/2}$ satisfies $D_1(0) = 1$,
+  $D_1(-1) = \pm 1$, and $D_1(x) = (x+1)\chi(x+1) - x\chi(x)$ where
+  $\chi(t) = t^{(p-1)/2} \in \{\pm 1\}$; checking the signs of
+  $\chi(2), \chi(3), \chi(-1)$ produces an explicit collision among
+  $\{0, 1, 2, -1, -2\}$.
+  \item Consequently, $d \equiv 2 \pmod{p - 1}$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) For $a \in \F_{p^m}^\times$, $x \mapsto (x+a)^d - x^d$ maps $\F_{p^m}$
+into $\F_{p^m}$ and is injective (being injective on $\F_{p^n}$), hence
+bijective on the finite set $\F_{p^m}$.
+(2) Let $m = (p+1)/2$, so $t^m = t\chi(t)$ with $\chi(t) = t^{(p-1)/2}$.
+If $\chi(-1) = -1$ ($p \equiv 3 \pmod 4$), then $D_1(-1) = 1 = D_1(0)$.
+Otherwise $\chi(-1) = 1$ ($p \equiv 1 \pmod 4$), so $D_1(-1) = -1$ and
+$D_1(-2) = (-1)^m - (-2)^m = -1 + 2\chi(2)$.
+If $\chi(2) = 1$, then $D_1(1) = 2 - 1 = 1 = D_1(0)$.
+If $\chi(2) = -1$ and $\chi(3) = -1$, then $D_1(2) = -3 - (-2) = -1 = D_1(-1)$.
+If $\chi(2) = -1$ and $\chi(3) = 1$, then $D_1(1) = -2 - 1 = -3 = D_1(-2)$.
+Since $p \ge 5$, all pairs of witnesses are distinct in $\F_p$.
+(3) By (1), $x \mapsto x^{d_1}$ ($d_1 = d \bmod (p-1) \in \{1, \dots, p-1\}$)
+is planar over $\F_p$. Clearly $d_1 \neq 1$ (since $(x+1)^1 - x^1 = 1$ is
+constant), and $d_1 \neq (p+1)/2$ by (2). If $d_1 \neq 2$, then
+Theorem~\ref{thm:main1}(1) with $n = 1$ contradicts
+Theorem~\ref{thm:stickelberger}.
+\end{proof}
+
+\subsection{Self-contained global cyclotomic proof of Theorem~\ref{thm:stickelberger}}
+Rather than lifting to $\Q_p(\zeta_{p(q-1)})$ via Hensel's lemma, Witt
+vectors, or $q \times q$ character matrices, we work entirely inside the
+ring of algebraic integers $\Oint = \Oint_K$ of the single global cyclotomic
+field $K = \Q(\zeta_{p(q-1)})$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:stickelberger}]
+Let $q = p^n$ ($p$ odd prime, $n \ge 1$) and let $M = p(q - 1)$. In the
+Dedekind domain $\Oint = \Oint_{\Q(\zeta_M)}$, fix a primitive $M$-th root
+of unity $\zeta \in \Oint$ and set $\zeta_p = \zeta^{q-1}$ (primitive $p$-th
+root of unity), $\zeta_q = \zeta^p$ (primitive $(q-1)$-st root of unity),
+and $\pi = \zeta_p - 1$.
+
+\emph{Step 1: Height-one valuation above $p$.}
+Since $(p) \subsetneq \Oint$ (as $1/p \notin \Oint$), choose a height-one
+prime $\fP \in \operatorname{Spec}(\Oint)$ containing $p$, and let
+$v = v_{\fP} \colon \Oint \to \Gamma_{\ge 0}$ be its multiplicative
+$\fP$-adic valuation (so $v(x) \le 1$, $v(x) = 1 \iff x \notin \fP$, and
+$v(x) = 0 \iff x = 0$). Set $\rho = v(\pi)$.
+Evaluating the polynomial identity
+$\prod_{a=1}^{p-1}(X - \zeta_p^a) = \sum_{j=0}^{p-1} X^j$ at $X = 1$ gives
+$p = \prod_{a=1}^{p-1}(1 - \zeta_p^a)$. For each $1 \le a \le p - 1$, pick
+$1 \le b \le p - 1$ with $ab \equiv 1 \pmod p$; geometric series show
+$(1 - \zeta_p) \mid (1 - \zeta_p^a)$ and $(1 - \zeta_p^a) \mid (1 - \zeta_p)$,
+hence $v(1 - \zeta_p^a) = \rho$. Therefore
+\[
+  v(p) = \rho^{p - 1}, \qquad 0 < \rho < 1, \qquad
+  \text{and} \qquad \rho^a \le \rho^b \iff b \le a.
+\]
+
+\emph{Step 2: Elementary polynomial conjugation valuation lemma.}
+We claim that for every $g \in \Z[X]$ with $g(\zeta_p) \neq 0$,
+\begin{equation}\label{eq:conj-val}
+  v(g(\zeta_p)) = v(g(\zeta_p^{p-1})).
+\end{equation}
+We prove by induction on $N \ge 0$ that $\rho^N \le v(g(\zeta_p))$ implies
+$v(g(\zeta_p)) = v(g(\zeta_p^{p-1}))$ (sufficient since $0 < \rho < 1$).
+Writing $g(X) - g(1) = (X - 1) q_0(X)$ in $\Z[X]$ gives
+$g(\zeta_p) \equiv g(1) \equiv g(\zeta_p^{p-1}) \pmod{\fP}$ (since
+$\zeta_p^{p-1} - 1 = -\zeta_p^{p-1}\pi \in \fP$).
+For $N = 0$, $v(g(\zeta_p)) = 1$ implies $g(\zeta_p) \notin \fP$, hence
+$g(1) \notin \fP$ and $g(\zeta_p^{p-1}) \notin \fP$, so both valuations equal~$1$.
+For the step $N \to N + 1$, if $g(\zeta_p) \notin \fP$ the induction
+hypothesis applies immediately. Otherwise $g(\zeta_p) \in \fP$, so
+$g(1) \in \fP \cap \Z = p\Z$. Write $g(1) = c p$ ($c \in \Z$) and set
+$g_1(X) = g(X) - c \sum_{i=0}^{p-1} X^i \in \Z[X]$. Then $g_1(1) = 0$, so
+$g_1(X) = (X - 1) q(X)$ for some $q \in \Z[X]$. Since
+$\sum_{i=0}^{p-1} \zeta_p^i = \sum_{i=0}^{p-1} (\zeta_p^{p-1})^i = 0$, we get
+$g(\zeta_p) = \pi q(\zeta_p)$ and
+$g(\zeta_p^{p-1}) = (-\zeta_p^{p-1})\pi q(\zeta_p^{p-1})$.
+Since $v(-\zeta_p^{p-1}) = 1$ and $\rho^N \le v(q(\zeta_p))$, the induction
+hypothesis gives $v(q(\zeta_p)) = v(q(\zeta_p^{p-1}))$, establishing~\eqref{eq:conj-val}.
+
+\emph{Step 3: Residue embedding and Teichm\"uller lift.}
+Let $k = \Oint / \fP$, a field of characteristic~$p$. In $k[X]$, the
+polynomial $X^{q-1} - 1$ has derivative $(q-1) X^{q-2} = -X^{q-2}$ coprime
+to $X^{q-1} - 1$, hence is separable; therefore the images $\overline{\zeta_q}^t$
+($0 \le t < q - 1$) are $q - 1$ distinct roots of $X^{q-1} - 1$ in $k$, so
+$X^{q-1} - 1 = \prod_{t=0}^{q-2}(X - \overline{\zeta_q}^t)$ in $k[X]$.
+Fixing a generator $\gamma$ of the cyclic group $\F_q^\times$, its minimal
+polynomial over $\F_p$ divides $X^{q-1} - 1$ and hence has a root
+$\overline{\zeta_q}^c \in k$. Setting $\zeta_0 = \zeta_q^c$ produces a field
+embedding $\iota \colon \F_q \hookrightarrow k$ with $\iota(\gamma) = \overline{\zeta_0}$
+and a multiplicative character $\omega \colon \F_q^\times \to \Oint^\times$
+defined by $\omega(\gamma^t) = \zeta_0^t$, satisfying
+$\overline{\omega(u)} = \iota(u)$ and $v(\omega(u)) = 1$ for all $u \in \F_q^\times$.
+
+\emph{Step 4: Planar correlation valuation.}
+Define the absolute trace $\Tr \colon \F_q \to \F_p$ directly by
+$\Tr(x) = \sum_{i=0}^{n-1} x^{p^i}$ (non-vanishing since a degree-$p^{n-1}$
+polynomial has at most $p^{n-1} < p^n$ roots in $\F_q$), and define the
+nontrivial additive character $\psi \colon \F_q \to \Oint$ by
+$\psi(x) = \zeta_p^{\Tr(x)}$.
+For $a \in \F_q^\times$ and $u \in \F_q$, consider
+$S(a, u) = \sum_{x \in \F_q} \psi(a x^d - u x)$ and
+$\overline{S}(a, u) = \sum_{x \in \F_q} \psi(-(a x^d - u x))$.
+Reindexing $(x, y) \mapsto (\delta = x - y, y)$ and using planarity of
+$x \mapsto x^d$, every $\delta \neq 0$ yields a vanishing inner sum, so
+\[
+  S(a, u) \overline{S}(a, u)
+  = \sum_{\delta \in \F_q} \psi(-u\delta) \sum_{y \in \F_q} \psi(a((y+\delta)^d - y^d))
+  = q.
+\]
+Writing $g(X) = \sum_{x \in \F_q} X^{\Tr(ax^d - ux)} \in \Z[X]$, we have
+$S(a, u) = g(\zeta_p)$ and $\overline{S}(a, u) = g(\zeta_p^{p-1})$.
+Applying~\eqref{eq:conj-val} gives $v(S(a, u)) = v(\overline{S}(a, u))$, so
+$v(S(a, u))^2 = v(q) = \rho^{n(p-1)}$, and hence
+\begin{equation}\label{eq:planar-val}
+  v(S(a, u)) = \rho^{n(p - 1)/2}
+  \qquad \text{for all } a \in \F_q^\times,\; u \in \F_q.
+\end{equation}
+
+\emph{Step 5: Elementary proof of Stickelberger's valuation theorem.}
+For $1 \le j \le q - 2$, set
+$G_+(j) = -\sum_{u \in \F_q^\times} \psi(u) \omega(u)^{-j}$ and
+$G_-(j) = -\sum_{u \in \F_q^\times} \psi(-u) \omega(u)^{-j} = \omega(-1)^j G_+(j)$
+(so $v(G_-(j)) = v(G_+(j))$). We prove $v(G_+(j)) = \rho^{s_p(j)}$ by strong
+induction on $s_p(j)$:
+\begin{itemize}
+  \item \emph{Base case $j = 1$:} Expanding $\zeta_p^m = (1 + \pi)^m = 1 + m\pi + O(\pi^2)$
+  and using $\sum_{u \in \F_q^\times} \omega(u)^{-1} = 0$, we obtain
+  $G_+(1) = \pi C_1 + \pi^2 R_1$ where
+  $C_1 = -\sum_{u \in \F_q^\times} \Tr(u)\omega(u)^{-1}$. Reducing modulo
+  $\fP$ gives
+  $\overline{C_1} = -\sum_{i=0}^{n-1} \sum_{u \in \F_q^\times} \iota(u)^{p^i - 1} = 1 \neq 0$,
+  so $v(C_1) = 1$ and $v(G_+(1)) = \rho$.
+  \item \emph{Frobenius invariance:} Substituting $u \mapsto u^p$ and using
+  $\Tr(u^p) = \Tr(u)$ gives $G_+(pj) = G_+(j)$, so
+  $v(G_+(p^i)) = v(G_+(1)) = \rho$ for all $i \ge 0$.
+  \item \emph{Inductive step:} Given $1 \le j \le q - 2$ not a power of~$p$,
+  pick $0 \le i < n$ with base-$p$ digit $j_i \ge 1$, and write $j = a + b$
+  with $a = p^i$, $1 \le b \le q - 2$, and $s_p(b) = s_p(j) - 1$. Extending
+  $\omega_0(x) = \omega(x)^{-1}$ for $x \neq 0$ and $\omega_0(0) = 0$, the
+  standard Gauss--Jacobi convolution identity gives
+  $G_+(a) G_+(b) = -J_{a,b} G_+(j)$ with
+  $J_{a,b} = \sum_{t \in \F_q} \omega_0(t)^a \omega_0(1 - t)^b$.
+  Setting $B = q - 1 - b$, we have $\omega_0(x)^b = \omega(x)^B$ for $x \neq 0$,
+  so reducing $J_{a,b}$ modulo $\fP$ yields
+  \[
+    \overline{J_{a,b}}
+    = \sum_{t \in \F_q \setminus \{0,1\}} \iota(t)^{-p^i} (1 - \iota(t))^B
+    = \sum_{k=0}^{B} (-1)^k \binom{B}{k} \sum_{t \in \F_q^\times} \iota(t)^{k - p^i}
+    = (-1)^{p^i + 1} \binom{B}{p^i} \pmod p,
+  \]
+  because $\sum_{t \in \F_q^\times} \iota(t)^{k - p^i} = -1$ precisely when
+  $k = p^i$ (as $0 \le k \le B = q - 1 - b < q - 1$ forces
+  $k - p^i \in [-(q-2), q-2]$, so $(q-1) \mid (k - p^i) \iff k = p^i$; the
+  $t=1$ term contributes $0$ since $B \ge 1$).
+  Expanding $(1 + X)^B$ in $\F_p[X]$ gives the elementary identity
+  $\binom{B}{p^i} \equiv \lfloor B / p^i \rfloor \bmod p = p - j_i \not\equiv 0 \pmod p$.
+  Hence $v(J_{a,b}) = 1$, and
+  $v(G_+(j)) = v(G_+(a)) v(G_+(b)) = \rho \cdot \rho^{s_p(j) - 1} = \rho^{s_p(j)}$.
+\end{itemize}
+
+\emph{Step 6: Five-line double-sum monomial identity.}
+Let $1 \le e \le q - 1$ and $k = e \starop d \in \{1, \dots, q - 1\}$.
+If $e = q - 1$, then $s_p(k) - s_p(e) \le 0$. Otherwise $1 \le e \le q - 2$:
+\begin{itemize}
+  \item If $k = q - 1$, consider $D_0 = \sum_{a \in \F_q^\times} \omega(a)^{-e} S(a, 0)$.
+  Swapping sums and substituting $a \mapsto a x^{-d}$ (using
+  $\omega(x^d)^e = \omega(x)^{q-1} = 1$) yields $D_0 = -(q - 1) G_+(e)$.
+  By~\eqref{eq:planar-val} and the ultrametric inequality,
+  $\rho^{s_p(e)} = v(D_0) \le \rho^{n(p-1)/2}$, so
+  $s_p(e) \ge \frac{n(p-1)}{2} = s_p(q - 1) - \frac{n(p-1)}{2}$.
+  \item If $1 \le k \le q - 2$, consider
+  $D = \sum_{a, u \in \F_q^\times} \omega(a)^{-e} \omega(u)^k S(a, u)$.
+  Swapping the sum over $x \in \F_q$ outside, the $x = 0$ term vanishes since
+  $1 \le e \le q - 2$, while for each $x \in \F_q^\times$ the substitutions
+  $a \mapsto a x^{-d}$ and $u \mapsto u x^{-1}$ factor the inner double sum as
+  \[
+    \bigl(\omega(x)^{ed} (-G_+(e))\bigr)\bigl(\omega(x)^{-k} (-G_-(q - 1 - k))\bigr)
+    = G_+(e) G_-(q - 1 - k),
+  \]
+  because $\omega(x)^{ed} = \omega(x)^k$. Summing over $x \in \F_q^\times$
+  gives $D = (q - 1) G_+(e) G_-(q - 1 - k)$. Since $v(q - 1) = 1$, applying
+  the ultrametric inequality and~\eqref{eq:planar-val} yields
+  \[
+    \rho^{s_p(e) + s_p(q - 1 - k)} = v(D) \le \rho^{n(p - 1)/2},
+  \]
+  so $s_p(e) + (n(p - 1) - s_p(k)) \ge \frac{n(p - 1)}{2}$, i.e.,
+  $s_p(k) - s_p(e) \le \frac{n(p - 1)}{2}$. \qedhere
+\end{itemize}
+\end{proof}
+
+\section{Theorem~1: Full Reduction of Conjecture~5.1, Remark~5.2, and Complete $n = 2$}\label{sec:thm1}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main1}]
+First prove part~(2): let $m \ge 5$ be odd, $3 \le r \le (m - 1)/2$, and
+write $m - 1 = a r + b$ with $0 \le b < r$. Then $a \ge 2$. If $a \ge 3$,
+then $a(r - 2) \ge 3r - 6 \ge r > b$ since $r \ge 3$. If $a = 2$ and
+$r \ge 4$, then $a(r - 2) = 2r - 4 \ge r > b$. Finally, if $a = 2$ and
+$r = 3$, then $6 + b = m - 1$ is even, so $b \in \{0, 2\}$; $b = 0$ gives
+$a(r-2) = 2 > 0$, while $b = 2$ gives the unique exception $m = 9$, $r = 3$.
+
+For part~(1), the hypothesis is vacuous for $p \in \{2, 3\}$, so assume
+$p \ge 5$ is prime. Let $r = d \bmod (p - 1) \in \{0, \dots, p - 2\}$, so
+$r \notin \{1, 2, (p+1)/2\}$, and let $R = (p^n - 1)/(p - 1) = \sum_{i=0}^{n-1} p^i$.
+For any $1 \le a \le p - 1$, $s_p(a R) = n a$ and
+$(a R) d \equiv (a r) R \pmod{p^n - 1}$.
+\begin{itemize}
+  \item If $r = 0$: take $e = R$. Then $e \starop d = p^n - 1$, so
+  $s_p(e \starop d) - s_p(e) = n(p - 2) > \frac{n(p - 1)}{2}$ since $p \ge 5$.
+  \item If $(p + 3)/2 \le r \le p - 2$: take $e = R$. Then
+  $e \starop d = r R$, so
+  $s_p(e \starop d) - s_p(e) = n(r - 1) \ge \frac{n(p + 1)}{2} > \frac{n(p - 1)}{2}$.
+  \item If $3 \le r \le (p - 1)/2$: write $p - 1 = a r + b$ with
+  $0 \le b < r$, and take $e = a R$. Since $p$ is prime, $p \neq 9$, so
+  part~(2) guarantees $a(r - 2) > b$. Moreover $a r = p - 1 - b \in \{1, \dots, p - 1\}$,
+  hence $e \starop d = (a r) R$ and
+  \[
+    2\bigl(s_p(e \starop d) - s_p(e)\bigr) - n(p - 1)
+    = n\bigl(2a(r - 1) - (ar + b)\bigr) = n\bigl(a(r - 2) - b\bigr) > 0.
+  \]
+\end{itemize}
+(When $m = 9$ and $r = 3$, the unique equality $a(r-2) = b = 2$ explains why
+$d = 3 \cdot 9^i$ has $s_9(e \starop d) - s_9(e) \le 4n$ for all $e$,
+accounting for~\cite[Remark~5.2]{BeierleBeyne2025}.)
+
+For part~(3) ($n = 2$), if $d \not\equiv 2 \pmod{p-1}$ we are done by
+part~(1). Otherwise $d \equiv 2 \pmod{p-1}$ and $s_p(d) \neq 2$. Since
+$s_p(d) \equiv d \equiv 2 \pmod{p-1}$ and $s_p(d) \le 2(p - 1)$, the only
+possibility is $s_p(d) = p + 1$ (which requires $p \ge 5$). Then $e = 1$
+already satisfies $s_p(1 \starop d) - s_p(1) = p > p - 1 = \frac{2(p-1)}{2}$.
+\end{proof}
+
+\section{Theorem~2: Complete Resolution of Conjecture~5.1 for $n = 3$}\label{sec:thm2}
+
+By Theorem~\ref{thm:main1}(1), to settle Conjecture~\ref{conj:bb51} for
+$n = 3$ and every prime $p \ge 7$, it suffices to treat
+$d \equiv 2 \pmod{p - 1}$ with $s_p(d) \neq 2$. Then
+$s_p(d) \in \{p + 1, 2p, 3p - 1\}$. If $s_p(d) \ge 2p$, then $e = 1$ gives
+$s_p(d) - 1 \ge 2p - 1 > \frac{3(p - 1)}{2}$. Thus we may assume
+$s_p(d) = p + 1$.
+
+Write $d = d_0 + d_1 p + d_2 p^2$ with $0 \le d_0, d_1, d_2 \le p - 1$ and
+$d_0 + d_1 + d_2 = p + 1$. By Lemma~\ref{lem:pshift}, cyclically shifting
+the digits puts the largest digit in position~$0$:
+\begin{equation}\label{eq:n3-canon}
+  d = (p - s) + d_1 p + d_2 p^2, \qquad
+  1 \le s \le p - 1, \qquad
+  d_1 + d_2 = s + 1, \qquad
+  d_1, d_2 \le p - s.
+\end{equation}
+Notice $3(p - s) \ge p + 1$, so $3s \le 2p - 1$. Let $R = 1 + p + p^2 = (p^3 - 1)/(p - 1)$.
+Since $d \equiv 2 \pmod{p - 1}$, we have $R d \equiv 2 R \pmod{p^3 - 1}$.
+We introduce two parametric witness engines.
+
+\begin{lemma}[Type~B and Type~C witness engines]\label{lem:typeBC}
+Let $p \ge 5$ and $d = (p - s) + d_1 p + d_2 p^2$ satisfy~\eqref{eq:n3-canon}.
+\begin{enumerate}
+  \item \textbf{(Type~B)} Let $a \ge 0$, $b \ge 1$ satisfy $a + b \le p - 1$,
+  $2a + 1 \le bs \le 2a + p$, $2a + b(d_1 + 1) \le p$, and
+  $2a + b d_2 \le p - 1$. Taking $e = a R + b = (a+b) + a p + a p^2$ gives
+  \[
+    e \starop d = (p + 2a - bs) + (2a + b(d_1 + 1) - 1) p + (2a + b d_2) p^2,
+  \]
+  with $s_p(e \starop d) - s_p(e) = p + 3a + b - 1$, which violates~\eqref{eq:stickelberger-bound}
+  whenever $2(3a + b) > p - 1$.
+  \item \textbf{(Type~C)} Let $1 \le c \le a \le p - 2$ satisfy
+  $2a + d_2 + cs \le p - 1$, $2a + 1 \le c(d_1 + 1) + s \le 2a + p$, and
+  $c d_2 \le 2a + d_1 \le c d_2 + p - 1$. Taking
+  $e = a R + p - c = (a - c) + (a + 1) p + a p^2$ gives
+  \[
+    e \starop d = (2a + d_2 + cs) + (2a + p - s - c(d_1 + 1)) p + (2a + d_1 - c d_2) p^2,
+  \]
+  with $s_p(e \starop d) - s_p(e) = p + 3a - c$, which violates~\eqref{eq:stickelberger-bound}
+  whenever $2(3a - c) > p - 3$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Direct expansion modulo $p^3 - 1$ using $R d \equiv 2R$ and
+$p d \equiv d_2 + (p - s)p + d_1 p^2$ verifies both base-$p$ representations
+since every digit lies in $[0, p - 1]$ under the stated inequalities. Summing
+digits and substituting $d_1 + d_2 = s + 1$ gives
+$s_p(e \starop d) = p + 6a + 2b - 1$ (with $s_p(e) = 3a + b$) for Type~B,
+and $s_p(e \starop d) = p + 6a + 1 - 2c$ (with $s_p(e) = 3a + 1 - c$) for
+Type~C.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main2}]
+For $p = 7$, if $s \ge 3$ then Type~B with $b = 1$, $a = \lfloor(s-1)/2\rfloor = 1$
+gives $2(3a + b) = 8 > 6$. The remaining seven canonical triples
+$(s, d_1, d_2)$ with $s \in \{1, 2\}$ are closed by Table~\ref{tab:p7}.
+
+\begin{table}[ht]
+\centering
+\caption{Explicit witnesses for the seven canonical triples with $p = 7$, $s \in \{1, 2\}$ (threshold $3(p-1)/2 = 9$).}\label{tab:p7}
+\small
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$(s, d_1, d_2)$ & $d$ & $e$ & $s_7(e)$ & $e \starop d$ & $s_7(e \starop d)$ & $\Delta = s_7(e \starop d) - s_7(e)$ \\
+\midrule
+$(1,0,2)$ & $104$ & $22$ & $4$ & $236$ & $14$ & $10$ \\
+$(1,1,1)$ & $62$  & $10$ & $4$ & $278$ & $14$ & $10$ \\
+$(1,2,0)$ & $20$  & $16$ & $4$ & $320$ & $14$ & $10$ \\
+$(2,0,3)$ & $152$ & $9$  & $3$ & $342$ & $18$ & $15$ \\
+$(2,1,2)$ & $110$ & $59$ & $4$ & $332$ & $14$ & $10$ \\
+$(2,2,1)$ & $68$  & $4$  & $4$ & $272$ & $14$ & $10$ \\
+$(2,3,0)$ & $26$  & $22$ & $4$ & $230$ & $14$ & $10$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Now let $p \ge 11$ be prime. We partition all canonical triples~\eqref{eq:n3-canon}
+into six explicit closed-form branches, summarized in Table~\ref{tab:n3-branches}:
+\begin{enumerate}
+  \item \textbf{Case~1 ($6\lfloor(s-1)/2\rfloor + 2p > 3(p-1)$):}
+  Take Type~B with $b = 1$ and $a = \lfloor(s-1)/2\rfloor$. All digit bounds
+  follow from $d_1, d_2 \le p - s$ and $2a \le s - 1$, and the hypothesis is
+  precisely $2(3a + 1) > p - 1$.
+  If Case~1 fails, then $3s \le p + 1$ (indeed $3s \le p + 3$; $3s \neq p + 3$
+  since $3 \nmid p$, and $3s \neq p + 2$ since $p$ odd would force $s$ odd
+  and $2\lfloor(s-1)/2\rfloor = s - 1$, triggering Case~1).
+
+  \item \textbf{Case~2 ($d_2 \ge d_1 + 3$, with $3s \le p + 1$):}
+  Take $e = 2p + p^2$ ($s_p(e) = 3$). Modulo $p^3 - 1$,
+  \[
+    e \starop d = (s + d_2 + 1) + (p + 1 - s - d_1)p + (p + 2 + d_1 - d_2)p^2.
+  \]
+  Since $s + d_2 + 1 \le 2s + 2 < p$, $d_1 + s \ge 1$, and $d_2 - d_1 \ge 3$,
+  all three digits lie in $[0, p - 1]$ and
+  $s_p(e \starop d) - s_p(e) = (2p + 4) - 3 = 2p + 1 > \frac{3(p-1)}{2}$.
+
+  \item \textbf{Case~3a ($3s = p + 1$ and $2 \le d_2 \le d_1 + 2$):}
+  Since $p$ is odd, $s$ is even, and $d_2 \le d_1 + 2$ with $d_1 + d_2 = s + 1$
+  implies $3d_1 + 1 \le p - 1$ and $3d_2 \le p - 1$. Taking $e = 3$ gives
+  $3d = (p - 1) + (3d_1 + 1)p + (3d_2)p^2$ with no carries, so
+  $s_p(3d) - 3 = p + 3(s + 1) - 3 = 2p + 1 > \frac{3(p-1)}{2}$.
+
+  \item \textbf{Case~3b ($3s \le p - 1$ and $2 \le d_2 \le d_1 + 2$):}
+  Let $M = \max(d_1 + 1, d_2) \ge 2$, set
+  $b = \lfloor(p + M)/(s + M)\rfloor \ge 2$, and take Type~B with
+  $a = \min\bigl(\lfloor(bs - 1)/2\rfloor, \lfloor(p - b(d_1+1))/2\rfloor,
+  \lfloor(p - 1 - bd_2)/2\rfloor\bigr)$.
+  Since $b(s + M) \le p + M < (b + 1)(s + M)$ and $M \le s$ (for $s \ge 2$;
+  $s = 1$ forces $d_1 = 0, d_2 = 2, M = 2$, verified directly for $p \ge 11$),
+  the digit bounds hold and we verify $6a + 2b \ge p$ in each branch of the
+  $\min$:
+  \begin{align*}
+    3(bs - 2) + 2b &\ge p, &
+    3(p - 2 - bM) + 2b &\ge p.
+  \end{align*}
+  (For $s \ge 2$: $2bs \ge b(s+M) \ge p - s + 1$ gives $3bs + 2b - 6 \ge p$;
+  if $b = 2$ then $3(p - 2 - 2M) + 4 \ge p \iff 2p \ge 6s + 2$, true since
+  $3s \le p - 1$; if $b \ge 3$ then $2bM \le b(s+M) \le p + M$ gives
+  $3(p - 2 - bM) + 2b \ge p$.)
+
+  \item \textbf{Case~4a ($3s \le p + 1$ and $d_2 = 0$, $d_1 = s + 1$):}
+  Set $c = \lfloor(p + s)/(2s + 2)\rfloor \ge 1$ and take Type~C with
+  $a = \min\bigl(\lfloor(p - 1 - cs)/2\rfloor, \lfloor(c(s+2)+s-1)/2\rfloor,
+  \lfloor(p - 2 - s)/2\rfloor\bigr)$.
+  Because $c(2s + 2) \le p + s < (c+1)(2s + 2)$, we have $c \le a \le p - 2$,
+  all three digit bounds hold, and each term of the $\min$ satisfies
+  $6a \ge 2c + p - 2$, i.e., $2(3a - c) > p - 3$.
+
+  \item \textbf{Case~4b ($3s \le p + 1$ and $d_2 = 1$, $d_1 = s$):}
+  \begin{itemize}
+    \item \emph{Subcase~4b-i ($p - 5 \le 3s \le p + 1$):} Take Type~C with
+    $c = 1$ and $a = \min(\lfloor(p - 2 - s)/2\rfloor, s)$. Then
+    $6a - 2 \ge \min(3(p - 3 - s) - 2, 6s - 2) \ge p - 2 > p - 3$.
+    \item \emph{Subcase~4b-ii ($3s \le p - 6$):} Set
+    $b = \lfloor(p + s + 1)/(2s + 1)\rfloor \ge 2$ and take Type~B with
+    $a = \min\bigl(\lfloor(bs - 1)/2\rfloor, \lfloor(p - b(s+1))/2\rfloor\bigr)$.
+    Then both $3(bs - 2) + 2b \ge p$ and $3(p - 1 - b(s+1)) + 2b \ge p$ hold
+    for all $b \ge 2$, yielding $2(3a + b) > p - 1$.
+  \end{itemize}
+\end{enumerate}
+The classification of planar monomials over $\F_{p^3}$ ($p > 5$) follows
+immediately from Lemma~\ref{lem:n1-subfield}(3), Theorem~\ref{thm:stickelberger},
+and the fact that $s_p(d) = 2$ with $d \le p^3 - 1$ is equivalent to
+$d = p^i + p^j$ ($0 \le i \le j < 3$), all of which are planar since
+$3 / \gcd(j - i, 3) \in \{1, 3\}$ is odd.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{Summary of the six closed-form branches settling Conjecture~5.1 for $n = 3$ and all primes $p \ge 11$.}\label{tab:n3-branches}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Branch & Regime & Witness type & Parameters \\
+\midrule
+Case~1 & $6\lfloor(s-1)/2\rfloor + 2p > 3(p-1)$ & Type~B & $b = 1$, $a = \lfloor(s-1)/2\rfloor$ \\
+Case~2 & $3s \le p + 1$, $d_2 \ge d_1 + 3$ & $e = 2p + p^2$ & $\Delta = 2p + 1$ \\
+Case~3a & $3s = p + 1$, $2 \le d_2 \le d_1 + 2$ & $e = 3$ & $\Delta = 2p + 1$ \\
+Case~3b & $3s \le p - 1$, $2 \le d_2 \le d_1 + 2$ & Type~B & $M = \max(d_1+1, d_2)$, $b = \lfloor\frac{p+M}{s+M}\rfloor$ \\
+Case~4a & $3s \le p + 1$, $d_2 = 0$, $d_1 = s + 1$ & Type~C & $c = \lfloor\frac{p+s}{2s+2}\rfloor$ \\
+Case~4b-i & $p - 5 \le 3s \le p + 1$, $d_2 = 1$, $d_1 = s$ & Type~C & $c = 1$, $a = \min(\lfloor\frac{p-2-s}{2}\rfloor, s)$ \\
+Case~4b-ii & $3s \le p - 6$, $d_2 = 1$, $d_1 = s$ & Type~B & $b = \lfloor\frac{p+s+1}{2s+1}\rfloor$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Theorem~4: Base-$P$ Two-Subfield CRT Reduction and Families~1--3 for $n = 3 \cdot 2^k$}\label{sec:crt-families}
+
+We now turn to the infinite tower $n = 3 \cdot 2^k$ ($k \ge 1$). Write
+$r = 2^{k-1} \ge 1$, $P = p^r$, and $n = 6r$. Every $0 \le x < P^6$ is written
+as a $6$-block base-$P$ vector
+$(b_0, b_1, b_2, b_3, b_4, b_5)_P = \sum_{i=0}^{5} b_i P^i$ with
+$0 \le b_i < P$; its base-$p$ digit sum is simply $\sum_{i=0}^{5} s_p(b_i)$,
+and the Stickelberger threshold is $\frac{n(p-1)}{2} = 3r(p - 1)$.
+
+\subsection{Case~A: Elimination of $d \equiv 2 p^j \pmod{p^m - 1}$ for all even $n = 2m$}
+When a planar monomial $x \mapsto x^d$ over $\F_{p^{2m}}$ ($m \ge 2$, $p > 5$)
+restricts to $x^{2p^j}$ on $\F_{p^m}$, Coulter--Lazebnik's digit
+decomposition~\cite{CoulterLazebnik2012} and Beierle--Beyne's Lemmas~4.2--4.5~\cite{BeierleBeyne2025}
+show that either $d \in \{2p^i, p^i + p^{i+m}\}$ or $d$ violates~\eqref{eq:stickelberger-bound}.
+Up to a cyclic $p$-shift, every non-DO exponent has the form
+\[
+  D(r_0, t, U) = p^{r_0}\bigl(t + p U + p^{s+1}\bigr)
+    + p^{m + r_0}\bigl((p - t) + p(p^s - 1 - U)\bigr),
+\]
+where $m = r_0 + s + 2$, $1 \le t \le p - 1$, and $0 \le U < p^s$.
+In our formalization (`CaseAEven.lean`), encoding the middle digits by the
+single integer $U < p^s$ reduces Beierle--Beyne's Lemma~4.4 to a single
+clean integer carry equation $v = (2 - p)U - u_0 + u_s p^s$, proving
+Theorem~\ref{thm:main4}(1) for all $m \ge 2$ and all primes $p \ge 7$ (and
+simultaneously yielding an unconditional Lean~4 proof of Beierle--Beyne's
+classification over $\F_{p^{2^k}}$ for all $k \ge 0$, $p \ge 7$).
+
+\subsection{Base-$P$ two-subfield CRT reduction}
+For $n = 6r$ ($r = 2^{k-1}$, $P = p^r$), a planar monomial $x \mapsto x^d$
+over $\F_{P^6}$ restricts to planar monomials on BOTH maximal subfields
+$\F_{P^3}$ and $\F_{P^2}$. By induction on $k$ (using Theorem~\ref{thm:main2}
+for $k = 1$, and Beierle--Beyne's $n = 2^k$ classification on $\F_{P^2}$),
+we have $d \equiv 2p^u \pmod{P^2 - 1}$, while on $\F_{P^3}$ either
+$d \equiv 2p^j \pmod{P^3 - 1}$ (eliminated completely by Case~A,
+Theorem~\ref{thm:main4}(1)) or $d \equiv p^j(1 + P) \pmod{P^3 - 1}$.
+
+In the latter case (Case~B), applying a cyclic $p$-shift (Lemma~\ref{lem:pshift})
+normalizes $d \equiv 1 + P \pmod{P^3 - 1}$. Reducing $d \equiv 2p^u \pmod{P^2 - 1}$
+modulo $P - 1$ forces $2p^{u \bmod r} \equiv 1 + P \equiv 2 \pmod{P - 1}$,
+which (since $2p^{r-1} < P - 1$ for $p \ge 5$) forces $r \mid u$, i.e.,
+$d \equiv 2 \text{ or } 2P \pmod{P^2 - 1}$.
+
+\begin{proposition}[Base-$P$ CRT decomposition]\label{prop:crt}
+Let $P \ge 5$ and $1 \le d \le P^6 - 1$ satisfy
+$d \equiv 1 + P \pmod{P^3 - 1}$ and $d \equiv 2 \text{ or } 2P \pmod{P^2 - 1}$.
+Write $d = (b_0, b_1, b_2, b_3, b_4, b_5)_P$. Then up to replacing $d$ by its
+$P^3$-shift $d' = (b_3, b_4, b_5, b_0, b_1, b_2)_P$, either
+$d \in \{1 + P^4, P + P^3\}$ (planar DO exponents) or $d$ belongs to one of
+the following four families:
+\begin{itemize}
+  \item \textbf{Family~1 ($c = (0,0,1)$):} $d = (0, 0, P - 1, 0, 1, 1)_P$.
+  \item \textbf{Family~2 ($c = (0,1,1)$):} $d = (0, t, t, 0, P + 1 - t, P - 1 - t)_P$,
+  $2 \le t \le P - 1$.
+  \item \textbf{Family~3 ($c = (1,0,1)$):} $d = (t, 0, P - 1 - t, P - t, 0, t + 1)_P$,
+  $1 \le t \le P - 2$.
+  \item \textbf{Family~4 ($c = (1,1,1)$):} $d = (d_0, d_1, d_2, P - d_0, P - d_1, P - 1 - d_2)_P$,
+  with $1 \le d_0, d_1 \le P - 1$, $0 \le d_2 \le P - 1$, and
+  $d_2 = d_1 - d_0 - \varepsilon$ where $\varepsilon \in \{0, 2\}$.
+\end{itemize}
+\end{proposition}
+\begin{proof}
+Let $S_i = b_i + b_{i+3} \in [0, 2P - 2]$ for $i = 0, 1, 2$, and set
+$S = S_0 + S_1 P + S_2 P^2 \equiv d \equiv 1 + P \pmod{P^3 - 1}$.
+Since $d < P^6 - 1$, we have $S < 2(P^3 - 1)$, so either $S = 1 + P$ or
+$S = P^3 + P$. Let $X = b_0 + b_2 + b_4$ and $Y = b_1 + b_3 + b_5$, so
+$X + Y P \equiv d \equiv 2 \text{ or } 2P \pmod{P^2 - 1}$.
+\begin{itemize}
+  \item If $S = 1 + P$, then $S_2 = 0$, $S_1 = 1$, $S_0 = 1$ (since $S_1 = 0$
+  forces $S_0 = P + 1$ and $X + YP < P^2 - 1$ cannot equal $2$ or $2P$).
+  Among the four choices for $(b_0, b_3), (b_1, b_4) \in \{(1,0),(0,1)\}$,
+  matching $X + YP \in \{2, 2P\}$ selects exactly $d = 1 + P^4$ and
+  $d = P + P^3$.
+  \item If $S = P^3 + P$, then the carry triple $(c_0, c_1, c_2) \in \{0,1\}^3$
+  from $S_0 = c_0 P$, $S_1 + c_0 = 1 + c_1 P$, $S_2 + c_1 = c_2 P$ must have
+  $c_2 = 1$, leaving four cases:
+  \begin{enumerate}
+    \item $c = (0,0,1)$: $(S_0, S_1, S_2) = (0, 1, P)$. Then $b_0 = b_3 = 0$,
+    $\{b_1, b_4\} = \{0, 1\}$, and $b_2 + b_5 = P$. Solving
+    $X + YP \equiv 2 \text{ or } 2P \pmod{P^2 - 1}$ forces $d$ (or $d'$) to be
+    $(0, 0, P-1, 0, 1, 1)_P$ (Family~1).
+    \item $c = (0,1,1)$: $(S_0, S_1, S_2) = (0, P + 1, P - 1)$, so
+    $X + Y = 2P$ with $2 \le X, Y \le 2P - 2$. Thus $P + 1 \mid X$ (giving
+    $X = P + 1$, Family~2 on $d$) or $P + 1 \mid Y$ (giving $Y = P + 1$,
+    Family~2 on $d'$).
+    \item $c = (1,0,1)$: $(S_0, S_1, S_2) = (P, 0, P)$, so $X + Y = 2P$.
+    Then $X = P + 1$ yields Family~3 on $d'$ and $Y = P + 1$ yields
+    Family~3 on $d$.
+    \item $c = (1,1,1)$: $(S_0, S_1, S_2) = (P, P, P - 1)$, so
+    $X + Y = 3P - 1$ with $2 \le X, Y \le 3P - 3$. The congruence
+    $X + YP \equiv 2 \pmod{P^2 - 1}$ implies $(P + 1) \mid (X + 1)$, so
+    $X \in \{P, 2P + 1\}$: $X = P$ gives $b_2 = b_1 - b_0$ ($\varepsilon = 0$
+    on $d$), while $X = 2P + 1$ gives $b_5 = b_4 - b_3 - 2$ ($\varepsilon = 2$
+    on $d'$). Symmetrically, $X + YP \equiv 2P \pmod{P^2 - 1}$ implies
+    $Y \in \{P, 2P + 1\}$, giving $\varepsilon = 0$ on $d'$ or $\varepsilon = 2$
+    on $d$. \qedhere
+  \end{enumerate}
+\end{itemize}
+\end{proof}
+
+Notice that every exponent $d$ in Families~1--4 satisfies the universal
+half-period identity
+\begin{equation}\label{eq:P3-plus-1}
+  (P^3 + 1) d \equiv (1, 1, 0, 1, 1, 0)_P \pmod{P^6 - 1},
+\end{equation}
+because $S_0 + S_1 P + S_2 P^2 = P^3 + P \equiv 1 + P \pmod{P^3 - 1}$. This
+identity powers our shift-and-cancel witnesses across all $r \ge 1$.
+
+\subsection{Complete all-$r$ elimination of Families~1, 2, and~3}
+For every $r \ge 1$ and prime $p \ge 5$ (let $P = p^r$), we exhibit explicit
+witnesses violating~\eqref{eq:stickelberger-bound} (threshold $3r(p - 1)$)
+via exact $6$-block representations and Lemma~\ref{lem:complement}:
+
+\paragraph{\textbf{Family~1 ($c = (0,0,1)$).}}
+Take $e = 2 + P^4 + P^5$ ($s_p(e) = 4$). Then
+$e \starop d = (P - 1, P - 1, P - 1, 3, 3, 2)_P$, giving
+$s_p(e \starop d) - s_p(e) = 3r(p - 1) + 4 > 3r(p - 1)$.
+
+\paragraph{\textbf{Family~2 ($c = (0,1,1)$):} $d = (0, t, t, 0, P + 1 - t, P - 1 - t)_P$, $2 \le t \le P - 1$.}
+\begin{itemize}
+  \item \emph{Case~1 ($t \bmod p \notin \{0, 1\}$):} Take $e = 1 + P^2$
+  ($s_p(e) = 2$). Then $e \starop d = (P + 1 - t, P - 1, t, t, 1, P - t)_P$.
+  Pairing $(t, P+1-t)$, $(t, P-t)$, and $(P-1, 1)$ via Lemma~\ref{lem:complement}
+  gives $\Delta = 3r(p - 1) + 2$.
+  \item \emph{Case~2 ($t \bmod p = 1$):} Take $e = 2 + P^4 + P^5$
+  ($s_p(e) = 4$). Across the four intervals
+  $3t < P$, $P < 3t \text{ with } 2t < P$, $2t > P \text{ with } 3t < 2P$,
+  and $3t > 2P$, every block of $e \starop d$ forms two $(P+2)$-pairs (with
+  residues $\in \{3, 4\} \pmod p$) and one $(P+1)$-pair (with residue
+  $\in \{2, 3, 4\} \pmod p$), giving $\Delta = 3r(p - 1) + 4$ in all four
+  intervals!
+  \item \emph{Cases~3 and~4 ($p \mid t$):} Write $t = p^v t'$ with
+  $1 \le v < r$, $1 \le t' < P_{r-v} = p^{r-v}$, and $p \nmid t'$.
+  \begin{itemize}
+    \item If $t' \bmod p \neq 1$: take
+    $e = H_2(v) = (p^v - 1)P^2(P^3 + 1) + 1 + P^2 = (1, 0, p^v, 0, 0, p^v - 1)_P$
+    ($s_p(e) = v(p-1) + 2$). Using~\eqref{eq:P3-plus-1},
+    $e \starop d = (P - t + p^v, P - 1, t + p^v - 1, t + p^v - 1, 1, P - t + p^v - 1)_P$.
+    Factoring out the low $v$ digits yields $\Delta = 3r(p - 1) + 2$.
+    \item If $t' \bmod p = 1$: take
+    $e = K_0(v) = (p^v - 1)(P^3 + 1) + (1 - P^3 + P^4) = (p^v, 0, 0, p^v - 2, 1, 0)_P$
+    ($s_p(e) = v(p-1) + 1$). Splitting $2t < P$ vs.\ $2t > P$, exact
+    base-$p^v$ decomposition yields $\Delta = (3r + v)(p - 1) + 1 > 3r(p - 1)$
+    for $2t < P$ and $\Delta = (3r + v)(p - 1) + 1$ for $2t > P$ as well
+    (specifically $s_p(e \starop d) - s_p(e) = (3r + v)(p - 1) + 1$ in both
+    subcases, exceeding $3r(p-1)$ by at least $p$).
+  \end{itemize}
+\end{itemize}
+
+\paragraph{\textbf{Family~3 ($c = (1,0,1)$):} $d = (t, 0, P - 1 - t, P - t, 0, t + 1)_P$, $1 \le t \le P - 2$.}
+\begin{itemize}
+  \item \emph{Case~1 ($t \bmod p \notin \{0, p - 1\}$):} Take $e = 1 + P^2$
+  ($s_p(e) = 2$). Then $e \starop d = (t + 1, t + 1, P - 1, P - t, P - 1 - t, 1)_P$,
+  giving $\Delta = 3r(p - 1) + 2$.
+  \item \emph{Cases~2 and~3 ($p \mid (t + 1)$):} Write $t + 1 = p^v t'$ with
+  $1 \le v < r$, $p \nmid t'$.
+  \begin{itemize}
+    \item If $t' \bmod p \neq 1$: take
+    $e = H_0(v) = (p^v - 1)(P^3 + 1) + (1 + P^2) = (p^v, 0, 1, p^v - 1, 0, 0)_P$
+    ($s_p(e) = v(p - 1) + 2$), giving $\Delta = 3r(p - 1) + 2$.
+    \item If $t' \bmod p = 1$: take
+    $e = Q_0(v) = (p^v - 1)(P^3 + 1) + (1 + P^2 - P^3) = (p^v, 0, 1, p^v - 2, 0, 0)_P$
+    ($s_p(e) = v(p - 1) + 1$). Both $2t < P$ and $2t > P$ yield
+    $\Delta = (3r + v)(p - 1) - 1 > 3r(p - 1)$.
+  \end{itemize}
+  \item \emph{Case~4 ($p \mid t$):} Write $t = p^v t'$ with $1 \le v < r$,
+  $p \nmid t'$. If $t' \bmod p = 1$ and $2t < P$, take $e = Q_0(v)$, yielding
+  $\Delta = (3r + v)(p - 1) > 3r(p - 1)$. Otherwise take $e = K_0(v)$, yielding
+  $\Delta = (3r + v)(p - 1) - 1 > 3r(p - 1)$ (for $2t < P$, $t' \bmod p \neq 1$)
+  or $\Delta = (3r + v)(p - 1) - 1 > 3r(p - 1)$ (for $2t > P$).
+\end{itemize}
+
+\subsection{Family~4 ($c = (1,1,1)$): Universal Sub-Theorems~1--3 for all $r \ge 1$}
+For $d = (d_0, d_1, d_2, P - d_0, P - d_1, P - 1 - d_2)_P$ in Family~4, let
+$v_i = v_p(d_i) \in \{0, \dots, r - 1\}$ ($i = 0, 1$). Using~\eqref{eq:P3-plus-1},
+define the universal operator
+\[
+  \Op_1(v) = (p^v - 1)(P^3 + 1) + 1 = (p^v, 0, 0, p^v - 1, 0, 0)_P,
+  \qquad s_p(\Op_1(v)) = v(p - 1) + 1.
+\]
+Whenever $d_0 + p^v - 1, d_1 + p^v - 1, P - d_0 + p^v - 1, P - d_1 + p^v - 1 < P$,
+the exact base-$P$ expansion of $\Op_1(v) \starop d$ is simply
+\begin{equation}\label{eq:op1-action}
+  \Op_1(v) \starop d = (d_0 + p^v - 1,\; d_1 + p^v - 1,\; d_2,\;
+    P - d_0 + p^v - 1,\; P - d_1 + p^v - 1,\; P - 1 - d_2)_P.
+\end{equation}
+
+\begin{proposition}[Family~4 universal sub-theorems, all $r \ge 1$, $p \ge 5$]\label{prop:f4-univ}
+Every Family~4 exponent $d$ violates~\eqref{eq:stickelberger-bound} in each of
+the following three all-$r$ regimes:
+\begin{enumerate}
+  \item \textbf{Sub-Theorem~1 ($v_0 = v_1 = 0$):} Taking $e = 1$ gives
+  $s_p(d) - 1 = 3r(p - 1) + 1 > 3r(p - 1)$ by Lemma~\ref{lem:complement}(1)--(2).
+  \item \textbf{Sub-Theorem~2 (Balanced valuations, $v_0, v_1 \ge 1$ and
+  $\max(v_0, v_1) \le 2\min(v_0, v_1)$):} Let $v_m = \min(v_0, v_1) \ge 1$
+  and take $e = \Op_1(v_m)$. In~\eqref{eq:op1-action}, adding $p^{v_m} - 1$
+  fills the bottom $v_m$ zero digits of all four blocks $d_0, P-d_0, d_1, P-d_1$
+  without carry, yielding
+  \[
+    \Delta = \bigl(3r - v_0 - v_1 + 3v_m\bigr)(p - 1) + 1
+           = \bigl(3r + 2\min(v_0, v_1) - \max(v_0, v_1)\bigr)(p - 1) + 1
+           > 3r(p - 1).
+  \]
+  \item \textbf{Sub-Theorem~3 (Mixed valuations with an interior digit):}
+  Suppose $v_0 = v \ge 1$, $v_1 = 0$, and the $p^v$-digit of $d_1$ satisfies
+  $1 \le (d_1 / p^v) \bmod p \le p - 2$ (or symmetrically with $d_0, d_1$
+  swapped). Taking $e = \Op_1(v)$, the pair $(d_0 + p^v - 1, P - d_0 + p^v - 1)$
+  contributes $(r + v)(p - 1) + 1$, while in $(d_1 + p^v - 1, P - d_1 + p^v - 1)$
+  the interior digit at position~$v$ absorbs the carry from the low $v$ digits
+  with zero overflow past position~$v$, contributing another $(r + v)(p - 1) + 1$.
+  Thus $\Delta = (3r + v)(p - 1) + 1 > 3r(p - 1)$.
+\end{enumerate}
+\end{proposition}
+
+\section{Theorem~3: Complete Classification over $\F_{p^6}$ and $\F_{p^{12}}$}\label{sec:n6n12}
+
+\subsection{Immediate closure of $n = 6$ ($r = 1$, $P = p$)}
+When $r = 1$, every $d_0, d_1 \in \{1, \dots, p - 1\}$ satisfies $p \nmid d_0$
+and $p \nmid d_1$, so $v_0 = v_1 = 0$. Proposition~\ref{prop:f4-univ}(1)
+eliminates Family~4 in a single line! Combined with Theorem~\ref{thm:main2}
+(on $\F_{p^3}$), Theorem~\ref{thm:main1}(3) (on $\F_{p^2}$),
+Theorem~\ref{thm:main4}, and Theorem~\ref{thm:stickelberger}, this immediately
+proves Theorem~\ref{thm:main3} for $n = 6$ and all primes $p > 5$.
+
+\subsection{Complete zero-gap closure of Family~4 for $n = 12$ ($r = 2$, $P = p^2$)}
+Now let $r = 2$, $P = p^2$, and $p \ge 5$ be prime. Let
+$d = (d_0, d_1, d_2, P - d_0, P - d_1, P - 1 - d_2)_P$ with
+$1 \le d_0, d_1 < P$, $0 \le d_2 < P$, and $d_2 = d_1 - d_0 - \varepsilon$
+($\varepsilon \in \{0, 2\}$). The Stickelberger threshold is $6(p - 1)$.
+
+\begin{proof}[Proof of Family~4 for $n = 12$]
+\emph{Step 1: Collapse to Mode~0 and Mode~1 via $\{1, \Op_1(1)\}$.}
+If $p \nmid d_0$ and $p \nmid d_1$, Proposition~\ref{prop:f4-univ}(1) closes $d$.
+If $p \mid d_0$ and $p \mid d_1$, then $v_0 = v_1 = 1$, so
+Proposition~\ref{prop:f4-univ}(2) with $\Op_1(1)$ closes $d$.
+Thus exactly one of $d_0, d_1$ is divisible by~$p$:
+\begin{itemize}
+  \item \textbf{Mode~0 ($p \mid d_1$, $p \nmid d_0$):} Write $d_1 = b p$
+  ($1 \le b \le p - 1$). Since $d_0 < d_1 \le (p - 1)p$, the $p$-digit
+  $\lfloor d_0/p \rfloor$ is at most $p - 2$. If $1 \le \lfloor d_0/p \rfloor \le p - 2$,
+  Proposition~\ref{prop:f4-univ}(3) closes $d$. Hence $\lfloor d_0/p \rfloor = 0$,
+  leaving only $1 \le d_0 \le p - 1$ and $d_1 = b p$.
+  \item \textbf{Mode~1 ($p \mid d_0$, $p \nmid d_1$):} Write $d_0 = a p$
+  ($1 \le a \le p - 1$). Since $d_1 > d_0 \ge p$, we have
+  $1 \le \lfloor d_1/p \rfloor \le p - 1$. If $\lfloor d_1/p \rfloor \le p - 2$,
+  Proposition~\ref{prop:f4-univ}(3) closes $d$. Hence
+  $\lfloor d_1/p \rfloor = p - 1$, leaving only $d_0 = a p$ and
+  $d_1 = P - p + b_0$ ($1 \le b_0 \le p - 1$).
+\end{itemize}
+
+\emph{Step 2: Uniform elimination outside six lines via $e = 1 + P^2$.}
+For $e = 1 + P^2$ ($s_p(e) = 2$), substituting $d_2 = d_1 - d_0 - \varepsilon$
+modulo $P^6 - 1$ yields the single uniform $6$-block identity
+\[
+  (1 + P^2) d \equiv
+  \bigl(P + 1 - (d_1 - d_0),\; d_0 + \varepsilon - 1,\; d_1 + 1 - \varepsilon,\;
+        d_1 - d_0,\; P + 1 - d_0 - \varepsilon,\; P - 1 - d_1 + \varepsilon\bigr)_P.
+\]
+Whenever all six blocks lie in $[0, P - 1]$ and
+$(d_1 - d_0) \bmod p \notin \{0, 1\}$, $(d_0 + \varepsilon - 1) \bmod p \neq 0$,
+and $(d_1 + 1 - \varepsilon) \bmod p \neq 0$, Lemma~\ref{lem:complement}(2)--(3)
+applies to the three opposite pairs $(b_0, b_3)$, $(b_1, b_4)$, $(b_2, b_5)$,
+giving
+\[
+  s_p((1 + P^2) \starop d) - 2
+  = \bigl(2(p - 1) + 2\bigr) + \bigl(2(p - 1) + 1\bigr) + \bigl(2(p - 1) + 1\bigr) - 2
+  = 6(p - 1) + 2 > 6(p - 1).
+\]
+Inspecting when any of those three modular conditions (or block bounds) fails
+in Mode~0 and Mode~1 leaves \emph{precisely} six one-parameter lines:
+\begin{itemize}
+  \item In Mode~0 ($1 \le d_0 \le p - 1$, $d_1 = bp$):
+  $(d_1 - d_0) \bmod p = p - d_0$, which is $1$ iff $d_0 = p - 1$;
+  $(d_0 + \varepsilon - 1) \bmod p = 0$ iff $(d_0, \varepsilon) = (1, 0)$ or
+  $(p - 1, 2)$; $(d_1 + 1 - \varepsilon) \bmod p \in \{1, p - 1\} \neq 0$.
+  Hence every point is killed by $1 + P^2$ except:
+  \textbf{Line~1} ($d_0 = 1, \varepsilon = 0$),
+  \textbf{Line~2} ($d_0 = p - 1, \varepsilon = 0$), and
+  \textbf{Line~3} ($d_0 = p - 1, \varepsilon = 2$).
+  \item In Mode~1 ($d_0 = ap$, $d_1 = P - p + b_0$):
+  $(d_1 - d_0) \bmod p = b_0$, which is $1$ iff $b_0 = 1$;
+  $(d_0 + \varepsilon - 1) \bmod p \in \{p - 1, 1\} \neq 0$;
+  $(d_1 + 1 - \varepsilon) \bmod p = (b_0 + 1 - \varepsilon) \bmod p = 0$ iff
+  $(b_0, \varepsilon) = (p - 1, 0)$ or $(1, 2)$.
+  Hence every point is killed by $1 + P^2$ except:
+  \textbf{Line~4} ($b_0 = 1, \varepsilon = 0$),
+  \textbf{Line~5} ($b_0 = 1, \varepsilon = 2$), and
+  \textbf{Line~6} ($b_0 = p - 1, \varepsilon = 0$).
+\end{itemize}
+
+\emph{Step 3: Exact $12$-digit closed-form witnesses for Lines~1--6.}
+Table~\ref{tab:n12-lines} lists the explicit witness $e$, the exact $12$-digit
+base-$p$ vector $(a_0, \dots, a_{11})$ of $e \starop d$, and the resulting
+exact margin $\Delta = s_p(e \starop d) - s_p(e) > 6(p - 1)$ across every
+regime of Lines~1--6 for all primes $p \ge 5$. In every row, each $a_i$ lies
+in $[0, p - 1]$ and $e d \equiv \sum_{i=0}^{11} a_i p^i \pmod{p^{12} - 1}$ is
+an exact polynomial identity in $p$ and the line parameter ($a$ or $b$).
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{Complete exact $12$-digit closed-form witnesses eliminating all six lines of Family~4 for $n = 12$ ($p \ge 5$, threshold $6p - 6$). Here $\Op_{1,P}(1) = (p-1)P(P^3+1) + 1$, $\Op_{1,P^2}(1) = (p-1)P^2(P^3+1) + 1$, and $K_0(1) = (p,0,0,p-2,1,0)_P$.}\label{tab:n12-lines}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llllc@{}}
+\toprule
+Line & Regime & Witness $e$ & Exact $12$-digit vector $(a_0,\dots,a_{11})$ of $e \starop d$ & $\Delta$ \\
+\midrule
+Line~1 & $1 \le b \le p - 1$ & $\Op_{1,P}(1)$ &
+$(1, 0, p{-}1, b, p{-}2, b, p{-}1, p{-}1, p{-}1, p{-}b, p{-}1, p{-}b)$ & $6p - 4$ \\
+\addlinespace[2pt]
+Line~2 & $b = 1$ & $K_0(1)$ &
+$(p{-}1, 2, p{-}1, 1, 3, p{-}1, p{-}2, p{-}2, p{-}1, p{-}1, p{-}3, 0)$ & $7p - 5$ \\
+ & $2 \le b \le \frac{p-1}{2}$ & $1 + p^2$ &
+$(p{-}2, p{+}1{-}b, p{-}1, b, 1, 2b{-}1, 2, b{-}2, 2, p{-}1{-}b, p{-}1, p{-}2b)$ & $6p - 4$ \\
+ & $\frac{p+1}{2} \le b \le p - 1$ & $1 + p^2$ &
+$(p{-}3, p{+}1{-}b, p{-}1, b, 1, 2b{-}1{-}p, 3, b{-}2, 2, p{-}1{-}b, p{-}1, 2p{-}2b)$ & $6p - 4$ \\
+\addlinespace[2pt]
+Line~3 & $2 \le b \le p - 2$ & $1 + p^3$ &
+$(p{-}1{-}b, 1, p{+}1{-}b, b{-}1, 0, b{-}1, b{+}1, p{-}2, b{-}1, p{+}1{-}b, p{-}1, p{+}1{-}b)$ & $6p - 4$ \\
+ & $b = p - 1$ & $1 + p^5$ &
+$(p{-}2, 1, 1, p{-}1, 1, p{-}3, 2, p{-}1, p{-}1, 0, p{-}2, 3)$ & $6p - 4$ \\
+\addlinespace[2pt]
+Line~4 & $a = 1$ & $1 + p^3$ &
+$(1, p{-}1, 2, p{-}1, 2, p{-}1, p{-}1, 0, p{-}2, 1, p{-}3, 1)$ & $6p - 4$ \\
+ & $2 \le a \le p - 3$ & $1 + p^5$ &
+$(p{-}a, a{-}1, 2, p{-}3, a{+}2, p{-}1{-}a, a, p{+}1{-}a, p{-}2, 2, p{-}3{-}a, a{+}1)$ & $6p - 4$ \\
+ & $a = p - 2$ & $1 + p^5$ &
+$(2, p{-}3, 2, p{-}3, 0, 2, p{-}2, 3, p{-}2, 2, p{-}1, p{-}2)$ & $7p - 5$ \\
+ & $a = p - 1$ & $1 + p^5$ &
+$(1, p{-}2, 2, p{-}3, 1, 1, p{-}1, 2, p{-}2, 2, p{-}2, p{-}1)$ & $7p - 5$ \\
+\addlinespace[2pt]
+Line~5 & $1 \le a \le p - 3$ & $1 + p^3$ &
+$(1, a, a{+}2, p{-}1, a{-}1, p{-}a, p{-}1, p{-}1{-}a, p{-}2{-}a, 1, p{-}a, a)$ & $6p - 4$ \\
+ & $a = p - 2$ & $1 + p^5$ &
+$(2, p{-}3, 2, p{-}1, p{-}2, 1, p{-}2, 3, p{-}2, 0, 1, p{-}1)$ & $7p - 5$ \\
+\addlinespace[2pt]
+Line~6 & $1 \le a \le p - 1$ & $\Op_{1,P^2}(1)$ &
+$(p{-}1, a, p{-}1, p{-}1, p{-}2, p{-}a, p{-}1, p{-}a, 1, 0, p{-}1, a)$ & $6p - 4$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main3}]
+Let $p \ge 7$ be prime. We already proved the $n = 6$ classification above.
+For $n = 12$ ($r = 2$, $P = p^2$), suppose $x \mapsto x^d$ ($1 \le d \le p^{12} - 1$)
+is planar over $\F_{p^{12}}$. By Lemma~\ref{lem:n1-subfield}(1), its
+restrictions to $\F_{p^6}$ and $\F_{p^4}$ are planar. Applying the $n = 6$
+classification on $\F_{p^6}$ gives either $d \equiv 2p^j \pmod{p^6 - 1}$
+(Case~A) or $d \equiv p^j(1 + p^2) \pmod{p^6 - 1}$ (Case~B), while
+Beierle--Beyne's $n = 4$ classification (proved unconditionally in our
+Theorem~\ref{thm:main4}(1)) gives $d \equiv 2p^u \pmod{p^4 - 1}$.
+In Case~A, Theorem~\ref{thm:main4}(1) and Theorem~\ref{thm:stickelberger}
+force $d = 2p^i$ ($0 \le i < 12$) or $d = p^i + p^{i+6}$; the latter is not
+planar because $12 / \gcd(6, 12) = 2$ is even.
+In Case~B, Proposition~\ref{prop:crt}, Theorem~\ref{thm:main4}(3), the
+complete $n = 12$ closure of Family~4 above, and Theorem~\ref{thm:stickelberger}
+force $d \equiv p^i + p^{i+4} \pmod{p^{12} - 1}$ ($0 \le i < 12$), which
+reduces to $d = p^a + p^b$ ($0 \le a < b < 12$) with $b - a \in \{4, 8\}$,
+all planar since $12 / \gcd(b - a, 12) = 3$ is odd.
+\end{proof}
+
+\section{Machine-Checked Lean~4 Formalization and Verification}\label{sec:lean4}
+
+Every theorem and proof in this paper has been formally verified in Lean~4
+(\texttt{leanprover/lean4:v4.36.0} with Mathlib~\texttt{v4.36.0}) in the
+public repository \texttt{abdulrahimiqbal/dembowski-ostrom-planar}.
+Table~\ref{tab:lean-map} maps each result to its exact Lean~4 module and
+theorem declaration.
+
+\begin{table}[ht]
+\centering
+\caption{Exact correspondence between paper results and machine-checked Lean~4 declarations in \texttt{DembowskiOstromPlanar}.}\label{tab:lean-map}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Paper Result & Lean~4 Module & Declaration(s) \\
+\midrule
+DO criterion \& subfields & \texttt{Basic.lean} & \texttt{isPlanar\_do\_monomial\_iff}, \texttt{isPlanar\_fixedSubfield} \\
+Theorem~\ref{thm:main1}(1) ($d \not\equiv 2$) & \texttt{ReductionAndN2.lean} & \texttt{conjecture51\_not\_two\_mod} \\
+Theorem~\ref{thm:main1}(2) (Remark~5.2) & \texttt{ReductionAndN2.lean} & \texttt{beierle\_beyne\_remark52\_unique\_obstruction} \\
+Theorem~\ref{thm:main1}(3) ($n = 2$) & \texttt{ReductionAndN2.lean} & \texttt{conjecture51\_n2} \\
+Theorem~\ref{thm:main2} ($n = 3$, $p \ge 7$) & \texttt{ConjectureN3.lean} & \texttt{conjecture51\_n3\_canonical\_p7/ge11}, \texttt{conjecture51\_n3} \\
+Theorem~\ref{thm:main4}(1) (Case~A) & \texttt{CaseAEven.lean} & \texttt{bbD\_violates}, \texttt{beierle\_beyne\_caseA\_even} \\
+Theorem~\ref{thm:main4}(2) (CRT) & \texttt{BasePFamilies.lean} & \texttt{crt\_reduction\_3\_mul\_pow2} \\
+Theorem~\ref{thm:main4}(3) (Fam.~1--3) & \texttt{BasePFamilies.lean} & \texttt{family1\_violates}, \texttt{family2\_violates}, \texttt{family3\_violates} \\
+Prop.~\ref{prop:f4-univ} (Fam.~4 univ.) & \texttt{BasePFamilies.lean} & \texttt{family4\_v0\_v1\_zero}, \texttt{family4\_op1\_balanced/interior\_digit} \\
+Family~4 ($n = 6, 12$) & \texttt{ClassificationN6N12.lean} & \texttt{family4\_n6\_violates}, \texttt{family4\_n12\_violates} \\
+Theorem~\ref{thm:stickelberger} (Stickelberger) & \texttt{Stickelberger.lean} & \texttt{planar\_monomial\_stickelberger\_bound} \\
+Unconditional classifications & \texttt{Stickelberger.lean} & \texttt{planar\_monomial\_p1/p2/p3/pow2/p6/p12} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{\textbf{Axiom audit and independent verification.}}
+Automated continuous integration compiles the full library via
+\texttt{lake build DembowskiOstromPlanar} and executes
+\texttt{lake env lean CheckAxioms.lean}, which runs \texttt{\#print axioms}
+on all $26$ headline theorems listed in Table~\ref{tab:lean-map}. Every
+declaration depends exclusively on Lean~4's three standard axioms
+\texttt{[propext, Classical.choice, Quot.sound]}---with zero \texttt{sorryAx},
+zero \texttt{Lean.ofReduceBool} (no \texttt{native\_decide}), and zero custom
+axioms. Notice in particular that \texttt{planar\_monomial\_p6} and
+\texttt{planar\_monomial\_p12} prove the complete iff classification directly
+from \texttt{IsPlanar (fun x : F => x \^{} d)} with no external algebraic or
+number-theoretic assumptions whatsoever.
+In addition, the standalone Python script \texttt{scripts/verify\_all.py}
+independently stress-tests Theorem~1 across $7{,}202$ instances, Theorem~2
+across all $13{,}784$ canonical triples for primes $7 \le p \le 101$,
+Families~1--3 across $14{,}802$ instances, and the exact $12$-digit formulas
+and six-line reduction of Family~4 for $n = 12$ across primes up to $101$.
+
+\begin{thebibliography}{99}
+
+\bibitem{BeierleBeyne2025}
+C.~Beierle and T.~Beyne,
+\emph{Classification of planar monomials over $\mathbb{F}_{p^{2^k}}$},
+Combinatorial Theory \textbf{5} (2025), no.~2, \#8;
+arXiv:2407.04570v2.
+
+\bibitem{BergmanCoulterVilla2022}
+E.~Bergman, R.~S.~Coulter, and I.~Villa,
+\emph{Classifying planar monomials over fields of order a prime cubed},
+Finite Fields Appl.\ \textbf{78} (2022), 101959.
+
+\bibitem{Coulter2006}
+R.~S.~Coulter,
+\emph{The number of rational points of a class of Artin--Schreier curves},
+Finite Fields Appl.\ \textbf{12} (2006), 412--428.
+
+\bibitem{CoulterLazebnik2012}
+R.~S.~Coulter and F.~Lazebnik,
+\emph{On the classification of planar monomials over fields of square order},
+Finite Fields Appl.\ \textbf{18} (2012), 316--336.
+
+\bibitem{CoulterMatthews1997}
+R.~S.~Coulter and R.~W.~Matthews,
+\emph{Planar functions and planes of Lenz--Barlotti class~II},
+Des.\ Codes Cryptogr.\ \textbf{10} (1997), 167--184.
+
+\bibitem{DembowskiOstrom1968}
+P.~Dembowski and T.~G.~Ostrom,
+\emph{Planes of order $n$ with collineation groups of order $n^2$},
+Math.\ Z.\ \textbf{103} (1968), 239--258.
+
+\bibitem{Gluck1990}
+D.~Gluck,
+\emph{A note on permutation polynomials and finite geometries},
+Discrete Math.\ \textbf{80} (1990), 97--100.
+
+\bibitem{Hiramine1989}
+Y.~Hiramine,
+\emph{A conjecture on affine planes of prime order},
+J.\ Combin.\ Theory Ser.\ A \textbf{52} (1989), 44--50.
+
+\bibitem{Pott2016}
+A.~Pott,
+\emph{Almost perfect and planar functions},
+Des.\ Codes Cryptogr.\ \textbf{78} (2016), 141--195.
+
+\bibitem{RonyaiSzonyi1989}
+L.~R\'onyai and T.~Sz\H{o}nyi,
+\emph{Planar functions over finite fields},
+Combinatorica \textbf{9} (1989), 315--320.
+
+\bibitem{Stickelberger1890}
+L.~Stickelberger,
+\emph{Ueber eine Verallgemeinerung der Kreistheilung},
+Math.\ Ann.\ \textbf{37} (1890), 321--367.
+
+\bibitem{Zieve2015}
+M.~E.~Zieve,
+\emph{Planar functions and perfect nonlinear monomials over finite fields},
+Des.\ Codes Cryptogr.\ \textbf{75} (2015), 71--80.
+
+\end{thebibliography}
+
+\end{document}
