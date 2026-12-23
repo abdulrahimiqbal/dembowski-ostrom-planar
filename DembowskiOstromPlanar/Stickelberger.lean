@@ -785,7 +785,8 @@ private lemma stickelberger_gaussSum_val
       have htot : ∑ i ∈ Finset.range n, ∑ u : Fˣ, (u : F) ^ (p ^ i) * ((u⁻¹ : Fˣ) : F) = -1 := by
         rw [Finset.sum_congr rfl hsum_i, Finset.sum_ite_eq']
         simp [Finset.mem_range, show 0 < n by omega]
-      rw [← map_sum, ← map_sum, htot, map_neg, map_one, neg_neg]
+      simp_rw [← map_sum]
+      rw [htot, map_neg, map_one, neg_neg]
     have hv_C1 : v C1 = 1 := (hv_one_iff C1).mpr fun hmem =>
       one_ne_zero (hC1_mkP.symm.trans (Ideal.Quotient.eq_zero_iff_mem.mpr hmem))
     have hv_term1 : v (π * C1) = ρ := by rw [map_mul, hv_C1, mul_one]
@@ -1394,7 +1395,7 @@ theorem planar_monomial_stickelberger_bound
         rw [hpoly_eq _ _ h1, map_add] }
   have hι_gen : ι (gen : F) = (mkP ζq) ^ c := by
     change aeval zc (polyOf (gen : F)) = zc
-    have h1 : aeval (gen : F) (polyOf (gen : F)) = aeval (gen : F) X := by rw [hpolyOf, aeval_X]
+    have h1 : aeval (gen : F) (polyOf (gen : F)) = aeval (gen : F) (X : (ZMod p)[X]) := by rw [hpolyOf, aeval_X]
     rw [hpoly_eq _ _ h1, aeval_X]
   let ζ0 : O := ζq ^ c
   have hζ0_pow : ζ0 ^ (q - 1) = 1 := by
