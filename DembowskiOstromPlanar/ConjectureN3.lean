@@ -199,6 +199,7 @@ lemma typeC_witness {p s d1 d2 a c : ℕ} (hp : 5 ≤ p)
 
 /-- The 6-branch closed-form proof for canonical triples `d = (p - s) + d₁ p + d₂ p²`
 with `d₁ + d₂ = s + 1`, `d₁, d₂ ≤ p - s`, for ALL primes `p ≥ 11`. -/
+set_option maxHeartbeats 800000 in
 lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p)
     (hs1 : 1 ≤ s) (hsp : s ≤ p - 1)
     (hsum : d1 + d2 = s + 1) (hd1 : d1 ≤ p - s) (hd2 : d2 ≤ p - s) :
@@ -347,8 +348,7 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
           have hle : (b + 1) * (s + M) ≤ 4 * 3 := Nat.mul_le_mul (by omega) (by omega)
           omega
         have hbmul : b * 3 ≤ p + 2 := by
-          have : s + M = 3 := by omega
-          rw [← this]; exact hb_mul_le
+          simpa [hs_eq1, hM2] using hb_mul_le
         rw [hd2_2]; omega
       · have hM_le_s : M ≤ s := by apply max_le <;> omega
         have h1 : b * (s + M) = b * s + b * M := by ring
@@ -362,16 +362,15 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
         have hd2_2 : d2 = 2 := by omega
         have hM2 : M = 2 := by simp only [M, hd1_0, hd2_2]; decide
         have hbmul : b * 3 ≤ p + 2 := by
-          have : s + M = 3 := by omega
-          rw [← this]; exact hb_mul_le
+          simpa [hs_eq1, hM2] using hb_mul_le
         rw [hd1_0]; omega
       · have hM_le_s : M ≤ s := by apply max_le <;> omega
         have h1 : b * (s + M) = b * s + b * M := by ring
         have h2 : 2 * s ≤ b * s := Nat.mul_le_mul_right s hb_ge2
         omega
-    have ha_le1 : a ≤ t1 := min_le_left _ _
-    have ha_le2 : a ≤ t2 := le_trans (min_le_right _ _) (min_le_left _ _)
-    have ha_le3 : a ≤ t3 := le_trans (min_le_right _ _) (min_le_right _ _)
+    have ha_le1 : a ≤ (b * s - 1) / 2 := min_le_left _ _
+    have ha_le2 : a ≤ (p - b * (d1 + 1)) / 2 := le_trans (min_le_right _ _) (min_le_left _ _)
+    have ha_le3 : a ≤ (p - 1 - b * d2) / 2 := le_trans (min_le_right _ _) (min_le_right _ _)
     have h0_lo : 2 * a + 1 ≤ b * s := by omega
     have h1_hi : 2 * a + b * (d1 + 1) ≤ p := by omega
     have h2_hi : 2 * a + b * d2 ≤ p - 1 := by omega
@@ -387,8 +386,7 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
           have hle : (b + 1) * (s + M) ≤ 4 * 3 := Nat.mul_le_mul (by omega) (by omega)
           omega
         have hb_gt : p + 2 < (b + 1) * 3 := by
-          have : s + M = 3 := by omega
-          rw [← this]; exact hb_mul_gt
+          simpa [hs_eq1, hM2] using hb_mul_gt
         rw [hs_eq1]; omega
       · have hM_le_s : M ≤ s := by apply max_le <;> omega
         have h1 : b * (s + M) = b * s + b * M := by ring
@@ -402,11 +400,9 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
         have hd2_2 : d2 = 2 := by omega
         have hM2 : M = 2 := by simp only [M, hd1_0, hd2_2]; decide
         have hb_le : b * 3 ≤ p + 2 := by
-          have : s + M = 3 := by omega
-          rw [← this]; exact hb_mul_le
+          simpa [hs_eq1, hM2] using hb_mul_le
         have hb_gt : p + 2 < (b + 1) * 3 := by
-          have : s + M = 3 := by omega
-          rw [← this]; exact hb_mul_gt
+          simpa [hs_eq1, hM2] using hb_mul_gt
         rw [hM2]
         by_cases hp11' : p = 11
         · subst hp11'; omega
@@ -469,19 +465,21 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
       have hc_eq0 : c = 0 := Nat.eq_zero_of_not_pos hc0
       rw [hc_eq0] at hc_mul_gt; omega
     have hcs_ge1 : 1 ≤ c * s := Nat.mul_pos hc1 hs1
-    have ha_le1 : a ≤ t1 := min_le_left _ _
-    have ha_le2 : a ≤ t2 := le_trans (min_le_right _ _) (min_le_left _ _)
-    have ha_le3 : a ≤ t3 := le_trans (min_le_right _ _) (min_le_right _ _)
+    have ha_le1 : a ≤ (p - 1 - c * s) / 2 := min_le_left _ _
+    have ha_le2 : a ≤ (c * (s + 2) + s - 1) / 2 := le_trans (min_le_right _ _) (min_le_left _ _)
+    have ha_le3 : a ≤ (p - 2 - s) / 2 := le_trans (min_le_right _ _) (min_le_right _ _)
     have hcs_lt : c * s ≤ p - 1 := by omega
     have hca : c ≤ a := by
       have hc_le1 : c ≤ t1 := by
+        simp only [t1]
         by_cases hc_eq1 : c = 1
         · rw [hc_eq1] at hc_expand ⊢; omega
         · have hc2 : 2 ≤ c := by omega
           have : 2 * s ≤ c * s := Nat.mul_le_mul_right s hc2
           omega
-      have hc_le2 : c ≤ t2 := by omega
+      have hc_le2 : c ≤ t2 := by simp only [t2]; omega
       have hc_le3 : c ≤ t3 := by
+        simp only [t3]
         by_cases hc_eq1 : c = 1
         · rw [hc_eq1]; omega
         · have hc2 : 2 ≤ c := by omega
@@ -490,9 +488,10 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
       exact le_min hc_le1 (le_min hc_le2 hc_le3)
     have ha_hi : a ≤ p - 2 := by omega
     have h0_hi : 2 * a + d2 + c * s ≤ p - 1 := by omega
-    have h1_lo : 2 * a + 1 ≤ c * (d1 + 1) + s := by rw [hd1_eq]; omega
+    have h1_lo : 2 * a + 1 ≤ c * (d1 + 1) + s := by
+      rw [hd1_eq, show s + 1 + 1 = s + 2 by ring]; omega
     have h1_hi : c * (d1 + 1) + s ≤ 2 * a + p := by
-      rw [hd1_eq]
+      rw [hd1_eq, show s + 1 + 1 = s + 2 by ring]
       have hcs2 : c * (s + 2) ≤ p := by
         by_cases hc_eq1 : c = 1
         · rw [hc_eq1]; omega
@@ -502,6 +501,13 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
       by_cases hle_p : c * (s + 2) + s ≤ p
       · omega
       · have h2a_ge_s : s ≤ 2 * a := by
+          have ha_ge : a = t1 ∨ a = t2 ∨ a = t3 := by
+            simp only [a]
+            rcases min_cases t1 (min t2 t3) with ⟨h, _⟩ | ⟨h, _⟩
+            · exact Or.inl h
+            · rcases min_cases t2 t3 with ⟨h', _⟩ | ⟨h', _⟩
+              · exact Or.inr (Or.inl (h.trans h'))
+              · exact Or.inr (Or.inr (h.trans h'))
           have hs_t1 : s ≤ p - 2 - c * s := by
             by_cases hc_eq1 : c = 1
             · rw [hc_eq1]; omega
@@ -509,7 +515,13 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
               omega
           have hs_t2 : s ≤ c * (s + 2) + s - 2 := by omega
           have hs_t3 : s ≤ p - 3 - s := by omega
-          omega
+          rcases ha_ge with ha1 | ha2 | ha3
+          · have : 2 * a ≥ p - 2 - c * s := by rw [ha1]; simp only [t1]; omega
+            omega
+          · have : 2 * a ≥ c * (s + 2) + s - 2 := by rw [ha2]; simp only [t2]; omega
+            omega
+          · have : 2 * a ≥ p - 3 - s := by rw [ha3]; simp only [t3]; omega
+            omega
         omega
     have h2_lo : c * d2 ≤ 2 * a + d1 := by rw [hd2_0]; simp
     have h2_hi : 2 * a + d1 ≤ c * d2 + p - 1 := by rw [hd2_0, hd1_eq]; omega
@@ -582,8 +594,8 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
         omega
       have h2s_bs : 2 * s ≤ b * s := Nat.mul_le_mul_right s hb2
       have hb_le_bs : b ≤ b * s := Nat.le_mul_of_pos_right b hs1
-      have ha_le1 : a ≤ t1 := min_le_left _ _
-      have ha_le2 : a ≤ t2 := min_le_right _ _
+      have ha_le1 : a ≤ (b * s - 1) / 2 := min_le_left _ _
+      have ha_le2 : a ≤ (p - b * (s + 1)) / 2 := min_le_right _ _
       have hbs1_le : b * (s + 1) ≤ p := by omega
       have hm1 : 3 * (b * s - 2) + 2 * b ≥ p := by
         by_cases hb_eq2 : b = 2

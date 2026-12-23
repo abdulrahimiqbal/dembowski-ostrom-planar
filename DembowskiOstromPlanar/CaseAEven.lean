@@ -450,7 +450,7 @@ lemma bb_finite_u_not_edge {p r s t U j : ℕ} (hp : 5 ≤ p) (hodd : Odd p)
       have hpow6 : (p : ℤ) ^ (j + 1) = (p : ℤ) * (p : ℤ) ^ j := by rw [pow_succ']
       have hpow7 : (p : ℤ) ^ (0 + s + 2 + 0) = (p : ℤ) ^ m := by simp [m]
       rw [hqm1]
-      simp only [R_val, R_lo, R_hi, U', C', d, bbD, h, pow_zero, Nat.sub_self, zero_add, mul_one]
+      simp only [R_val, R_lo, R_hi, U', C', d, bbD, h, pow_zero, Nat.sub_self]
       zify [hps, (by omega : t ≤ p), (by omega : U ≤ p ^ s - 1), (by omega : 1 ≤ half),
             (by omega : 2 ≤ p), (by omega : 3 ≤ p)]
       rw [hpow1, hpow7, hpow2, hpow4, hpow5, hpow6]
@@ -572,6 +572,7 @@ satisfies `-p^s ≤ v ≤ 2 p^s - 1`, and for `s ≥ 1` with `u₀ ∈ {1, p - 2
 `v ≠ p^s - 1`, `δ ∈ {-1, 0, 1}` with `0 ≤ v + δ p^s < p^s`, `0 < u_s + δ + 1 ≤ p - 1`,
 and if `u_s = 1 ∧ δ = 1 ∧ p ≥ 7` then some digit `γ_j` of `Γ = (v + δ p^s).toNat`
 satisfies `2 ≤ γ_j ≤ p - 3`. -/
+set_option maxHeartbeats 800000 in
 lemma bb_technical {p s U u0 : ℕ} (hp : 7 ≤ p) (hs : 1 ≤ s) (hU : U < p ^ s)
     (hu0 : u0 = 1 ∨ u0 = p - 2)
     (hedge : ∀ i < s, (U / p ^ i) % p ∈ ({0, 1, p - 2, p - 1} : Finset ℕ)) :
@@ -992,15 +993,18 @@ lemma bb_technical {p s U u0 : ℕ} (hp : 7 ≤ p) (hs : 1 ≤ s) (hU : U < p ^ 
   obtain ⟨cin, cout, hcin_v, hcin0, hcout_v, hγj_eq, hpref_j⟩ := hdigit_rel j hj_lt
   have hγj_lt : (((Γ / p ^ j) % p : ℕ) : ℤ) < (p : ℤ) := by exact_mod_cast Nat.mod_lt _ (by omega)
   have hγj_nn : 0 ≤ (((Γ / p ^ j) % p : ℕ) : ℤ) := Nat.cast_nonneg _
+  have hpz : (7 : ℤ) ≤ (p : ℤ) := by exact_mod_cast hp
   rcases hjP.2.2 with hprev_p2 | hprev_p1
   · -- Case v_j = 2 - (p - 2) = 4 - p!
     rw [huj_eq, hprev_p2] at hγj_eq
     have hp2z : ((p - 2 : ℕ) : ℤ) = (p : ℤ) - 2 := by zify [(by omega : 2 ≤ p)]
     rw [hp2z, Nat.cast_one] at hγj_eq
     have hγj_4 : (((Γ / p ^ j) % p : ℕ) : ℤ) = 4 - cin := by
-      -- Since 0 ≤ γ_j < p, 4 - p - cin + cout * p ∈ [0, p - 1] forces cout = 1!
-      have hcout1 : cout = 1 := by rcases hcin_v with h | h | h <;> rcases hcout_v with h' | h' | h' <;> omega
-      rw [hcout1] at hγj_eq; omega
+      have hcout1 : cout = 1 := by
+        by_contra hne
+        rcases hcin_v with h | h | h <;> rcases hcout_v with h' | h' | h' <;>
+          (rw [h, h'] at hγj_eq; first | exact hne h' | linarith)
+      rw [hcout1] at hγj_eq; linarith
     by_cases hj0 : j = 0
     · refine ⟨j, hj_lt, ?_, ?_⟩
       have := hcin0 hj0; omega
@@ -1112,15 +1116,20 @@ lemma bb_technical {p s U u0 : ℕ} (hp : 7 ≤ p) (hs : 1 ≤ s) (hU : U < p ^ 
           rw [huj'_eq, hp2z] at hγj'_eq
           rcases hprev'_01 with h0 | h1
           · rw [h0, Nat.cast_zero] at hγj'_eq
-            rcases hcin'_v with hc | hc | hc <;> rcases hcout'_v with hc' | hc' | hc' <;> omega
+            by_contra hne
+            rcases hcin'_v with hc | hc | hc <;> rcases hcout'_v with hc' | hc' | hc' <;>
+              (rw [hc, hc'] at hγj'_eq; first | exact hne hc' | linarith)
           · rw [h1, Nat.cast_one] at hγj'_eq
-            rcases hcin'_v with hc | hc | hc <;> rcases hcout'_v with hc' | hc' | hc' <;> omega
+            by_contra hne
+            rcases hcin'_v with hc | hc | hc <;> rcases hcout'_v with hc' | hc' | hc' <;>
+              (rw [hc, hc'] at hγj'_eq; first | exact hne hc' | linarith)
         have hγj'_lt : (((Γ / p ^ j') % p : ℕ) : ℤ) < (p : ℤ) := by exact_mod_cast Nat.mod_lt _ (by omega)
         have hγj'_nn : 0 ≤ (((Γ / p ^ j') % p : ℕ) : ℤ) := Nat.cast_nonneg _
         rw [huj'_eq, hp2z, hcout'_eq] at hγj'_eq
         set prev' := if j' = 0 then u0 else (U / p ^ (j' - 1)) % p
         have hprev'_le1 : prev' = 0 ∨ prev' = 1 := by
-          have h1 : (prev' : ℤ) ≤ 1 := by rcases hcin'_v with hc | hc | hc <;> omega
+          have h1 : (prev' : ℤ) ≤ 1 := by
+            rcases hcin'_v with hc | hc | hc <;> (rw [hc] at hγj'_eq; linarith)
           omega
         rcases hprev'_le1 with hp0 | hp1
         · rw [hp0, Nat.cast_zero] at hγj'_eq
@@ -1160,10 +1169,10 @@ lemma bb_technical {p s U u0 : ℕ} (hp : 7 ≤ p) (hs : 1 ≤ s) (hU : U < p ^ 
                     have hpow_j'' : p ^ j' = p ^ (j' - 1) * p := by rw [hpow_j', mul_comm]
                     conv_lhs => rw [hdiv, hpow_j'', mul_assoc, Nat.add_mul_div_left _ _ (pow_pos (by omega) (j' - 1))]
                     simp [Uj', ← hpow_j'']
-                  rw [← huj'', h1, Nat.add_mul_mod_self_left]
-                  apply Nat.mod_eq_of_lt
-                  rw [Nat.div_lt_iff_lt_mul (pow_pos (by omega) (j' - 1)), ← hpow_j']
-                  exact hUj'_lt
+                  calc 1 = (U / p ^ (j' - 1)) % p := huj''.symm
+                    _ = (Uj' / p ^ (j' - 1)) % p := by rw [h1, Nat.add_mul_mod_self_left]
+                    _ = Uj' / p ^ (j' - 1) := Nat.mod_eq_of_lt (by
+                        rw [Nat.div_lt_iff_lt_mul (pow_pos (by omega) (j' - 1)), ← hpow_j']; exact hUj'_lt)
                 have hUj'_split : Uj' = Uj'_rem + 1 * p ^ (j' - 1) := by
                   have := (Nat.mod_add_div Uj' (p ^ (j' - 1))).symm
                   rw [← huj''_div] at this; simpa [Uj'_rem, mul_comm] using this
@@ -1218,9 +1227,12 @@ lemma bb_technical {p s U u0 : ℕ} (hp : 7 ≤ p) (hs : 1 ≤ s) (hU : U < p ^ 
   · rw [huj_eq, hprev_p1] at hγj_eq
     have hp1z : ((p - 1 : ℕ) : ℤ) = (p : ℤ) - 1 := by zify [(by omega : 1 ≤ p)]
     rw [hp1z, Nat.cast_one] at hγj_eq
-    have hcout1 : cout = 1 := by rcases hcin_v with h | h | h <;> rcases hcout_v with h' | h' | h' <;> omega
+    have hcout1 : cout = 1 := by
+      by_contra hne
+      rcases hcin_v with h | h | h <;> rcases hcout_v with h' | h' | h' <;>
+        (rw [h, h'] at hγj_eq; first | exact hne h' | linarith)
     rw [hcout1] at hγj_eq
-    refine ⟨j, hj_lt, ?_, ?_⟩ <;> (rcases hcin_v with h | h | h <;> omega)
+    refine ⟨j, hj_lt, ?_, ?_⟩ <;> (rcases hcin_v with h | h | h <;> (rw [h] at hγj_eq; omega))
 
 /-! ## Beierle–Beyne Lemma 4.5 (`bb_remaining_s0`, `bb_remaining_spos`) -/
 
@@ -1475,6 +1487,7 @@ lemma bb_remaining_s0 {p r t : ℕ} (hp : 7 ≤ p) (hodd : Odd p)
       omega
 
 /-- Beierle–Beyne Lemma 4.5 for `s ≥ 1` (`t ∈ {1, p - 1}` and all digits of `U` in `{0, 1, p - 2, p - 1}`). -/
+set_option maxHeartbeats 800000 in
 lemma bb_remaining_spos {p r s t U : ℕ} (hp : 7 ≤ p) (hodd : Odd p)
     (hs : 1 ≤ s) (ht : t = 1 ∨ t = p - 1) (hU : U < p ^ s)
     (hedge : ∀ i < s, (U / p ^ i) % p ∈ ({0, 1, p - 2, p - 1} : Finset ℕ)) :
@@ -1665,7 +1678,7 @@ lemma bb_remaining_spos {p r s t U : ℕ} (hp : 7 ≤ p) (hodd : Odd p)
               rw [h1, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
             intro hdvd; have := Nat.mod_eq_zero_of_dvd hdvd; omega
         have hsub := digitSum_sub_one_of_not_dvd (by omega) (by omega : 1 ≤ pre1) hnotdvd
-        rw [hdig_pre1] at hsub; omega
+        simp only [pre2]; rw [hdig_pre1] at hsub; omega
       set R_lo := pre1 + p ^ (r' + 1) * (t' + p * (Γ + p ^ s * d_lo))
       set R_hi := pre2 + p ^ (r' + 1) * ((p - t') + p * ((p ^ s - 1 - Γ) + p ^ s * d_hi))
       set R_val := R_lo + p ^ m * R_hi
@@ -2303,7 +2316,9 @@ theorem beierle_beyne_caseA_even {p m j d : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) 
           by_contra hlt
           have hmul : (a + b) * p ^ (m - 1) ≤ p * p ^ (m - 1) := Nat.mul_le_mul_right _ (by omega)
           have h1 : (p + 1) * p ^ (m - 1) = p * p ^ (m - 1) + p ^ (m - 1) := by ring
-          linarith
+          have h2 : Alo + Blo + (a + b) * p ^ (m - 1) ≤ (2 * p ^ (m - 1) - 2) + p * p ^ (m - 1) :=
+            Nat.add_le_add hlo_lt2 hmul
+          omega
         have hab_eq : a + b = p + 1 := by omega
         rw [hab_eq] at hsum_eq
         exact ⟨by omega, hab_eq⟩
