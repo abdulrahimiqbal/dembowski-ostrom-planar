@@ -108,23 +108,29 @@ lemma digitSum_add_sub_pow_add_two {p r x : ℕ} (hp : 5 ≤ p)
     (hm0 : x % p ≠ 0) (hm1 : x % p ≠ 1) (hm2 : x % p ≠ 2) :
     digitSum p x + digitSum p (p ^ r + 2 - x) = r * (p - 1) + 3 := by
   have hp0 : 0 < p := by omega
-  have ha_ge : 3 ≤ x % p := by omega
-  have ha_lt : x % p < p := Nat.mod_lt x hp0
+  set a := x % p
+  set b := x / p
+  have ha_ge : 3 ≤ a := by omega
+  have ha_lt : a < p := Nat.mod_lt x hp0
   have hpr : p ^ r = p * p ^ (r - 1) := by
     conv_lhs => rw [← Nat.sub_add_cancel hr, pow_succ']
-  have hdiv : x / p < p ^ (r - 1) := by
+  have hdiv : b < p ^ (r - 1) := by
     rw [Nat.div_lt_iff_lt_mul hp0]; simpa [mul_comm, ← hpr] using hxr
   have hpr1 : 1 ≤ p ^ (r - 1) := Nat.one_le_pow (r - 1) p hp0
-  have hx_eq : x = x % p + p * (x / p) := (Nat.mod_add_div x p).symm
-  have hcomp_eq : p ^ r + 2 - x = (p + 2 - x % p) + p * (p ^ (r - 1) - 1 - x / p) := by
-    zify [(by omega : x % p ≤ p + 2), (by omega : x / p ≤ p ^ (r - 1) - 1),
-          (by omega : x ≤ p ^ r + 2), hpr1]
-    have hxz : (x : ℤ) = (x % p : ℤ) + (p : ℤ) * (x / p : ℤ) := by exact_mod_cast hx_eq
+  have hx_eq : x = a + p * b := (Nat.mod_add_div x p).symm
+  have hcomp_eq : p ^ r + 2 - x = (p + 2 - a) + p * (p ^ (r - 1) - 1 - b) := by
+    have h1 : a ≤ p + 2 := by omega
+    have h2 : b ≤ p ^ (r - 1) - 1 := by omega
+    have h3 : x ≤ p ^ r + 2 := by omega
+    rw [hx_eq] at h3 ⊢
+    zify [h1, h2, h3, hpr1]
     have hprz : (p ^ r : ℤ) = (p : ℤ) * (p ^ (r - 1) : ℤ) := by exact_mod_cast hpr
-    rw [hxz, hprz]; ring
+    rw [hprz]; push_cast; ring
   rw [hcomp_eq, digitSum_add_mul (by omega) (by omega)]
-  conv_lhs => rw [hx_eq, digitSum_add_mul (by omega) ha_lt]
-  have ih := digitSum_add_sub_pow_pred (by omega) (r - 1) (x / p) hdiv
+  have hlhs : digitSum p x = a + digitSum p b := by
+    rw [hx_eq, digitSum_add_mul (by omega) ha_lt]
+  rw [hlhs]
+  have ih := digitSum_add_sub_pow_pred (by omega) (r - 1) b hdiv
   have hr_eq : (r - 1) * (p - 1) + (p - 1) = r * (p - 1) := by
     calc (r - 1) * (p - 1) + (p - 1) = ((r - 1) + 1) * (p - 1) := by ring
       _ = r * (p - 1) := by rw [Nat.sub_add_cancel hr]

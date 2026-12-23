@@ -34,7 +34,7 @@ decreasing_by
 @[simp]
 lemma digitSum_zero (p : ℕ) : digitSum p 0 = 0 := by
   unfold digitSum
-  split_ifs <;> rfl
+  split_ifs <;> simp_all
 
 lemma digitSum_eq {p x : ℕ} (hp : 2 ≤ p) (hx : x ≠ 0) :
     digitSum p x = x % p + digitSum p (x / p) := by
@@ -125,25 +125,27 @@ lemma digitSum_add_sub_pow_pred {p : ℕ} (hp : 2 ≤ p) :
   | r + 1, x, hx => by
       have hp0 : 0 < p := by omega
       have hpr : 1 ≤ p ^ r := Nat.one_le_pow r p hp0
-      have hrem : x % p < p := Nat.mod_lt x hp0
-      have hdiv : x / p < p ^ r := by
+      set a := x % p
+      set b := x / p
+      have hrem : a < p := Nat.mod_lt x hp0
+      have hdiv : b < p ^ r := by
         rw [Nat.div_lt_iff_lt_mul hp0]
         simpa [pow_succ, mul_comm] using hx
-      have hx_eq : x = x % p + p * (x / p) := (Nat.mod_add_div x p).symm
-      have hcomp_eq : p ^ (r + 1) - 1 - x = (p - 1 - x % p) + p * (p ^ r - 1 - x / p) := by
-        have h1 : x % p ≤ p - 1 := by omega
-        have h2 : x / p ≤ p ^ r - 1 := by omega
+      have hx_eq : x = a + p * b := (Nat.mod_add_div x p).symm
+      have hcomp_eq : p ^ (r + 1) - 1 - x = (p - 1 - a) + p * (p ^ r - 1 - b) := by
+        have h1 : a ≤ p - 1 := by omega
+        have h2 : b ≤ p ^ r - 1 := by omega
         have h3 : x ≤ p ^ (r + 1) - 1 := by omega
         have h4 : 1 ≤ p ^ (r + 1) := Nat.one_le_pow (r + 1) p hp0
+        rw [hx_eq] at h3 ⊢
         zify [h1, h2, h3, h4, hpr, (by omega : 1 ≤ p)]
-        have hxz : (x : ℤ) = (x % p : ℤ) + (p : ℤ) * (x / p : ℤ) := by exact_mod_cast hx_eq
-        rw [pow_succ', Nat.cast_mul, hxz]
-        ring
+        rw [pow_succ']; push_cast; ring
       rw [hcomp_eq, digitSum_add_mul hp (by omega)]
-      conv_lhs => rw [hx_eq, digitSum_add_mul hp hrem]
-      have ih := digitSum_add_sub_pow_pred hp r (x / p) hdiv
-      have h1 : x % p ≤ p - 1 := by omega
-      have h2 : 1 ≤ p := by omega
+      have hlhs : digitSum p x = a + digitSum p b := by
+        rw [hx_eq, digitSum_add_mul hp hrem]
+      rw [hlhs]
+      have ih := digitSum_add_sub_pow_pred hp r b hdiv
+      have hr1 : (r + 1) * (p - 1) = r * (p - 1) + (p - 1) := by ring
       omega
 
 lemma digitSum_le_mul_pred {p : ℕ} (hp : 2 ≤ p) (r x : ℕ) (hx : x < p ^ r) :
@@ -187,26 +189,30 @@ lemma digitSum_add_sub_pow_add_one {p r x : ℕ} (hp : 2 ≤ p)
     (hm0 : x % p ≠ 0) (hm1 : x % p ≠ 1) :
     digitSum p x + digitSum p (p ^ r + 1 - x) = r * (p - 1) + 2 := by
   have hp0 : 0 < p := by omega
-  have ha_ge : 2 ≤ x % p := by omega
-  have ha_lt : x % p < p := Nat.mod_lt x hp0
+  set a := x % p
+  set b := x / p
+  have ha_ge : 2 ≤ a := by omega
+  have ha_lt : a < p := Nat.mod_lt x hp0
   have hpr : p ^ r = p * p ^ (r - 1) := by
     conv_lhs => rw [← Nat.sub_add_cancel hr, pow_succ']
-  have hdiv : x / p < p ^ (r - 1) := by
+  have hdiv : b < p ^ (r - 1) := by
     rw [Nat.div_lt_iff_lt_mul hp0]
     simpa [mul_comm, ← hpr] using hxr
   have hpr1 : 1 ≤ p ^ (r - 1) := Nat.one_le_pow (r - 1) p hp0
-  have hx_eq : x = x % p + p * (x / p) := (Nat.mod_add_div x p).symm
-  have hcomp_eq : p ^ r + 1 - x = (p + 1 - x % p) + p * (p ^ (r - 1) - 1 - x / p) := by
-    have h1 : x % p ≤ p + 1 := by omega
-    have h2 : x / p ≤ p ^ (r - 1) - 1 := by omega
+  have hx_eq : x = a + p * b := (Nat.mod_add_div x p).symm
+  have hcomp_eq : p ^ r + 1 - x = (p + 1 - a) + p * (p ^ (r - 1) - 1 - b) := by
+    have h1 : a ≤ p + 1 := by omega
+    have h2 : b ≤ p ^ (r - 1) - 1 := by omega
     have h3 : x ≤ p ^ r + 1 := by omega
+    rw [hx_eq] at h3 ⊢
     zify [h1, h2, h3, hpr1]
-    have hxz : (x : ℤ) = (x % p : ℤ) + (p : ℤ) * (x / p : ℤ) := by exact_mod_cast hx_eq
     have hprz : (p ^ r : ℤ) = (p : ℤ) * (p ^ (r - 1) : ℤ) := by exact_mod_cast hpr
-    rw [hxz, hprz]; ring
+    rw [hprz]; push_cast; ring
   rw [hcomp_eq, digitSum_add_mul hp (by omega)]
-  conv_lhs => rw [hx_eq, digitSum_add_mul hp ha_lt]
-  have ih := digitSum_add_sub_pow_pred hp (r - 1) (x / p) hdiv
+  have hlhs : digitSum p x = a + digitSum p b := by
+    rw [hx_eq, digitSum_add_mul hp ha_lt]
+  rw [hlhs]
+  have ih := digitSum_add_sub_pow_pred hp (r - 1) b hdiv
   have hr_eq : (r - 1) * (p - 1) + (p - 1) = r * (p - 1) := by
     calc (r - 1) * (p - 1) + (p - 1) = ((r - 1) + 1) * (p - 1) := by ring
       _ = r * (p - 1) := by rw [Nat.sub_add_cancel hr]
@@ -215,7 +221,7 @@ lemma digitSum_add_sub_pow_add_one {p r x : ℕ} (hp : 2 ≤ p)
 lemma digitSum_modEq {p : ℕ} (hp : 2 ≤ p) : ∀ x : ℕ, digitSum p x ≡ x [MOD p - 1] := by
   intro x
   induction x using Nat.strong_induction_on with
-  | h x ih =>
+  | ind x ih =>
     by_cases hx : x = 0
     · subst hx; simp
     · rw [digitSum_eq hp hx]
@@ -441,11 +447,12 @@ lemma digitSum_starOp_mul_p {p n x : ℕ} (hp : 2 ≤ p) (hn : 1 ≤ n)
     have hy_lt : y < p ^ n := by
       have : r ≤ p ^ (n - 1) - 1 := by omega
       have h1 : 1 ≤ p ^ (n - 1) := Nat.one_le_pow (n - 1) p (by omega)
-      nlinarith
+      simp only [y]; nlinarith
     have hy_pos : 1 ≤ y := by
       by_contra hy0
+      simp only [y] at hy0
       have hq0 : q = 0 := by omega
-      have hr0 : r = 0 := by omega
+      have hr0 : r = 0 := by nlinarith
       have : x = 0 := by rw [hx_decomp, hq0, hr0]; simp
       omega
     have hmod : p * x ≡ y [MOD p ^ n - 1] := by
@@ -455,9 +462,9 @@ lemma digitSum_starOp_mul_p {p n x : ℕ} (hp : 2 ≤ p) (hn : 1 ≤ n)
             _ = p * r + (p * p ^ (n - 1)) * q := by ring
             _ = p * r + p ^ n * q := by rw [← hpm]
         zify [hpn] at h1 ⊢
-        linarith
+        simp only [y]; push_cast; linarith
       rw [hdiff]
-      simpa using (Nat.modEq_zero_iff_dvd.mpr (dvd_mul_left (p ^ n - 1) q)).add_left y
+      exact ((Nat.modEq_zero_iff_dvd.mpr (dvd_mul_left (p ^ n - 1) q)).add_left y).symm
     have hstar : starOp p n p x = y :=
       starOp_eq_of_modEq hp hn (by omega) hx1 hy_pos (by omega) hmod
     rw [hstar, digitSum_add_mul hp hq_lt]
@@ -474,7 +481,7 @@ lemma digitSum_starOp_mul_pow {p n : ℕ} (hp : 2 ≤ p) (hn : 1 ≤ n) :
       have h1 : starOp p n (p ^ (k + 1)) x = starOp p n p (starOp p n (p ^ k) x) := by
         rw [pow_succ']
         have hR := starOp_pos_and_le hp hn (by omega : 1 ≤ p) hstar_pk.1
-        apply starOp_eq_of_modEq hp hn (Nat.one_le_pow (k + 1) p (by omega)) hx1 hR.1 hR.2
+        apply starOp_eq_of_modEq hp hn (by nlinarith : 1 ≤ p * p ^ k) hx1 hR.1 hR.2
         have hm1 : p * (p ^ k * x) ≡ p * starOp p n (p ^ k) x [MOD p ^ n - 1] :=
           (starOp_modEq hp hn hpk hx1).symm.mul_left p
         have hm2 := starOp_modEq hp hn (by omega : 1 ≤ p) hstar_pk.1
@@ -532,14 +539,16 @@ lemma isPlanar_not_char_two {F : Type*} [Field F] [CharP F 2] (f : F → F) :
   intro hf
   have hbij := hf 1 one_ne_zero
   have heq : f (0 + 1) - f 0 = f (1 + 1) - f 1 := by
-    have h2 : (1 : F) + 1 = 0 := by simpa [two_mul] using CharP.cast_eq_zero F 2
+    have h2 : (1 : F) + 1 = 0 := by
+      have h2' : (2 : F) = 0 := CharP.cast_eq_zero F 2
+      linear_combination h2'
     rw [zero_add, h2]
     have hneg : ∀ x : F, -x = x := fun x => by
       have : x + x = 0 := by
         rw [← two_mul]
         have : (2 : F) = 0 := CharP.cast_eq_zero F 2
         rw [this, zero_mul]
-      exact eq_of_sub_eq_zero (by rw [sub_eq_add_neg]; linear_combination this)
+      exact eq_of_sub_eq_zero (by linear_combination -this)
     rw [sub_eq_add_neg, sub_eq_add_neg, hneg, hneg, add_comm]
   have h01 : (0 : F) = 1 := hbij.1 heq
   exact zero_ne_one h01
@@ -556,6 +565,7 @@ lemma pow_eq_of_modEq {F : Type*} [Field F] [Fintype F] {q d1 d2 : ℕ}
     (hcard : Fintype.card F = q) (hd1 : 1 ≤ d1) (hd2 : 1 ≤ d2)
     (hmod : d1 ≡ d2 [MOD q - 1]) (x : F) :
     x ^ d1 = x ^ d2 := by
+  classical
   by_cases hx : x = 0
   · subst hx; rw [zero_pow (by omega), zero_pow (by omega)]
   · have hpow : x ^ (q - 1) = 1 := by
@@ -574,10 +584,10 @@ lemma pow_eq_of_modEq {F : Type*} [Field F] [Fintype F] {q d1 d2 : ℕ}
 lemma isPlanar_not_half_prime_field {F : Type*} [Field F] [Fintype F]
     {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hcard : Fintype.card F = p) :
     ¬ IsPlanar (fun x : F => x ^ ((p + 1) / 2)) := by
-  haveI : Fact p.Prime := ⟨hp⟩
-  haveI : CharP F p := by
+  classical
+  have : Fact p.Prime := ⟨hp⟩
+  have : CharP F p := by
     have hring : ringChar F = p := by
-      have hdiv := CharP.char_is_prime_or_zero F (ringChar F)
       have hcard_dvd : ringChar F ∣ Fintype.card F := by
         simpa using ringChar.dvd (by
           have : (Fintype.card F : F) = 0 := by simp
@@ -593,7 +603,7 @@ lemma isPlanar_not_half_prime_field {F : Type*} [Field F] [Fintype F]
   have hbij := hf 1 one_ne_zero
   set m := (p - 1) / 2
   have hm2 : 2 * m = p - 1 := by
-    have hodd := hp.odd_of_ne_two (by omega)
+    rcases hp.odd_of_ne_two (by omega) with ⟨k, hk⟩
     omega
   have hm1 : (p + 1) / 2 = m + 1 := by omega
   -- For every nonzero x : F, x^m ∈ {1, -1}
@@ -607,7 +617,7 @@ lemma isPlanar_not_half_prime_field {F : Type*} [Field F] [Fintype F]
     have hsq : (x ^ m) ^ 2 = 1 := by
       rw [← pow_mul, mul_comm, hm2, hpow]
     exact sq_eq_one_iff.mp hsq
-  have hval : ∀ x : F, x ^ (m + 1) = x ^ m * x := fun x => by rw [pow_succ']
+  have hval : ∀ x : F, x ^ (m + 1) = x ^ m * x := fun x => by rw [pow_succ]
   have h0 : (0 + 1 : F) ^ ((p + 1) / 2) - 0 ^ ((p + 1) / 2) = 1 := by
     rw [zero_add, one_pow, zero_pow (by omega), sub_zero]
   -- Case 1: (-1)^m = 1, i.e. p ≡ 1 (mod 4)
@@ -615,7 +625,7 @@ lemma isPlanar_not_half_prime_field {F : Type*} [Field F] [Fintype F]
   · have hcol : ((-1 : F) + 1) ^ ((p + 1) / 2) - (-1 : F) ^ ((p + 1) / 2) = 1 := by
       rw [neg_add_cancel, zero_pow (by omega), zero_sub, hm1, hval, hneg1, one_mul, neg_neg]
     have h0eq : (0 : F) = -1 := hbij.1 (h0.trans hcol.symm)
-    have : (1 : F) = 0 := by linear_combination -h0eq
+    have : (1 : F) = 0 := by linear_combination h0eq
     exact one_ne_zero this
   -- Case 2: (-1)^m = -1, i.e. p ≡ 3 (mod 4), so p ≥ 7
   · have h_m1 : ((-1 : F) + 1) ^ ((p + 1) / 2) - (-1 : F) ^ ((p + 1) / 2) = -1 := by
@@ -655,26 +665,30 @@ lemma isPlanar_not_half_prime_field {F : Type*} [Field F] [Fintype F]
 exact cardinality `p^m` and inherits planarity of every monomial `x ↦ x^d`. -/
 def fixedSubfield (F : Type*) [Field F] (p : ℕ) [Fact p.Prime] [CharP F p] (m : ℕ) : Subfield F where
   carrier := {x : F | x ^ (p ^ m) = x}
-  mul_mem' {a b} ha hb := by simp only [Set.mem_setOf_eq] at *; rw [mul_pow, ha, hb]
+  mul_mem' {a b} ha hb := by simp only [Set.mem_ofPred_eq] at *; rw [mul_pow, ha, hb]
   one_mem' := by simp
   add_mem' {a b} ha hb := by
-    simp only [Set.mem_setOf_eq] at *
+    simp only [Set.mem_ofPred_eq] at *
     rw [add_pow_char_pow, ha, hb]
   zero_mem' := by
-    simp only [Set.mem_setOf_eq]
+    simp only [Set.mem_ofPred_eq]
     exact zero_pow (pow_ne_zero m (Fact.out : p.Prime).ne_zero)
   neg_mem' {a} ha := by
-    simp only [Set.mem_setOf_eq] at *
+    simp only [Set.mem_ofPred_eq] at *
     by_cases hp2 : p = 2
     · subst hp2
       have hneg : ∀ x : F, -x = x := fun x => by
         have h2 : (2 : F) = 0 := CharP.cast_eq_zero F 2
         have : x + x = 0 := by rw [← two_mul, h2, zero_mul]
-        exact eq_of_sub_eq_zero (by rw [sub_eq_add_neg]; linear_combination this)
+        exact eq_of_sub_eq_zero (by linear_combination -this)
       rw [hneg, ha]
     · have hodd : Odd (p ^ m) := ((Fact.out : p.Prime).odd_of_ne_two hp2).pow
       rw [hodd.neg_pow, ha]
-  inv_mem' {a} ha := by simp only [Set.mem_setOf_eq] at *; rw [inv_pow, ha]
+  inv_mem' {a} ha := by simp only [Set.mem_ofPred_eq] at *; rw [inv_pow, ha]
+
+noncomputable instance fixedSubfieldFintype {F : Type*} [Field F] [Fintype F]
+    (p : ℕ) [Fact p.Prime] [CharP F p] (m : ℕ) : Fintype (fixedSubfield F p m) :=
+  Fintype.ofFinite _
 
 /-- Characteristic of a finite field of cardinality `p^n` (`n ≥ 1`, `p` prime) is `p`. -/
 lemma charP_of_card_eq_prime_pow {F : Type*} [Field F] [Fintype F]
@@ -695,37 +709,30 @@ lemma charP_of_card_eq_prime_pow {F : Type*} [Field F] [Fintype F]
   rw [← hring]; exact ringChar.charP F
 
 /-- For `m ∣ n` and `|F| = p^n`, `fixedSubfield F p m` has exact cardinality `p^m`. -/
-lemma card_fixedSubfield {F : Type*} [Field F] [Fintype F] [DecidableEq F]
+lemma card_fixedSubfield {F : Type*} [Field F] [Fintype F]
     {p m n : ℕ} [Fact p.Prime] [CharP F p] (hm : 1 ≤ m) (hmn : m ∣ n)
     (hcard : Fintype.card F = p ^ n) :
     Fintype.card (fixedSubfield F p m) = p ^ m := by
+  classical
   have hp : p.Prime := Fact.out
   have hpm : 2 ≤ p ^ m := le_trans hp.two_le (by simpa using Nat.pow_le_pow_right hp.pos hm)
+  have hpn : 2 ≤ p ^ n := by
+    have : 1 < Fintype.card F := Fintype.one_lt_card
+    omega
   have hpm_dvd : p ^ m - 1 ∣ p ^ n - 1 := by
     rcases hmn with ⟨k, rfl⟩
     rw [pow_mul]
     simpa using Nat.sub_dvd_pow_sub_pow (p ^ m) 1 k
-  -- Every root of X^(p^m - 1) - 1 in F^\times gives a nonzero element of fixedSubfield F p m.
-  -- Since F^\times is cyclic of order p^n - 1 and (p^m - 1) ∣ (p^n - 1),
-  -- there are exactly p^m - 1 elements x ∈ F^\times with x^(p^m - 1) = 1.
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := Fˣ)
   have hord : orderOf g = p ^ n - 1 := by
-    rw [orderOf_eq_card_of_forall_mem_zpowers hg, Fintype.card_units, hcard]
+    rw [orderOf_eq_card_of_forall_mem_zpowers hg, Nat.card_eq_fintype_card, Fintype.card_units, hcard]
   rcases hpm_dvd with ⟨t, ht⟩
   have ht_pos : 1 ≤ t := by
-    have hpn : 2 ≤ p ^ n := by
-      have : p ^ m - 1 ≠ 0 := by omega
-      rcases hmn with ⟨k, rfl⟩
-      have hk : 1 ≤ k := by
-        by_contra hk0
-        have : k = 0 := by omega
-        subst this; simp at ht; omega
-      calc 2 ≤ p ^ m := hpm
-        _ = (p ^ m) ^ 1 := (pow_one _).symm
-        _ ≤ (p ^ m) ^ k := Nat.pow_le_pow_right (by omega) hk
-        _ = p ^ (m * k) := (pow_mul p m k).symm
-    nlinarith
-  -- Construct explicit bijection Fin (p^m - 1) ≃ {x : Fˣ // x ^ (p^m - 1) = 1} via j ↦ g ^ (t * j)
+    by_contra ht0
+    have : t = 0 := by omega
+    rw [this, mul_zero] at ht
+    omega
+  -- Construct explicit bijection Fin (p^m - 1) ≃ {x : F // x ≠ 0 ∧ x ^ (p^m) = x} via j ↦ g ^ (t * j)
   have hcard_nz : Fintype.card {x : F // x ≠ 0 ∧ x ^ (p ^ m) = x} = p ^ m - 1 := by
     let S := {x : F // x ≠ 0 ∧ x ^ (p ^ m) = x}
     have hbij : Function.Bijective (fun j : Fin (p ^ m - 1) =>
@@ -734,7 +741,7 @@ lemma card_fixedSubfield {F : Type*} [Field F] [Fintype F] [DecidableEq F]
             rw [← pow_mul, show t * j.1 * (p ^ m - 1) = ((p ^ m - 1) * t) * j.1 by ring,
                 ← ht, ← hord, pow_mul, pow_orderOf_eq_one, one_pow]
           have hv : ((g ^ (t * j.1) : Fˣ) : F) ^ (p ^ m - 1) = 1 := by
-            exact_mod_cast congrArg Units.val hpow
+            simpa using congrArg Units.val hpow
           calc ((g ^ (t * j.1) : Fˣ) : F) ^ (p ^ m)
               = ((g ^ (t * j.1) : Fˣ) : F) ^ ((p ^ m - 1) + 1) := by rw [Nat.sub_add_cancel (by omega)]
             _ = ((g ^ (t * j.1) : Fˣ) : F) ^ (p ^ m - 1) * ((g ^ (t * j.1) : Fˣ) : F) := by rw [pow_succ]
@@ -742,8 +749,8 @@ lemma card_fixedSubfield {F : Type*} [Field F] [Fintype F] [DecidableEq F]
       constructor
       · intro i j hij
         have hu : g ^ (t * i.1) = g ^ (t * j.1) := Units.ext (congrArg Subtype.val hij)
-        have hlt_i : t * i.1 < orderOf g := by rw [hord, ht, mul_comm]; exact Nat.mul_lt_mul_of_pos_left i.2 (by omega)
-        have hlt_j : t * j.1 < orderOf g := by rw [hord, ht, mul_comm]; exact Nat.mul_lt_mul_of_pos_left j.2 (by omega)
+        have hlt_i : t * i.1 < orderOf g := by rw [hord, ht, mul_comm]; exact Nat.mul_lt_mul_of_pos_left i.2 ht_pos
+        have hlt_j : t * j.1 < orderOf g := by rw [hord, ht, mul_comm]; exact Nat.mul_lt_mul_of_pos_left j.2 ht_pos
         have heq_mul : t * i.1 = t * j.1 := by
           wlog hle : t * i.1 ≤ t * j.1 generalizing i j
           · exact (this j i hu.symm hlt_j hlt_i (le_of_not_ge hle)).symm
@@ -759,16 +766,14 @@ lemma card_fixedSubfield {F : Type*} [Field F] [Fintype F] [DecidableEq F]
       · rintro ⟨x, hx0, hxf⟩
         let u : Fˣ := Units.mk0 x hx0
         obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (hg u)
-        -- reduce k mod orderOf g to a natural r < p^n - 1
         let r : ℕ := (k % (orderOf g : ℤ)).toNat
+        have hord_pos : (0 : ℤ) < orderOf g := by rw [hord]; omega
         have hr_lt : r < orderOf g := by
-          have hpos : (0 : ℤ) < orderOf g := by rw [hord]; omega
-          have hnn : 0 ≤ k % (orderOf g : ℤ) := Int.emod_nonneg k (ne_of_gt hpos)
-          have hlt : k % (orderOf g : ℤ) < orderOf g := Int.emod_lt_of_pos k hpos
+          have hnn : 0 ≤ k % (orderOf g : ℤ) := Int.emod_nonneg k (ne_of_gt hord_pos)
+          have hlt : k % (orderOf g : ℤ) < orderOf g := Int.emod_lt_of_pos k hord_pos
           omega
         have hgr : g ^ r = u := by
-          have hpos : (0 : ℤ) < orderOf g := by rw [hord]; omega
-          have hnn : 0 ≤ k % (orderOf g : ℤ) := Int.emod_nonneg k (ne_of_gt hpos)
+          have hnn : 0 ≤ k % (orderOf g : ℤ) := Int.emod_nonneg k (ne_of_gt hord_pos)
           have hrz : (r : ℤ) = k % (orderOf g : ℤ) := Int.toNat_of_nonneg hnn
           rw [← hk, ← zpow_natCast, hrz]
           have hdiv : k = k % (orderOf g : ℤ) + (orderOf g : ℤ) * (k / (orderOf g : ℤ)) :=
@@ -784,14 +789,14 @@ lemma card_fixedSubfield {F : Type*} [Field F] [Fintype F] [DecidableEq F]
           rw [pow_mul, hgr, hu_pow]
         rw [hord, ht] at hdvd_ord
         have ht_dvd : t ∣ r := by
-          rw [mul_comm (p ^ m - 1) t, mul_comm r (p ^ m - 1)] at hdvd_ord
+          rw [mul_comm r (p ^ m - 1)] at hdvd_ord
           exact Nat.dvd_of_mul_dvd_mul_left (by omega) hdvd_ord
-        rcases ht_dvd with ⟨j, rfl⟩
+        rcases ht_dvd with ⟨j, hj⟩
         have hj_lt : j < p ^ m - 1 := by
-          rw [hord, ht, mul_comm] at hr_lt
+          rw [hj, hord, ht, mul_comm] at hr_lt
           exact Nat.lt_of_mul_lt_mul_left hr_lt
         refine ⟨⟨j, hj_lt⟩, Subtype.ext ?_⟩
-        simpa [u] using congrArg Units.val hgr
+        rw [← hj]; simpa [u] using congrArg Units.val hgr
     rw [← Fintype.card_of_bijective hbij, Fintype.card_fin]
   -- Now add the zero element 0 ∈ fixedSubfield F p m
   have hsplit : Fintype.card (fixedSubfield F p m) =
@@ -832,8 +837,9 @@ lemma isPlanar_do_monomial_iff {F : Type*} [Field F] [Fintype F]
     {p n i j : ℕ} (hp : p.Prime) (hp3 : 3 ≤ p) (hn : 1 ≤ n)
     (hcard : Fintype.card F = p ^ n) (hij : i ≤ j) :
     IsPlanar (fun x : F => x ^ (p ^ i + p ^ j)) ↔ Odd (n / Nat.gcd (j - i) n) := by
-  haveI : Fact p.Prime := ⟨hp⟩
-  haveI : CharP F p := charP_of_card_eq_prime_pow hp hn hcard
+  classical
+  have : Fact p.Prime := ⟨hp⟩
+  have : CharP F p := charP_of_card_eq_prime_pow hp hn hcard
   have hodd_p : Odd p := hp.odd_of_ne_two (by omega)
   have hpn_pos : 2 ≤ p ^ n := le_trans hp.two_le (by simpa using Nat.pow_le_pow_right hp.pos hn)
   -- Helper: (x + a)^(p^i + p^j) - x^(p^i + p^j) - a^(p^i + p^j) = a^(p^i) x^(p^j) + a^(p^j) x^(p^i)
@@ -866,8 +872,9 @@ lemma isPlanar_do_monomial_iff {F : Type*} [Field F] [Fintype F]
               _ = -y := by ring
           rw [hyj, hyp, hodd_p.pow.neg_pow]
           ring
-        rw [one_pow, one_mul, one_mul, hsum0] at hlin
-        rw [zero_add, zero_pow (by positivity), sub_zero]
+        simp only [one_pow, one_mul] at hlin
+        rw [hsum0] at hlin
+        rw [zero_add, zero_pow (by positivity), sub_zero, one_pow]
         linear_combination hlin
       exact hy0 (hbij.1 h1)
     · intro hno a ha
@@ -906,7 +913,7 @@ lemma isPlanar_do_monomial_iff {F : Type*} [Field F] [Fintype F]
       have hfr : (y ^ (p ^ (j - i)) + y) ^ (p ^ i) = 0 := by
         rw [add_pow_char_pow, ← pow_mul, ← pow_add, Nat.sub_add_cancel hij]
         exact hdiv
-      have hy_neg : y ^ (p ^ (j - i)) + y = 0 := pow_eq_zero hfr
+      have hy_neg : y ^ (p ^ (j - i)) + y = 0 := eq_zero_of_pow_eq_zero hfr
       have hy_pow : y ^ (p ^ (j - i) - 1) = -1 := by
         have h1p : 1 ≤ p ^ (j - i) := Nat.one_le_pow _ p hp.pos
         apply mul_right_cancel₀ hy0
@@ -927,10 +934,7 @@ lemma isPlanar_do_monomial_iff {F : Type*} [Field F] [Fintype F]
       induction a, b using Nat.gcd.induction with
       | H0 b => simp
       | H1 a b ha ih =>
-          rw [Nat.gcd_rec, ← ih, Nat.gcd_comm]
-          congr 1
-          -- Show (p^b - 1) % (p^a - 1) = p^(b % a) - 1? Better: Nat.gcd (p^a - 1) (p^b - 1) = Nat.gcd (p^a - 1) (p^(b % a) - 1)
-          -- Let's prove via `p^b - 1 = p^(b % a) * (p^(a * (b/a)) - 1) + (p^(b % a) - 1)`!
+          rw [Nat.gcd_rec a b, ← ih, Nat.gcd_comm (p ^ (b % a) - 1)]
           have hb_eq : p ^ b - 1 = (p ^ (b % a) - 1) + p ^ (b % a) * (p ^ (a * (b / a)) - 1) := by
             have h1 : 1 ≤ p ^ (b % a) := Nat.one_le_pow _ p hp.pos
             have h2 : 1 ≤ p ^ (a * (b / a)) := Nat.one_le_pow _ p hp.pos
@@ -988,7 +992,7 @@ lemma isPlanar_do_monomial_iff {F : Type*} [Field F] [Fintype F]
   rw [← hgcd_pow]
   obtain ⟨gen, hgen⟩ := IsCyclic.exists_generator (α := Fˣ)
   have hord : orderOf gen = p ^ n - 1 := by
-    rw [orderOf_eq_card_of_forall_mem_zpowers hgen, Fintype.card_units, hcard]
+    rw [orderOf_eq_card_of_forall_mem_zpowers hgen, Nat.card_eq_fintype_card, Fintype.card_units, hcard]
   have hneg1_ne : (-1 : F) ≠ 1 := by
     intro h
     have h2 : (2 : F) = 0 := by linear_combination -h
@@ -1004,7 +1008,7 @@ lemma isPlanar_do_monomial_iff {F : Type*} [Field F] [Fintype F]
   have hgenM : (gen ^ M : Fˣ) = Units.mk0 (-1 : F) (neg_ne_zero.mpr one_ne_zero) := by
     have hsq : ((gen ^ M : Fˣ) : F) ^ 2 = 1 := by
       have h1 : (gen ^ M) ^ 2 = 1 := by rw [← pow_mul, mul_comm, h2M, ← hord, pow_orderOf_eq_one]
-      exact_mod_cast congrArg Units.val h1
+      simpa using congrArg Units.val h1
     rcases sq_eq_one_iff.mp hsq with h1 | hm1
     · exfalso
       have hgu : gen ^ M = 1 := Units.ext h1
@@ -1026,31 +1030,29 @@ lemma isPlanar_do_monomial_iff {F : Type*} [Field F] [Fintype F]
     by_contra hev
     have h2dvd : 2 ∣ (p ^ n - 1) / D := by omega
     rcases h2dvd with ⟨q, hq⟩
-    -- Then D ∣ M! Since D = gcd(p^k - 1, p^n - 1), Bezout gives a*(p^k - 1) ≡ D (mod p^n - 1)
     have hD_dvd_M : D ∣ M := by
-      have h1 : 2 * M = D * (2 * q) := by
+      have h1 : 2 * M = 2 * (D * q) := by
         calc 2 * M = p ^ n - 1 := h2M
           _ = D * ((p ^ n - 1) / D) := (Nat.mul_div_cancel' hD_dvd_qn).symm
           _ = D * (2 * q) := by rw [hq]
+          _ = 2 * (D * q) := by ring
       exact ⟨q, by omega⟩
     rcases hD_dvd_M with ⟨s, hs⟩
-    -- Use Bezout's identity for D = gcd(p^k - 1, p^n - 1)
     have hbez := Nat.gcd_eq_gcd_ab (p ^ k - 1) (p ^ n - 1)
     set a := Nat.gcdA (p ^ k - 1) (p ^ n - 1)
     set b := Nat.gcdB (p ^ k - 1) (p ^ n - 1)
-    -- Let y = (gen ^ (a * s) : Fˣ)
     let yU : Fˣ := gen ^ (a * (s : ℤ))
     have hyU_pow : yU ^ (p ^ k - 1) = Units.mk0 (-1 : F) (neg_ne_zero.mpr one_ne_zero) := by
       rw [← hgenM]
       show (gen ^ (a * (s : ℤ))) ^ (p ^ k - 1) = gen ^ M
       rw [← zpow_natCast, ← zpow_mul, ← zpow_natCast]
       have hexp : a * (s : ℤ) * ((p ^ k - 1 : ℕ) : ℤ) =
-          (M : ℤ) + (-b * (s : ℤ)) * (orderOf gen : ℤ) := by
+          (M : ℤ) + (orderOf gen : ℤ) * (-b * (s : ℤ)) := by
         have hM : (M : ℤ) = (D : ℤ) * (s : ℤ) := by exact_mod_cast hs
         have hD : (D : ℤ) = ((p ^ k - 1 : ℕ) : ℤ) * a + ((p ^ n - 1 : ℕ) : ℤ) * b := hbez
         rw [hM, hD, hord]; ring
       rw [hexp, zpow_add, zpow_mul, zpow_natCast, pow_orderOf_eq_one, one_zpow, mul_one]
-    exact hno yU.1 yU.ne_zero (by exact_mod_cast congrArg Units.val hyU_pow)
+    exact hno yU.1 yU.ne_zero (by simpa using congrArg Units.val hyU_pow)
   · intro hodd_q y hy0 hy_eq
     let u : Fˣ := Units.mk0 y hy0
     obtain ⟨c, hc⟩ := Subgroup.mem_zpowers_iff.mp (hgen u)
@@ -1061,10 +1063,11 @@ lemma isPlanar_do_monomial_iff {F : Type*} [Field F] [Fintype F]
       have h1 : gen ^ (c * ((p ^ k - 1 : ℕ) : ℤ) - (M : ℤ)) = 1 := by
         rw [zpow_sub, hpow_eq, mul_inv_cancel]
       have hz : (orderOf gen : ℤ) ∣ c * ((p ^ k - 1 : ℕ) : ℤ) - (M : ℤ) := by
-        set z := c * ((p ^ k - 1 : ℕ) : ℤ) - (M : ℤ)
+        generalize c * ((p ^ k - 1 : ℕ) : ℤ) - (M : ℤ) = z at h1 ⊢
         cases z with
         | ofNat m =>
-            rcases orderOf_dvd_of_pow_eq_one (by simpa using h1) with ⟨t, ht⟩
+            have hm : gen ^ m = 1 := by simpa using h1
+            rcases orderOf_dvd_of_pow_eq_one hm with ⟨t, ht⟩
             exact ⟨(t : ℤ), by exact_mod_cast ht⟩
         | negSucc m =>
             have h1' : (gen ^ (m + 1))⁻¹ = 1 := by simpa [zpow_negSucc] using h1
@@ -1072,7 +1075,6 @@ lemma isPlanar_do_monomial_iff {F : Type*} [Field F] [Fintype F]
             exact ⟨-(t : ℤ), by
               rw [Int.negSucc_eq, mul_neg, ← Nat.cast_mul, ← ht]; push_cast; ring⟩
       simpa [hord] using hz
-    -- Since D ∣ (p^n - 1) and D ∣ (p^k - 1), we get (D : ℤ) ∣ M!
     have hD_dvd_Mz : (D : ℤ) ∣ (M : ℤ) := by
       have h1 : (D : ℤ) ∣ ((p ^ n - 1 : ℕ) : ℤ) := by exact_mod_cast hD_dvd_qn
       have h2 : (D : ℤ) ∣ ((p ^ k - 1 : ℕ) : ℤ) := by exact_mod_cast Nat.gcd_dvd_left (p ^ k - 1) (p ^ n - 1)
@@ -1086,7 +1088,7 @@ lemma isPlanar_do_monomial_iff {F : Type*} [Field F] [Fintype F]
       apply Nat.div_eq_of_eq_mul_right hD_pos
       calc p ^ n - 1 = 2 * M := h2M.symm
         _ = 2 * (D * s) := by rw [hs]
-        _ = 2 * s * D := by ring
+        _ = D * (2 * s) := by ring
     rw [hq_even] at hodd_q
     rcases hodd_q with ⟨t, ht⟩
     omega

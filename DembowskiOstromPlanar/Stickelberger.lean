@@ -114,6 +114,7 @@ lemma exists_absTrace {F : Type*} [Field F] [Fintype F]
       (∀ x : F, ((tr x : ZMod p) : F) = ∑ i ∈ Finset.range n, x ^ (p ^ i)) ∧
       (∀ x : F, tr (x ^ p) = tr x) ∧
       (∃ z : F, tr z ≠ 0) := by
+  classical
   have hp : p.Prime := Fact.out
   have hq : ∀ x : F, x ^ (p ^ n) = x := by
     intro x
@@ -717,14 +718,14 @@ theorem planar_monomial_stickelberger_bound
   -- Construct field embedding ι : F →+* k and multiplicative Teichmüller lift ω : Fˣ →* O!
   obtain ⟨gen, hgen⟩ := IsCyclic.exists_generator (α := Fˣ)
   have hord_gen : orderOf gen = q - 1 := by
-    rw [orderOf_eq_card_of_forall_mem_zpowers hgen, Fintype.card_units, hcard]
+    rw [orderOf_eq_card_of_forall_mem_zpowers hgen, Nat.card_eq_fintype_card, Fintype.card_units, hcard]
   letI : Algebra (ZMod p) F := ZMod.algebra F p
   letI : Algebra (ZMod p) k := ZMod.algebra k p
   have hmin_dvd : minpoly (ZMod p) (gen : F) ∣ (X ^ (q - 1) - 1 : (ZMod p)[X]) := by
     apply minpoly.dvd
     have hpow : (gen : F) ^ (q - 1) = 1 := by
       have : gen ^ (q - 1) = 1 := by rw [← hord_gen, pow_orderOf_eq_one]
-      exact_mod_cast congrArg Units.val this
+      simpa using congrArg Units.val this
     simp [hpow]
   -- Over k, X^(q - 1) - 1 splits into ∏ i < q - 1, (X - (mkP ζq)^i), so minpoly has a root (mkP ζq)^c in k!
   have hmin_root : ∃ c : ℕ, c < q - 1 ∧ aeval ((mkP ζq) ^ c) (minpoly (ZMod p) (gen : F)) = 0 := by
@@ -1131,7 +1132,7 @@ theorem planar_monomial_stickelberger_bound
     have haux : ∀ s j : ℕ, digitSum p j = s → 1 ≤ j → j ≤ q - 2 → v (Gp j) = ρ ^ s := by
       intro s
       induction s using Nat.strong_induction_on with
-      | h s ih =>
+      | ind s ih =>
         intro j hjs hj1 hj2
         have hj_lt : j < p ^ n := by omega
         -- Pick an index i < n where digit j_i = (j / p^i) % p ≥ 1!
@@ -1591,7 +1592,7 @@ lemma eq_pow_add_pow_of_digitSum_eq_two {p n d : ℕ} (hp : 3 ≤ p) (hn : 1 ≤
             -- cleaner: x / p > 0 => digitSum > 0!
             have hpos_ds : ∀ y : ℕ, 1 ≤ y → 1 ≤ digitSum p y := by
               intro y; induction y using Nat.strong_induction_on with
-              | h y ihy =>
+              | ind y ihy =>
                   intro hy
                   rw [digitSum_eq (by omega) (by omega)]
                   by_cases hy0 : y % p = 0
@@ -1623,7 +1624,7 @@ lemma eq_pow_add_pow_of_digitSum_eq_two {p n d : ℕ} (hp : 3 ≤ p) (hn : 1 ≤
             by_contra hne
             have hpos_ds : ∀ y : ℕ, 1 ≤ y → 1 ≤ digitSum p y := by
               intro y; induction y using Nat.strong_induction_on with
-              | h y ihy =>
+              | ind y ihy =>
                   intro hy; rw [digitSum_eq (by omega) (by omega)]
                   by_cases hy0 : y % p = 0
                   · have := ihy (y / p) (Nat.div_lt_self hy (by omega)) (by have := (Nat.mod_add_div y p).symm; nlinarith); omega
