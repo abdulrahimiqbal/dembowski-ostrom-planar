@@ -205,6 +205,7 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
       have hB4 : P - (d0 + eps - 1) = P + 1 - d0 - eps := by omega
       have hB5 : P - (d1 + 1 - eps) = P - 1 - d1 + eps := by omega
       have h6 : 3 * 2 * (p - 1) = 3 * (2 * (p - 1)) := by ring
+      dsimp only [P] at hB4 hB5 hp0 hp1 hp2 ⊢
       rw [hB4] at hp1; rw [hB5] at hp2; rw [hdig_e]; omega
   -- Helper: convert pack6 P to pack12Z p (since P = p^2!)
   have hP_sq : (P : ℤ) = (p : ℤ) ^ 2 := by simp only [P]; push_cast; ring
@@ -844,7 +845,7 @@ theorem classification_n6_n12_arithmetic {p r d : ℕ} (hp : p.Prime) (hp7 : 7 �
         have hdiv := (Nat.mod_add_div w r).symm
         rw [hw_mod0, zero_add] at hdiv
         have hlt2 : w / r < 2 := by rw [Nat.div_lt_iff_lt_mul (by omega)]; omega
-        have : w / r = 0 ∨ w / r = 1 := by omega
+        have : w / r = 0 ∨ w / r = 1 := by set q := w / r; omega
         rcases this with h0 | h1
         · left; rw [h0] at hdiv; simpa using hdiv
         · right; rw [h1] at hdiv; simpa using hdiv
