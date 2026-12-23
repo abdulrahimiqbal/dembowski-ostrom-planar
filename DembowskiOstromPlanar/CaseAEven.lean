@@ -1,4 +1,4 @@
-import DembowskiOstromPlanar.ConjectureN3
+import DembowskiOstromPlanar.Basic
 
 /-!
 # Beierle–Beyne Case A for ALL Even Dimensions `n = 2m` (`m ≥ 2`, `p > 5`)

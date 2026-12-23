@@ -1116,16 +1116,16 @@ Unconditional classifications & \texttt{Stickelberger.lean} & \texttt{planar\_mo
 \end{table}
 
 \paragraph{\textbf{Axiom audit and independent verification.}}
-Automated continuous integration compiles the full library via
-\texttt{lake build DembowskiOstromPlanar} and executes
-\texttt{lake env lean CheckAxioms.lean}, which runs \texttt{\#print axioms}
-on all $26$ headline theorems listed in Table~\ref{tab:lean-map}. Every
-declaration depends exclusively on Lean~4's three standard axioms
-\texttt{[propext, Classical.choice, Quot.sound]}---with zero \texttt{sorryAx},
-zero \texttt{Lean.ofReduceBool} (no \texttt{native\_decide}), and zero custom
-axioms. Notice in particular that \texttt{planar\_monomial\_p6} and
-\texttt{planar\_monomial\_p12} prove the complete iff classification directly
-from \texttt{IsPlanar (fun x : F => x \^{} d)} with no external algebraic or
+Automated continuous integration builds \texttt{DembowskiOstromPlanar} via
+\texttt{lake build} and audits all $26$ headline theorems listed in
+Table~\ref{tab:lean-map} via \texttt{lake env lean CheckAxioms.lean}
+(\texttt{\#print axioms}). Every declaration depends exclusively on Lean~4's
+three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}---with
+zero \texttt{sorryAx}, zero \texttt{Lean.ofReduceBool} (no
+\texttt{native\_decide}), and zero custom axioms. Notice in particular that
+\texttt{planar\_monomial\_p6} and \texttt{planar\_monomial\_p12} prove the
+complete iff classification directly from
+\texttt{IsPlanar (fun x : F => x \^{} d)} with no external algebraic or
 number-theoretic assumptions whatsoever.
 In addition, the standalone Python script \texttt{scripts/verify\_all.py}
 independently stress-tests Theorem~\ref{thm:main1} across $7{,}202$ instances,

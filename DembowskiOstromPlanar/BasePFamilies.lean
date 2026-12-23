@@ -667,7 +667,7 @@ theorem family2_violates {p r t : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hr : 1 �
       simp [digitSum_lt hp.two_le (by omega : 2 < p), digitSum_one hp.two_le]
     have ht_lo : p + 1 ≤ t := by
       have hdiv := (Nat.mod_add_div t p).symm; rw [hC2] at hdiv
-      have : 1 ≤ t / p := by by_contra h0; have : t / p = 0 := by omega; omega
+      have : 1 ≤ t / p := by by_contra h0; have : t / p = 0 := Nat.eq_zero_of_not_pos h0; omega
       nlinarith
     have ht_hi : t ≤ P - p + 1 := by
       have hP_eq : P = p * (P / p) := (Nat.mul_div_cancel' (dvd_pow_self p (by omega))).symm

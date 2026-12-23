@@ -1,4 +1,5 @@
 import Mathlib
+import DembowskiOstromPlanar.ConjectureN3
 import DembowskiOstromPlanar.ClassificationN6N12
 
 /-!

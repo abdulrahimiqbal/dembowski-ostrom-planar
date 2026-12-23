@@ -448,7 +448,7 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
       linarith
     have hc1 : 1 ≤ c := by
       by_contra hc0
-      have : c = 0 := by omega
+      have : c = 0 := Nat.eq_zero_of_not_pos hc0
       nlinarith
     have ha_le1 : a ≤ t1 := min_le_left _ _
     have ha_le2 : a ≤ t2 := le_trans (min_le_right _ _) (min_le_left _ _)
@@ -566,7 +566,7 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
         linarith
       have hb2 : 2 ≤ b := by
         by_contra hb1
-        have : b ≤ 1 := by omega
+        have : b ≤ 1 := Nat.le_of_lt_succ (Nat.lt_of_not_ge hb1)
         nlinarith
       have ha_le1 : a ≤ t1 := min_le_left _ _
       have ha_le2 : a ≤ t2 := min_le_right _ _
@@ -656,7 +656,7 @@ theorem conjecture51_n3 {p d : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p)
     have hq_pos : 1 ≤ digitSum p d / (p - 1) := by
       have hdiv := (Nat.mod_add_div (digitSum p d) (p - 1)).symm
       by_contra h0
-      have : digitSum p d / (p - 1) = 0 := by omega
+      have : digitSum p d / (p - 1) = 0 := Nat.eq_zero_of_not_pos h0
       rw [this, mul_zero, add_zero, hmod_s] at hdiv
       exact hs_ne2 hdiv
     by_cases hq2 : 2 ≤ digitSum p d / (p - 1)

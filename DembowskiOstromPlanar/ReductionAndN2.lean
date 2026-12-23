@@ -28,8 +28,7 @@ theorem beierle_beyne_remark52_unique_obstruction {m r : ℕ}
   set a := (m - 1) / r
   set b := (m - 1) % r
   have hdiv : a * r + b = m - 1 := by
-    have := Nat.div_add_mod (m - 1) r
-    linarith
+    simpa [a, b, mul_comm] using Nat.div_add_mod (m - 1) r
   have hb_lt : b < r := Nat.mod_lt (m - 1) (by omega)
   have ha_ge : 2 ≤ a := by
     by_contra ha1
@@ -68,7 +67,7 @@ theorem conjecture51_not_two_mod {p n d : ℕ} (hp : p.Prime) (hn : 1 ≤ n)
     ViolatesStickelberger p n d := by
   -- For p = 2 or p = 3, the hypotheses are vacuous!
   by_cases hp2 : p = 2
-  · subst hp2; simp at hnot1
+  · subst hp2; simp [Nat.mod_one] at hnot1
   by_cases hp3 : p = 3
   · subst hp3
     have hmod : d % 2 = 0 ∨ d % 2 = 1 := by omega
@@ -122,12 +121,13 @@ theorem conjecture51_not_two_mod {p n d : ℕ} (hp : p.Prime) (hn : 1 ≤ n)
     have hdig_e : digitSum p R = n := by
       simpa [one_mul] using digitSum_repunit hp.two_le n 1 (by omega)
     rw [hstar, digitSum_pow_pred hp.two_le n, hdig_e]
-    have hlt : 3 < p := by omega
-    nlinarith
+    have h1 : n * 2 < n * (p - 1) := Nat.mul_lt_mul_of_pos_left (by omega) (by omega)
+    omega
   -- Case 2: (p + 3) / 2 ≤ r ≤ p - 2
   by_cases hrlarge : (p + 3) / 2 ≤ r
   · refine ⟨R, hR_pos, hR_le, ?_⟩
-    have hrR_pos : 1 ≤ r * R := by nlinarith
+    have hr_pos : 1 ≤ r := by omega
+    have hrR_pos : 1 ≤ r * R := Nat.one_le_mul hr_pos hR_pos
     have hrR_le : r * R ≤ p ^ n - 1 := by
       rw [← hR_mul]
       exact Nat.mul_le_mul_right R (le_of_lt hr_lt)
@@ -141,7 +141,11 @@ theorem conjecture51_not_two_mod {p n d : ℕ} (hp : p.Prime) (hn : 1 ≤ n)
     rw [hstar, hdig_ed, hdig_e]
     have h2r : p + 3 ≤ 2 * r := by
       rcases hodd with ⟨k, hk⟩; omega
-    nlinarith
+    have h1 : n * (p + 3) ≤ n * (2 * r) := Nat.mul_le_mul_left n h2r
+    have h2 : 2 * (n * r) = n * (2 * r) := by ring
+    have h3 : 2 * n + n * (p - 1) = n * (p + 1) := by zify [(by omega : 1 ≤ p)]; ring
+    have h4 : n * (p + 1) < n * (p + 3) := Nat.mul_lt_mul_of_pos_left (by omega) (by omega)
+    omega
   -- Case 3: 3 ≤ r ≤ (p - 1) / 2
   · have hr3 : 3 ≤ r := by omega
     have h2r_le : 2 * r ≤ p - 1 := by
@@ -149,11 +153,10 @@ theorem conjecture51_not_two_mod {p n d : ℕ} (hp : p.Prime) (hn : 1 ≤ n)
     set a := (p - 1) / r
     set b := (p - 1) % r
     have hdiv : a * r + b = p - 1 := by
-      have := Nat.div_add_mod (p - 1) r
-      linarith
+      simpa [a, b, mul_comm] using Nat.div_add_mod (p - 1) r
     have ha_pos : 1 ≤ a := by
       by_contra ha0
-      have : a = 0 := by omega
+      have : a = 0 := Nat.eq_zero_of_not_pos ha0
       have hb_lt : b < r := Nat.mod_lt (p - 1) (by omega)
       nlinarith
     have ha_lt : a < p - 1 := by nlinarith
@@ -202,9 +205,9 @@ theorem conjecture51_n2 {p d : ℕ} (hp : p.Prime)
     ViolatesStickelberger p 2 d := by
   by_cases hnot2 : d % (p - 1) ≠ 2 % (p - 1)
   · exact conjecture51_not_two_mod hp (by omega) hd1 hd2 hnot1 hnot2 hnothalf
-  · push_neg at hnot2
+  · push Not at hnot2
     by_cases hp2 : p = 2
-    · subst hp2; simp at hnot1
+    · subst hp2; simp [Nat.mod_one] at hnot1
     by_cases hp3 : p = 3
     · subst hp3
       have hhalf : ((3 + 1) / 2) % (3 - 1) = 0 := by norm_num
@@ -224,7 +227,7 @@ theorem conjecture51_n2 {p d : ℕ} (hp : p.Prime)
         (Nat.mod_add_div _ _).symm
       have hq_pos : 1 ≤ digitSum p d / (p - 1) := by
         by_contra hq0
-        have : digitSum p d / (p - 1) = 0 := by omega
+        have : digitSum p d / (p - 1) = 0 := Nat.eq_zero_of_not_pos hq0
         rw [this, mul_zero, add_zero, hmod_s] at hdiv
         exact hs_ne2 hdiv
       have : (p - 1) * 1 ≤ (p - 1) * (digitSum p d / (p - 1)) :=
