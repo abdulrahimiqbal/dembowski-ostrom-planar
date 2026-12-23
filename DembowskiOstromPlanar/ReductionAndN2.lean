@@ -127,7 +127,7 @@ theorem conjecture51_not_two_mod {p n d : ℕ} (hp : p.Prime) (hn : 1 ≤ n)
   by_cases hrlarge : (p + 3) / 2 ≤ r
   · refine ⟨R, hR_pos, hR_le, ?_⟩
     have hr_pos : 1 ≤ r := by omega
-    have hrR_pos : 1 ≤ r * R := Nat.one_le_mul hr_pos hR_pos
+    have hrR_pos : 1 ≤ r * R := Nat.mul_pos hr_pos hR_pos
     have hrR_le : r * R ≤ p ^ n - 1 := by
       rw [← hR_mul]
       exact Nat.mul_le_mul_right R (le_of_lt hr_lt)

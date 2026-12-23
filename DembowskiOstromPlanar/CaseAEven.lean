@@ -21,6 +21,16 @@ Theorem 1.4 (`n = 2^k`, in particular `n = 4` needed for our `n = 12` classifica
 
 namespace DembowskiOstromPlanar
 
+private lemma add_mul_lt_mul {a b c d : ℕ} (ha : a < c) (hb : b < d) :
+    a + c * b < c * d := by
+  have h1 : c * (b + 1) ≤ c * d := Nat.mul_le_mul_left c hb
+  have h2 : c * (b + 1) = c + c * b := by ring
+  omega
+
+private lemma add_mul_le_mul_pred {a b c : ℕ} (ha : a < c) (hb : b < c) :
+    a + c * b ≤ c * c - 1 :=
+  Nat.le_sub_one_of_lt (add_mul_lt_mul ha hb)
+
 /-- The integer `D(r, t, U)` of Beierle–Beyne (2025, eq. (4.3)) with `m = r + s + 2`:
 `D(r, t, U) = p^r (t + p U + p^(s+1)) + p^(m+r) ((p - t) + p (p^s - 1 - U))`. -/
 def bbD (p r s t U : ℕ) : ℕ :=
@@ -35,30 +45,33 @@ lemma bbD_pos_and_le {p r s t U : ℕ} (hp : 3 ≤ p) (ht1 : 1 ≤ t) (htp : t �
   have hps : 1 ≤ p ^ s := Nat.one_le_pow s p (by omega)
   have hpm : 1 ≤ p ^ m := Nat.one_le_pow m p (by omega)
   have hlo : p ^ r * (t + p * U + p ^ (s + 1)) < p ^ m := by
-    have h1 : t + p * U + p ^ (s + 1) ≤ (p - 1) + p * (p ^ s - 1) + p ^ (s + 1) := by nlinarith
-    have h2 : (p - 1) + p * (p ^ s - 1) + p ^ (s + 1) = 2 * p ^ (s + 1) - 1 := by
-      zify [hps, (by omega : 1 ≤ p), (by nlinarith : 1 ≤ 2 * p ^ (s + 1))]
-      rw [pow_succ']; push_cast; ring
-    have h3 : 2 * p ^ (s + 1) ≤ p ^ (s + 2) := by rw [pow_succ']; nlinarith
-    have h4 : p ^ r * p ^ (s + 2) = p ^ m := by rw [← pow_add]; congr 1; omega
-    nlinarith
+    have h1 : t + p * U < p ^ (s + 1) := by
+      rw [pow_succ']; exact add_mul_lt_mul (by omega) hU
+    have h2 : t + p * U + p ^ (s + 1) < p ^ (s + 2) := by
+      rw [pow_succ']
+      have : 2 * p ^ (s + 1) ≤ p * p ^ (s + 1) := Nat.mul_le_mul_right _ (by omega)
+      omega
+    have h4 : p ^ r * p ^ (s + 2) = p ^ m := (pow_add p r (s + 2)).symm
+    rw [← h4]
+    exact Nat.mul_lt_mul_of_pos_left h2 (by omega)
   have hhi : p ^ r * ((p - t) + p * (p ^ s - 1 - U)) < p ^ m := by
-    have h1 : (p - t) + p * (p ^ s - 1 - U) ≤ (p - 1) + p * (p ^ s - 1) := by nlinarith
-    have h2 : (p - 1) + p * (p ^ s - 1) = p ^ (s + 1) - 1 := by
-      zify [hps, (by omega : 1 ≤ p), (by nlinarith : 1 ≤ p ^ (s + 1))]
-      rw [pow_succ']; push_cast; ring
-    have h3 : p ^ (s + 1) ≤ p ^ (s + 2) := Nat.pow_le_pow_right (by omega) (by omega)
-    have h4 : p ^ r * p ^ (s + 2) = p ^ m := by rw [← pow_add]; congr 1; omega
-    nlinarith
+    have h1 : (p - t) + p * (p ^ s - 1 - U) < p ^ (s + 1) := by
+      rw [pow_succ']
+      exact add_mul_lt_mul (by omega) (Nat.lt_of_le_of_lt (Nat.sub_le _ _) (Nat.sub_lt hps Nat.one_pos))
+    have h2 : p ^ (s + 1) ≤ p ^ (s + 2) := Nat.pow_le_pow_right (by omega) (by omega)
+    have h4 : p ^ r * p ^ (s + 2) = p ^ m := (pow_add p r (s + 2)).symm
+    rw [← h4]
+    exact Nat.mul_lt_mul_of_pos_left (lt_of_lt_of_le h1 h2) (by omega)
   have h2m : p ^ (2 * m) = p ^ m * p ^ m := by rw [two_mul, pow_add]
   have hsplit : bbD p r s t U = p ^ r * (t + p * U + p ^ (s + 1)) +
       p ^ m * (p ^ r * ((p - t) + p * (p ^ s - 1 - U))) := by
     simp only [bbD, m]; rw [pow_add]; ring
   constructor
-  · rw [hsplit]; nlinarith
+  · rw [hsplit]
+    have : 1 ≤ p ^ r * (t + p * U + p ^ (s + 1)) := Nat.mul_pos (by omega) (by omega)
+    omega
   · rw [hsplit, h2m]
-    have h1 : p ^ r * ((p - t) + p * (p ^ s - 1 - U)) ≤ p ^ m - 1 := by omega
-    nlinarith
+    exact add_mul_le_mul_pred hlo hhi
 
 /-- Key congruence: `(p^m + 1) * bbD ≡ 2 * p^(m - 1) * (p^m + 1) [ZMOD p^(2m) - 1]`. -/
 lemma bbD_mul_pm_add_one {p r s t U : ℕ} (hp : 3 ≤ p) (ht1 : 1 ≤ t) (htp : t ≤ p - 1)
@@ -72,8 +85,8 @@ lemma bbD_mul_pm_add_one {p r s t U : ℕ} (hp : 3 ≤ p) (ht1 : 1 ≤ t) (htp :
   have hlo_hi : (p : ℤ) ^ r * ((t : ℤ) + (p : ℤ) * (U : ℤ) + (p : ℤ) ^ (s + 1)) +
       (p : ℤ) ^ r * (((p : ℤ) - (t : ℤ)) + (p : ℤ) * ((p : ℤ) ^ s - 1 - (U : ℤ))) =
       2 * (p : ℤ) ^ (r + s + 1) := by
-    have hpow : (p : ℤ) ^ (r + s + 1) = (p : ℤ) ^ r * (p : ℤ) ^ (s + 1) := by
-      rw [← pow_add]; congr 1; omega
+    have hpow : (p : ℤ) ^ (r + s + 1) = (p : ℤ) ^ r * (p : ℤ) ^ (s + 1) :=
+      pow_add (p : ℤ) r (s + 1)
     rw [hpow, pow_succ']; ring
   set A : ℤ := (p : ℤ) ^ r * ((t : ℤ) + (p : ℤ) * (U : ℤ) + (p : ℤ) ^ (s + 1))
   set B : ℤ := (p : ℤ) ^ r * (((p : ℤ) - (t : ℤ)) + (p : ℤ) * ((p : ℤ) ^ s - 1 - (U : ℤ)))
@@ -108,7 +121,7 @@ lemma bbD_mul_shift_congr {p r s t U t' u0 us Γ : ℕ} {δ h : ℤ}
     · zify [(by omega : 1 ≤ p), (by omega : 2 ≤ p)]; ring
   have ht1 : 1 ≤ t := by rcases ht with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> omega
   have htp : t ≤ p - 1 := by rcases ht with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> omega
-  have hpart1 := (bbD_mul_pm_add_one (by omega) ht1 htp hU).mul_left h
+  have hpart1 := (bbD_mul_pm_add_one (r := r) (by omega) ht1 htp hU).mul_left h
   set A : ℤ := (p : ℤ) ^ r * ((t : ℤ) + (p : ℤ) * (U : ℤ) + (p : ℤ) ^ (s + 1))
   set B : ℤ := (p : ℤ) ^ r * (((p : ℤ) - (t : ℤ)) + (p : ℤ) * ((p : ℤ) ^ s - 1 - (U : ℤ)))
   have hD_eq : (bbD p r s t U : ℤ) = A + (p : ℤ) ^ m * B := by
@@ -117,8 +130,8 @@ lemma bbD_mul_shift_congr {p r s t U t' u0 us Γ : ℕ} {δ h : ℤ}
     rw [pow_add]; push_cast; ring
   have hAB : A + B = 2 * (p : ℤ) ^ (r + s + 1) := by
     simp only [A, B]
-    have hpow : (p : ℤ) ^ (r + s + 1) = (p : ℤ) ^ r * (p : ℤ) ^ (s + 1) := by
-      rw [← pow_add]; congr 1; omega
+    have hpow : (p : ℤ) ^ (r + s + 1) = (p : ℤ) ^ r * (p : ℤ) ^ (s + 1) :=
+      pow_add (p : ℤ) r (s + 1)
     rw [hpow, pow_succ']; ring
   have hpart2 : (1 + ((p : ℤ) - 1) * (p : ℤ) ^ m) * (bbD p r s t U : ℤ) ≡
       ((p : ℤ) ^ r * ((t' : ℤ) + (p : ℤ) * (Γ : ℤ)) + ((p : ℤ) - (us : ℤ) - δ) * (p : ℤ) ^ (r + s + 1)) +
@@ -207,20 +220,21 @@ lemma digitSum_add_two_pow_pair {p s U j : ℕ} (hp : 5 ≤ p) (hU : U < p ^ s) 
   have hC_add : (p ^ s - 1 - U) + 2 * p ^ j =
       (p ^ j - 1 - Ulo) + p ^ j * ((p + 1 - uj) + p * (p ^ (s - 1 - j) - 1 - Uhi)) := by
     rw [hC_eq]
-    have : p - 1 - uj + 2 = p + 1 - uj := by omega
-    linarith
+    have h1 : (p - 1 - uj) + 2 = p + 1 - uj := by omega
+    rw [← h1]; ring
   have hU_add_lt : U + 2 * p ^ j < p ^ s := by
     rw [hU_add, hpow_split]
-    have h1 : (uj + 2) + p * Uhi < p * p ^ (s - 1 - j) := by nlinarith
-    nlinarith
+    exact add_mul_lt_mul hUlo_lt (add_mul_lt_mul (by omega) hUhi_lt)
+  have hClo_lt : p ^ j - 1 - Ulo < p ^ j :=
+    Nat.lt_of_le_of_lt (Nat.sub_le _ _) (Nat.sub_lt hpj Nat.one_pos)
   have hC_add_lt : (p ^ s - 1 - U) + 2 * p ^ j < p ^ s := by
     rw [hC_add, hpow_split]
-    have h1 : (p + 1 - uj) + p * (p ^ (s - 1 - j) - 1 - Uhi) < p * p ^ (s - 1 - j) := by nlinarith
-    nlinarith
+    exact add_mul_lt_mul hClo_lt
+      (add_mul_lt_mul (by omega) (Nat.lt_of_le_of_lt (Nat.sub_le _ _) (Nat.sub_lt hp_rem Nat.one_pos)))
   refine ⟨hU_add_lt, hC_add_lt, ?_⟩
   rw [hU_add, hC_add,
       digitSum_add_mul_pow (by omega) j _ _ hUlo_lt,
-      digitSum_add_mul_pow (by omega) j _ _ (by omega),
+      digitSum_add_mul_pow (by omega) j _ _ hClo_lt,
       digitSum_add_mul (by omega) (by omega),
       digitSum_add_mul (by omega) (by omega)]
   have hsum_lo := digitSum_add_sub_pow_pred (by omega) j Ulo hUlo_lt
@@ -251,7 +265,7 @@ lemma bb_finite_t_not_edge {p r s t U : ℕ} (hp : 5 ≤ p)
   have he_pos : 1 ≤ e := by omega
   have he_le : e ≤ p ^ (2 * m) - 1 := by
     have h2m : p ^ (2 * m) = p ^ m * p ^ m := by rw [two_mul, pow_add]
-    rw [h2m]; nlinarith
+    rw [h2m]; exact add_mul_le_mul_pred h_lt (by omega)
   have hdig_e : digitSum p e = (r + 1) * (p - 1) + 1 := by
     have he1 : h + 1 = p ^ (r + 1) := by omega
     rw [show e = (h + 1) + p ^ m * h from rfl, digitSum_add_mul_pow (by omega) m (h + 1) h h_lt,
@@ -261,27 +275,30 @@ lemma bb_finite_t_not_edge {p r s t U : ℕ} (hp : 5 ≤ p)
   set R_hi := (p ^ r - 1) + p ^ r * ((p - t + 1) + p * ((p ^ s - 1 - U) + p ^ s * (p - 2)))
   set R_val := R_lo + p ^ m * R_hi
   have hR_lo_lt : R_lo < p ^ m := by
-    have h1 : U + p ^ s * (p - 1) < p ^ (s + 1) := by rw [pow_succ']; nlinarith
+    have h1 : U + p ^ s * (p - 1) < p ^ (s + 1) := by
+      rw [pow_succ', mul_comm p]; exact add_mul_lt_mul hU (by omega)
     have h2 : (t + 1) + p * (U + p ^ s * (p - 1)) < p ^ (s + 2) := by
-      have : p ^ (s + 2) = p * p ^ (s + 1) := by rw [pow_succ']
-      nlinarith
-    have h3 : p ^ r * p ^ (s + 2) = p ^ m := by rw [← pow_add]; congr 1; omega
-    nlinarith
+      rw [pow_succ']; exact add_mul_lt_mul (by omega) h1
+    have h3 : p ^ r * p ^ (s + 2) = p ^ m := (pow_add p r (s + 2)).symm
+    rw [← h3]; exact add_mul_lt_mul (Nat.sub_lt hpr Nat.one_pos) h2
   have hR_hi_lt : R_hi < p ^ m := by
-    have h1 : (p ^ s - 1 - U) + p ^ s * (p - 2) < p ^ (s + 1) := by rw [pow_succ']; nlinarith
+    have h1 : (p ^ s - 1 - U) + p ^ s * (p - 2) < p ^ (s + 1) := by
+      rw [pow_succ', mul_comm p]
+      exact add_mul_lt_mul (Nat.lt_of_le_of_lt (Nat.sub_le _ _) (Nat.sub_lt hps Nat.one_pos)) (by omega)
     have h2 : (p - t + 1) + p * ((p ^ s - 1 - U) + p ^ s * (p - 2)) < p ^ (s + 2) := by
-      have : p ^ (s + 2) = p * p ^ (s + 1) := by rw [pow_succ']
-      nlinarith
-    have h3 : p ^ r * p ^ (s + 2) = p ^ m := by rw [← pow_add]; congr 1; omega
-    nlinarith
-  have hR_pos : 1 ≤ R_val := by nlinarith
+      rw [pow_succ']; exact add_mul_lt_mul (by omega) h1
+    have h3 : p ^ r * p ^ (s + 2) = p ^ m := (pow_add p r (s + 2)).symm
+    rw [← h3]; exact add_mul_lt_mul (Nat.sub_lt hpr Nat.one_pos) h2
+  have hR_pos : 1 ≤ R_val := by
+    have : 1 ≤ p ^ r * ((t + 1) + p * (U + p ^ s * (p - 1))) := Nat.mul_pos (by omega) (by omega)
+    omega
   have hR_le : R_val ≤ p ^ (2 * m) - 1 := by
     have h2m : p ^ (2 * m) = p ^ m * p ^ m := by rw [two_mul, pow_add]
-    rw [h2m]; nlinarith
+    rw [h2m]; exact add_mul_le_mul_pred hR_lo_lt hR_hi_lt
   have hmod : (e : ℤ) * (d : ℤ) ≡ (R_val : ℤ) [ZMOD ((p ^ (2 * m) - 1 : ℕ) : ℤ)] := by
     have h1 : (e : ℤ) * (d : ℤ) = (h : ℤ) * (((p ^ m + 1 : ℕ) : ℤ) * (d : ℤ)) + (d : ℤ) := by
       simp only [e]; push_cast; ring
-    have h2 := (bbD_mul_pm_add_one (by omega) (by omega) (by omega) hU).mul_left (h : ℤ)
+    have h2 := (bbD_mul_pm_add_one (p := p) (r := r) (s := s) (t := t) (U := U) (by omega) (by omega) (by omega) hU).mul_left (h : ℤ)
     have h3 : (e : ℤ) * (d : ℤ) ≡
         (h : ℤ) * (2 * (p : ℤ) ^ (r + s + 1) * ((p ^ m + 1 : ℕ) : ℤ)) + (d : ℤ)
         [ZMOD ((p ^ (2 * m) - 1 : ℕ) : ℤ)] := by
@@ -289,11 +306,11 @@ lemma bb_finite_t_not_edge {p r s t U : ℕ} (hp : 5 ≤ p)
     refine h3.trans ?_
     rw [Int.modEq_iff_dvd]
     refine ⟨1 - 2 * (p : ℤ) ^ r, ?_⟩
-    have hqm1 : ((p ^ (2 * m) - 1 : ℕ) : ℤ) = (p : ℤ) ^ (2 * m) - 1 := by zify [hp2m]; ring
+    have hqm1 : ((p ^ (2 * m) - 1 : ℕ) : ℤ) = (p : ℤ) ^ (2 * m) - 1 := by zify [hp2m]
     have hpow1 : (p : ℤ) ^ (2 * m) = (p : ℤ) ^ m * (p : ℤ) ^ m := by rw [two_mul, pow_add]
-    have hpow2 : (p : ℤ) ^ m = (p : ℤ) ^ (r + s + 1) * (p : ℤ) := by rw [← pow_succ]; congr 1
-    have hpow3 : (p : ℤ) ^ (r + s + 1) = (p : ℤ) ^ r * (p : ℤ) ^ (s + 1) := by
-      rw [← pow_add]; congr 1; omega
+    have hpow2 : (p : ℤ) ^ m = (p : ℤ) ^ (r + s + 1) * (p : ℤ) := by rw [← pow_succ]
+    have hpow3 : (p : ℤ) ^ (r + s + 1) = (p : ℤ) ^ r * (p : ℤ) ^ (s + 1) :=
+      pow_add (p : ℤ) r (s + 1)
     have hpow4 : (p : ℤ) ^ (s + 1) = (p : ℤ) * (p : ℤ) ^ s := by rw [pow_succ']
     have hpow5 : (p : ℤ) ^ (r + 1) = (p : ℤ) ^ r * (p : ℤ) := by rw [pow_succ]
     have hpow6 : (p : ℤ) ^ (r + s + 2 + r) = (p : ℤ) ^ m * (p : ℤ) ^ r := by rw [pow_add]
@@ -303,7 +320,7 @@ lemma bb_finite_t_not_edge {p r s t U : ℕ} (hp : 5 ≤ p)
           (by omega : 1 ≤ p), (by omega : 2 ≤ p)]
     rw [hpow1, hpow6, hpow2, hpow3, hpow4, hpow5]
     ring
-  have hd_bounds := bbD_pos_and_le (by omega) (by omega) (by omega) hU
+  have hd_bounds := bbD_pos_and_le (p := p) (r := r) (s := s) (t := t) (U := U) (by omega) (by omega) (by omega) hU
   have hstar : starOp p (2 * m) e d = R_val :=
     starOp_eq_of_int_modEq (by omega) (by omega) he_pos hd_bounds.1 hR_pos hR_le hmod
   have hdig_lo : digitSum p R_lo = r * (p - 1) + (t + 1) + digitSum p U + (p - 1) := by
@@ -353,23 +370,25 @@ lemma bb_finite_u_not_edge {p r s t U j : ℕ} (hp : 5 ≤ p) (hodd : Odd p)
   have hh_lt : h + 1 < p ^ m := by
     have h1 : (p ^ r - 1) + (half - 1) * p ^ r + 1 = half * p ^ r := by
       zify [hpr, (by omega : 1 ≤ half)]; ring
-    have h2 : half * p ^ r < p ^ (r + 1) := by rw [pow_succ']; nlinarith
+    have h2 : half * p ^ r < p ^ (r + 1) := by
+      rw [pow_succ']; exact Nat.mul_lt_mul_of_pos_right (by omega) (by omega)
     have h3 : p ^ (r + 1) ≤ p ^ (r + j + 2) := Nat.pow_le_pow_right (by omega) (by omega)
     have h4 : 2 * p ^ (r + j + 2) < p ^ m := by
       have h5 : p ^ (r + j + 2) ≤ p ^ (m - 1) := Nat.pow_le_pow_right (by omega) (by omega)
       have h6 : p ^ m = p * p ^ (m - 1) := by conv_lhs => rw [show m = (m - 1) + 1 by omega, pow_succ']
-      nlinarith
+      have h7 : 2 * p ^ (m - 1) < p * p ^ (m - 1) := Nat.mul_lt_mul_of_pos_right (by omega) (pow_pos (by omega) _)
+      omega
     omega
   have he_pos : 1 ≤ e := by omega
   have he_le : e ≤ p ^ (2 * m) - 1 := by
     have h2m : p ^ (2 * m) = p ^ m * p ^ m := by rw [two_mul, pow_add]
-    rw [h2m]; nlinarith
+    rw [h2m]; exact add_mul_le_mul_pred hh_lt (by omega)
   have hdig_e : digitSum p e = (r + 1) * (p - 1) + 1 := by
     have hh_form : h = (p ^ r - 1) + p ^ r * ((half - 1) + p ^ (j + 2)) := by
-      have : p ^ (r + j + 2) = p ^ r * p ^ (j + 2) := by rw [← pow_add]; congr 1; omega
+      have : p ^ (r + j + 2) = p ^ r * p ^ (j + 2) := pow_add p r (j + 2)
       simp only [h]; rw [this]; ring
     have hh1_form : h + 1 = p ^ r * (half + p ^ (j + 2)) := by
-      have : p ^ (r + j + 2) = p ^ r * p ^ (j + 2) := by rw [← pow_add]; congr 1; omega
+      have : p ^ (r + j + 2) = p ^ r * p ^ (j + 2) := pow_add p r (j + 2)
       simp only [h]; rw [this]; zify [hpr, (by omega : 1 ≤ half)]; ring
     have hdig_h : digitSum p h = r * (p - 1) + half := by
       rw [hh_form, digitSum_add_mul_pow (by omega) r _ _ (by omega), digitSum_pow_pred (by omega) r]
@@ -386,6 +405,7 @@ lemma bb_finite_u_not_edge {p r s t U j : ℕ} (hp : 5 ≤ p) (hodd : Odd p)
           digitSum_lt (by omega) (by omega), digitSum_one (by omega)]
     rw [show e = (h + 1) + p ^ m * h from rfl,
         digitSum_add_mul_pow (by omega) m (h + 1) h hh_lt, hdig_h1, hdig_h]
+    have : (r + 1) * (p - 1) = r * (p - 1) + (p - 1) := by ring
     omega
   have hpair := digitSum_add_two_pow_pair hp hU hj huj_lo huj_hi
   set U' := U + 2 * p ^ j
@@ -565,8 +585,7 @@ lemma bb_technical {p s U u0 : ℕ} (hp : 7 ≤ p) (hs : 1 ≤ s) (hU : U < p ^ 
     conv_lhs => rw [← Nat.sub_add_cancel hs, pow_succ']
   have hus_eq : us = U / p ^ (s - 1) := by
     apply Nat.mod_eq_of_lt
-    rw [Nat.div_lt_iff_lt_mul (by omega)]
-    rw [mul_comm, ← hpow_s]; exact hU
+    rw [Nat.div_lt_iff_lt_mul (by omega), ← hpow_s]; exact hU
   have hus_edge : us = 0 ∨ us = 1 ∨ us = p - 2 ∨ us = p - 1 := by
     have hmem := hedge (s - 1) (by omega)
     simpa only [Finset.mem_insert, Finset.mem_singleton] using hmem
@@ -589,16 +608,27 @@ lemma bb_technical {p s U u0 : ℕ} (hp : 7 ≤ p) (hs : 1 ≤ s) (hU : U < p ^ 
   -- Bounds on v: -p^s ≤ v ≤ 2*p^s - 1
   have hv_lo : -(p : ℤ) ^ s ≤ v := by
     rw [hv_form]
-    have h1 : (Urem : ℤ) ≤ (p : ℤ) ^ (s - 1) - 1 := by omega
+    have h1 : (Urem : ℤ) ≤ (p : ℤ) ^ (s - 1) - 1 := by
+      have : (Urem : ℤ) < (p : ℤ) ^ (s - 1) := by exact_mod_cast hUrem_lt
+      omega
     have h2 : (u0 : ℤ) ≤ (p : ℤ) - 2 := by rcases hu0 with rfl | rfl <;> omega
     have hpowz : (p : ℤ) ^ s = (p : ℤ) * (p : ℤ) ^ (s - 1) := by exact_mod_cast hpow_s
-    nlinarith
+    have hm : ((p : ℤ) - 2) * (Urem : ℤ) ≤ ((p : ℤ) - 2) * ((p : ℤ) ^ (s - 1) - 1) :=
+      mul_le_mul_of_nonneg_left h1 (by omega)
+    have hnn1 : 0 ≤ 2 * (us : ℤ) * (p : ℤ) ^ (s - 1) := by positivity
+    have hnn2 : 0 ≤ (p : ℤ) ^ (s - 1) := by positivity
+    linarith
   have hv_hi : v ≤ 2 * (p : ℤ) ^ s - 1 := by
     rw [hv_form]
     have h1 : (us : ℤ) ≤ (p : ℤ) - 1 := by omega
     have h2 : 1 ≤ (u0 : ℤ) := by rcases hu0 with rfl | rfl <;> omega
     have hpowz : (p : ℤ) ^ s = (p : ℤ) * (p : ℤ) ^ (s - 1) := by exact_mod_cast hpow_s
-    nlinarith
+    have hm : 2 * (us : ℤ) * (p : ℤ) ^ (s - 1) ≤ 2 * ((p : ℤ) - 1) * (p : ℤ) ^ (s - 1) := by
+      have : 2 * (us : ℤ) ≤ 2 * ((p : ℤ) - 1) := by omega
+      exact mul_le_mul_of_nonneg_right this (by positivity)
+    have hnn1 : 0 ≤ ((p : ℤ) - 2) * (Urem : ℤ) := mul_nonneg (by omega) (Nat.cast_nonneg _)
+    have hnn2 : 0 ≤ (p : ℤ) ^ (s - 1) := by positivity
+    linarith
   -- Choose δ ∈ {-1, 0, 1} so 0 ≤ v + δ * p^s < p^s!
   set δ : ℤ := if v < 0 then 1 else if (p : ℤ) ^ s ≤ v then -1 else 0
   have hδ_vals : δ = -1 ∨ δ = 0 ∨ δ = 1 := by
@@ -609,7 +639,9 @@ lemma bb_technical {p s U u0 : ℕ} (hp : 7 ≤ p) (hs : 1 ≤ s) (hU : U < p ^ 
     simp only [δ]; split_ifs <;> linarith
   set Γ := (v + δ * (p : ℤ) ^ s).toNat
   have hΓ_eq : v + δ * (p : ℤ) ^ s = (Γ : ℤ) := (Int.toNat_of_nonneg hΓ_lo).symm
-  have hΓ_lt : Γ < p ^ s := by omega
+  have hΓ_lt : Γ < p ^ s := by
+    have : (Γ : ℤ) < (p : ℤ) ^ s := by linarith
+    exact_mod_cast this
   -- Prove 0 < us + δ + 1 ≤ p - 1!
   have hus_lo : 0 < (us : ℤ) + δ + 1 := by
     by_cases h0 : us = 0
@@ -617,7 +649,8 @@ lemma bb_technical {p s U u0 : ℕ} (hp : 7 ≤ p) (hs : 1 ≤ s) (hU : U < p ^ 
       have hv_neg : v < 0 := by
         rw [hv_form, h0]
         have : 1 ≤ (u0 : ℤ) := by rcases hu0 with rfl | rfl <;> omega
-        nlinarith
+        have hnn : 0 ≤ ((p : ℤ) - 2) * (Urem : ℤ) := mul_nonneg (by omega) (Nat.cast_nonneg _)
+        linarith
       have hδ1 : δ = 1 := by simp [δ, hv_neg]
       rw [h0, hδ1]; norm_num
     · have : 1 ≤ (us : ℤ) := by omega
@@ -629,22 +662,29 @@ lemma bb_technical {p s U u0 : ℕ} (hp : 7 ≤ p) (hs : 1 ≤ s) (hU : U < p ^ 
     · -- us = p - 2: show v ≥ 0 so δ ≠ 1!
       have hv_nn : 0 ≤ v := by
         rw [hv_form, hp2]
-        have h1 : (Urem : ℤ) ≤ (p : ℤ) ^ (s - 1) - 1 := by omega
+        have h1 : (Urem : ℤ) ≤ (p : ℤ) ^ (s - 1) - 1 := by
+          have : (Urem : ℤ) < (p : ℤ) ^ (s - 1) := by exact_mod_cast hUrem_lt
+          omega
         have h2 : (u0 : ℤ) ≤ (p : ℤ) - 2 := by rcases hu0 with rfl | rfl <;> omega
-        have h3 : (p : ℤ) - 2 ≥ 5 := by omega
-        have h4 : (p : ℤ) ^ (s - 1) ≥ 1 := by exact_mod_cast hps1
-        -- 2*(p-2)*p^(s-1) - u0 - (p-2)*Urem ≥ (p-2)*p^(s-1) + (p-2) - (p-2) = (p-2)*p^(s-1) > 0!
-        nlinarith
+        have hm : ((p : ℤ) - 2) * (Urem : ℤ) ≤ ((p : ℤ) - 2) * ((p : ℤ) ^ (s - 1) - 1) :=
+          mul_le_mul_of_nonneg_left h1 (by omega)
+        have hnn : 0 ≤ ((p : ℤ) - 2) * (p : ℤ) ^ (s - 1) := mul_nonneg (by omega) (by positivity)
+        zify [(by omega : 2 ≤ p)]
+        linarith
       have hδ_ne1 : δ ≠ 1 := by simp only [δ]; split_ifs <;> omega
       rcases hδ_vals with h | h | h <;> omega
     · -- us = p - 1: show v ≥ p^s so δ = -1!
       have hv_big : (p : ℤ) ^ s ≤ v := by
         rw [hv_form, hp1]
-        have h1 : (Urem : ℤ) ≤ (p : ℤ) ^ (s - 1) - 1 := by omega
+        have h1 : (Urem : ℤ) ≤ (p : ℤ) ^ (s - 1) - 1 := by
+          have : (Urem : ℤ) < (p : ℤ) ^ (s - 1) := by exact_mod_cast hUrem_lt
+          omega
         have h2 : (u0 : ℤ) ≤ (p : ℤ) - 2 := by rcases hu0 with rfl | rfl <;> omega
         have hpowz : (p : ℤ) ^ s = (p : ℤ) * (p : ℤ) ^ (s - 1) := by exact_mod_cast hpow_s
-        -- 2*(p-1)*p^(s-1) - u0 - (p-2)*Urem ≥ 2*(p-1)*p^(s-1) - (p-2) - (p-2)*(p^(s-1)-1) = p*p^(s-1) = p^s!
-        nlinarith
+        have hm : ((p : ℤ) - 2) * (Urem : ℤ) ≤ ((p : ℤ) - 2) * ((p : ℤ) ^ (s - 1) - 1) :=
+          mul_le_mul_of_nonneg_left h1 (by omega)
+        zify [(by omega : 1 ≤ p)]
+        linarith
       have hδm1 : δ = -1 := by
         have hv_not_neg : ¬ v < 0 := by linarith [show (0 : ℤ) < (p : ℤ) ^ s by exact_mod_cast (by omega : 0 < p ^ s)]
         simp [δ, hv_not_neg, hv_big]
@@ -680,7 +720,7 @@ lemma bb_technical {p s U u0 : ℕ} (hp : 7 ≤ p) (hs : 1 ≤ s) (hU : U < p ^ 
       have hUrem0 : Urem = 0 := by simpa [Urem] using hUrem_lt
       rw [hv_form, hus1, hUrem0] at hv_neg
       rcases hu0 with rfl | rfl
-      · omega
+      · simp at hv_neg; omega
       · left; rfl
     · have hs2 : 2 ≤ s := by omega
       have hne0 : s - 1 ≠ 0 := by omega
@@ -698,33 +738,46 @@ lemma bb_technical {p s U u0 : ℕ} (hp : 7 ≤ p) (hs : 1 ≤ s) (hU : U < p ^ 
         have hup_eq : up = Urem / p ^ (s - 2) := by
           have h1 : U / p ^ (s - 2) = Urem / p ^ (s - 2) + p * (U / p ^ (s - 1)) := by
             have hdiv := (Nat.mod_add_div U (p ^ (s - 1))).symm
-            conv_lhs => rw [hdiv, hpow_s1, mul_assoc, Nat.add_mul_div_left _ _ (by omega)]
-            simp [Urem, mul_comm]
+            have hpow_s1' : p ^ (s - 1) = p ^ (s - 2) * p := by rw [hpow_s1, mul_comm]
+            conv_lhs => rw [hdiv, hpow_s1', mul_assoc, Nat.add_mul_div_left _ _ (pow_pos (by omega) (s - 2))]
+            simp [Urem]
           rw [show up = (U / p ^ (s - 2)) % p from rfl, h1, Nat.add_mul_mod_self_left]
           apply Nat.mod_eq_of_lt
-          rw [Nat.div_lt_iff_lt_mul (by omega)]
-          rw [mul_comm, ← hpow_s1]; exact hUrem_lt
+          rw [Nat.div_lt_iff_lt_mul (by omega), ← hpow_s1]; exact hUrem_lt
         have hdiv := (Nat.mod_add_div Urem (p ^ (s - 2))).symm
         have hrem_lt : Urem % p ^ (s - 2) < p ^ (s - 2) := Nat.mod_lt _ (by omega)
         rw [← hup_eq] at hdiv
-        nlinarith
+        have hmul : (up + 1) * p ^ (s - 2) = p ^ (s - 2) + p ^ (s - 2) * up := by ring
+        omega
       rcases hup_edge with h0 | h1 | hp2 | hp1
       · exfalso
         rw [h0] at hUrem_hi
-        rw [hv_form, hus1] at hv_neg
+        have hUrem_le : (Urem : ℤ) ≤ 2 * (p : ℤ) ^ (s - 2) - 1 := by
+          have : Urem < 2 * p ^ (s - 2) := by omega
+          have : (Urem : ℤ) < 2 * (p : ℤ) ^ (s - 2) := by exact_mod_cast this
+          omega
+        have hm : ((p : ℤ) - 2) * (Urem : ℤ) ≤ ((p : ℤ) - 2) * (2 * (p : ℤ) ^ (s - 2) - 1) :=
+          mul_le_mul_of_nonneg_left hUrem_le (by omega)
         have hpow_s1 : (p : ℤ) ^ (s - 1) = (p : ℤ) * (p : ℤ) ^ (s - 2) := by
           conv_lhs => rw [show s - 1 = (s - 2) + 1 by omega, pow_succ']
-        have h1 : (p : ℤ) ^ (s - 2) ≥ 1 := by exact_mod_cast Nat.one_le_pow (s - 2) p (by omega)
+        have h1' : (1 : ℤ) ≤ (p : ℤ) ^ (s - 2) := by exact_mod_cast Nat.one_le_pow (s - 2) p (by omega)
         have h2 : (u0 : ℤ) ≤ (p : ℤ) - 2 := by rcases hu0 with rfl | rfl <;> omega
-        nlinarith
+        rw [hv_form, hus1, hpow_s1] at hv_neg
+        linarith
       · exfalso
         rw [h1] at hUrem_hi
-        rw [hv_form, hus1] at hv_neg
+        have hUrem_le : (Urem : ℤ) ≤ 2 * (p : ℤ) ^ (s - 2) - 1 := by
+          have : Urem < 2 * p ^ (s - 2) := by omega
+          have : (Urem : ℤ) < 2 * (p : ℤ) ^ (s - 2) := by exact_mod_cast this
+          omega
+        have hm : ((p : ℤ) - 2) * (Urem : ℤ) ≤ ((p : ℤ) - 2) * (2 * (p : ℤ) ^ (s - 2) - 1) :=
+          mul_le_mul_of_nonneg_left hUrem_le (by omega)
         have hpow_s1 : (p : ℤ) ^ (s - 1) = (p : ℤ) * (p : ℤ) ^ (s - 2) := by
           conv_lhs => rw [show s - 1 = (s - 2) + 1 by omega, pow_succ']
-        have h1' : (p : ℤ) ^ (s - 2) ≥ 1 := by exact_mod_cast Nat.one_le_pow (s - 2) p (by omega)
+        have h1' : (1 : ℤ) ≤ (p : ℤ) ^ (s - 2) := by exact_mod_cast Nat.one_le_pow (s - 2) p (by omega)
         have h2 : (u0 : ℤ) ≤ (p : ℤ) - 2 := by rcases hu0 with rfl | rfl <;> omega
-        nlinarith
+        rw [hv_form, hus1, hpow_s1] at hv_neg
+        linarith
       · exact Or.inl hp2
       · exact Or.inr hp1
   -- Take the LEAST index j < s satisfying P(j)!
@@ -1133,7 +1186,7 @@ lemma bb_remaining_s0 {p r t : ℕ} (hp : 7 ≤ p) (hodd : Odd p)
   have hpr1 : 1 ≤ p ^ (r + 1) := Nat.one_le_pow (r + 1) p (by omega)
   have hpm : 1 ≤ p ^ m := Nat.one_le_pow m p (by omega)
   have hp2m : 1 ≤ p ^ (2 * m) := Nat.one_le_pow (2 * m) p (by omega)
-  have hd_bounds := bbD_pos_and_le (r := r) (s := 0) (U := 0) (by omega)
+  have hd_bounds := bbD_pos_and_le (p := p) (r := r) (s := 0) (t := t) (U := 0) (by omega)
     (by rcases ht with rfl | rfl <;> omega) (by rcases ht with rfl | rfl <;> omega) (by simp)
   rcases ht with rfl | rfl
   · set h := p ^ (r + 1) - 1 - half
@@ -1146,16 +1199,24 @@ lemma bb_remaining_s0 {p r t : ℕ} (hp : 7 ≤ p) (hodd : Odd p)
       omega
     have he_hi_lt : p - 1 + h < p ^ m := by
       have h1 : p ^ m = p * p ^ (r + 1) := by simp only [m]; rw [add_zero, pow_succ']
-      nlinarith
+      have h2 : 2 * p ^ (r + 1) ≤ p * p ^ (r + 1) := Nat.mul_le_mul_right _ (by omega)
+      have h3 : p ≤ p ^ (r + 1) := by simpa using Nat.pow_le_pow_right (by omega : 1 ≤ p) (by omega : 1 ≤ r + 1)
+      omega
     have he_pos : 1 ≤ e := by omega
     have he_le : e ≤ p ^ (2 * m) - 1 := by
       have h2m : p ^ (2 * m) = p ^ m * p ^ m := by rw [two_mul, pow_add]
-      rw [h2m]; nlinarith
+      rw [h2m]; exact add_mul_le_mul_pred he_lo_lt he_hi_lt
     have hdig_e : digitSum p e = (r + 1) * (p - 1) + 1 := by
       have hh1_eq : h + 1 = (half + 1) + p * (p ^ r - 1) := by
-        zify [hpr, hh_ge, (by omega : 1 ≤ p ^ (r + 1))]; rw [pow_succ']; push_cast; omega
+        simp only [h]
+        have h2hz : 2 * (half : ℤ) = (p : ℤ) - 1 := by
+          zify [(by omega : 1 ≤ p)] at h2half ⊢; exact_mod_cast h2half
+        zify [hpr, hpr1, (by omega : half ≤ p ^ (r + 1) - 1)]; rw [pow_succ']; push_cast; linarith
       have hph_eq : p - 1 + h = (half - 1) + p ^ (r + 1) := by
-        zify [hh_ge, (by omega : 1 ≤ p), (by omega : 1 ≤ half)]; omega
+        simp only [h]
+        have h2hz : 2 * (half : ℤ) = (p : ℤ) - 1 := by
+          zify [(by omega : 1 ≤ p)] at h2half ⊢; exact_mod_cast h2half
+        zify [hpr1, (by omega : half ≤ p ^ (r + 1) - 1), (by omega : 1 ≤ p), (by omega : 1 ≤ half)]; linarith
       have hdig_h1 : digitSum p (h + 1) = r * (p - 1) + half + 1 := by
         rw [hh1_eq, digitSum_add_mul (by omega) (by omega), digitSum_pow_pred (by omega) r]; ring
       have hdig_ph : digitSum p (p - 1 + h) = half := by
@@ -1166,33 +1227,37 @@ lemma bb_remaining_s0 {p r t : ℕ} (hp : 7 ≤ p) (hodd : Odd p)
         omega
       rw [show e = (h + 1) + p ^ m * (p - 1 + h) from rfl,
           digitSum_add_mul_pow (by omega) m (h + 1) (p - 1 + h) he_lo_lt, hdig_h1, hdig_ph]
+      have : (r + 1) * (p - 1) = r * (p - 1) + (p - 1) := by ring
       omega
     set R_lo := (p ^ r - 1) + p ^ r * (3 + p * (p - 2))
     set R_hi := (p ^ r - 1) + p ^ r * ((p - 1) + p * (p - 1))
     set R_val := R_lo + p ^ m * R_hi
     have hR_lo_lt : R_lo < p ^ m := by
       have hm_eq : p ^ m = p ^ r * (p * p) := by simp only [m]; rw [add_zero, ← sq, ← pow_add]
-      rw [hm_eq]; nlinarith
+      rw [hm_eq]; exact add_mul_lt_mul (Nat.sub_lt hpr Nat.one_pos) (add_mul_lt_mul (by omega) (by omega))
     have hR_hi_lt : R_hi < p ^ m := by
       have hm_eq : p ^ m = p ^ r * (p * p) := by simp only [m]; rw [add_zero, ← sq, ← pow_add]
-      rw [hm_eq]; nlinarith
-    have hR_pos : 1 ≤ R_val := by nlinarith
+      rw [hm_eq]; exact add_mul_lt_mul (Nat.sub_lt hpr Nat.one_pos) (add_mul_lt_mul (by omega) (by omega))
+    have hR_pos : 1 ≤ R_val := by
+      have : 1 ≤ p ^ r * (3 + p * (p - 2)) := Nat.mul_pos (by omega) (by omega)
+      omega
     have hR_le : R_val ≤ p ^ (2 * m) - 1 := by
       have h2m : p ^ (2 * m) = p ^ m * p ^ m := by rw [two_mul, pow_add]
-      rw [h2m]; nlinarith
+      rw [h2m]; exact add_mul_le_mul_pred hR_lo_lt hR_hi_lt
     have hmod : (e : ℤ) * (d : ℤ) ≡ (R_val : ℤ) [ZMOD ((p ^ (2 * m) - 1 : ℕ) : ℤ)] := by
       have hbase := bbD_mul_shift_congr (p := p) (r := r) (s := 0) (t := 1) (U := 0)
         (t' := 2) (u0 := 1) (us := 1) (Γ := 0) (δ := 0) (h := (h : ℤ))
         (by omega) (Or.inl ⟨rfl, rfl, rfl⟩) (by simp) (by simp)
       have hez : (e : ℤ) = (((p : ℤ) - 1 + (h : ℤ)) * (p : ℤ) ^ m + ((h : ℤ) + 1)) := by
-        zify [(by omega : 1 ≤ p)]; simp only [e]; push_cast; ring
+        simp only [e]; zify [(by omega : 1 ≤ p)]; ring
       rw [hez]
       refine hbase.trans ?_
       rw [Int.modEq_iff_dvd]
       refine ⟨1 - 2 * (p : ℤ) ^ r, ?_⟩
-      have hqm1 : ((p ^ (2 * m) - 1 : ℕ) : ℤ) = (p : ℤ) ^ (2 * m) - 1 := by zify [hp2m]; ring
+      have hqm1 : ((p ^ (2 * m) - 1 : ℕ) : ℤ) = (p : ℤ) ^ (2 * m) - 1 := by zify [hp2m]
       have h2hz : (2 * half : ℤ) = (p : ℤ) - 1 := by zify [(by omega : 1 ≤ p)] at h2half ⊢; exact_mod_cast h2half
-      have hhz : (h : ℤ) = (p : ℤ) ^ (r + 1) - 1 - (half : ℤ) := by zify [hh_ge, hpr1]; simp only [h]; omega
+      have hhz : (h : ℤ) = (p : ℤ) ^ (r + 1) - 1 - (half : ℤ) := by
+        simp only [h]; zify [hpr1, (by omega : half ≤ p ^ (r + 1) - 1)]
       have hpow1 : (p : ℤ) ^ (2 * m) = (p : ℤ) ^ m * (p : ℤ) ^ m := by rw [two_mul, pow_add]
       have hpow2 : (p : ℤ) ^ m = (p : ℤ) ^ (r + 1) * (p : ℤ) := by simp only [m]; rw [add_zero, pow_succ]
       have hpow3 : (p : ℤ) ^ (r + 1) = (p : ℤ) ^ r * (p : ℤ) := by rw [pow_succ]
@@ -1200,7 +1265,7 @@ lemma bb_remaining_s0 {p r t : ℕ} (hp : 7 ≤ p) (hodd : Odd p)
       simp only [R_val, R_lo, R_hi, m, add_zero]
       zify [hpr, (by omega : 1 ≤ p), (by omega : 2 ≤ p)]
       rw [hpow1, hpow2, hpow3]
-      linear_combination -((p : ℤ) ^ r * (p : ℤ) * (p : ℤ) + 1) * ((p : ℤ) ^ r * (p : ℤ)) * h2hz
+      linear_combination ((p : ℤ) ^ r * (p : ℤ) * (p : ℤ) + 1) * ((p : ℤ) ^ r * (p : ℤ)) * h2hz
     have hstar : starOp p (2 * m) e d = R_val :=
       starOp_eq_of_int_modEq (by omega) (by omega) he_pos hd_bounds.1 hR_pos hR_le hmod
     have hdig_lo : digitSum p R_lo = r * (p - 1) + 3 + (p - 2) := by
@@ -1216,7 +1281,9 @@ lemma bb_remaining_s0 {p r t : ℕ} (hp : 7 ≤ p) (hodd : Odd p)
     have hdig_R : digitSum p R_val = m * (p - 1) + (r + 1) * (p - 1) + 2 := by
       rw [show R_val = R_lo + p ^ m * R_hi from rfl,
           digitSum_add_mul_pow (by omega) m R_lo R_hi hR_lo_lt, hdig_lo, hdig_hi]
-      simp only [m]; omega
+      have h1 : m * (p - 1) = r * (p - 1) + 2 * (p - 1) := by simp only [m]; ring
+      have h2 : (r + 1) * (p - 1) = r * (p - 1) + (p - 1) := by ring
+      omega
     refine ⟨e, he_pos, he_le, ?_⟩
     rw [hstar, hdig_R, hdig_e]
     have : 2 * m * (p - 1) = 2 * (m * (p - 1)) := by ring
@@ -1235,10 +1302,10 @@ lemma bb_remaining_s0 {p r t : ℕ} (hp : 7 ≤ p) (hodd : Odd p)
     have he_pos : 1 ≤ e := by omega
     have he_le : e ≤ p ^ (2 * m) - 1 := by
       have h2m : p ^ (2 * m) = p ^ m * p ^ m := by rw [two_mul, pow_add]
-      rw [h2m]; nlinarith
+      rw [h2m]; exact add_mul_le_mul_pred he_lo_lt he_hi_lt
     have hdig_e : digitSum p e = r * (p - 1) + 3 := by
       have hh1_eq : h + 1 = 2 + p * (p ^ r - 1) := by
-        zify [hpr, hh_ge, (by omega : 1 ≤ p)]; rw [pow_succ']; push_cast; omega
+        simp only [h]; zify [hpr, hh_ge, (by omega : 1 ≤ p)]; rw [pow_succ']; push_cast; ring
       have hph_eq : p - 1 + h = p ^ (r + 1) := by omega
       rw [show e = (h + 1) + p ^ m * (p - 1 + h) from rfl,
           digitSum_add_mul_pow (by omega) m (h + 1) (p - 1 + h) he_lo_lt,
@@ -1249,21 +1316,23 @@ lemma bb_remaining_s0 {p r t : ℕ} (hp : 7 ≤ p) (hodd : Odd p)
     · set R_lo := (p - 1) + p * 4
       set R_hi := 2 + p * (p - 1)
       set R_val := R_lo + p ^ m * R_hi
-      have hR_lo_lt : R_lo < p ^ m := by simp only [m]; nlinarith
-      have hR_hi_lt : R_hi < p ^ m := by simp only [m]; nlinarith
+      have hR_lo_lt : R_lo < p ^ m := by
+        simp only [R_lo, m, add_zero]; rw [pow_two]; exact add_mul_lt_mul (by omega) (by omega)
+      have hR_hi_lt : R_hi < p ^ m := by
+        simp only [R_hi, m, add_zero]; rw [pow_two]; exact add_mul_lt_mul (by omega) (by omega)
       have hR_pos : 1 ≤ R_val := by omega
       have hR_le : R_val ≤ p ^ (2 * m) - 1 := by
         have h2m : p ^ (2 * m) = p ^ m * p ^ m := by rw [two_mul, pow_add]
-        rw [h2m]; nlinarith
+        rw [h2m]; exact add_mul_le_mul_pred hR_lo_lt hR_hi_lt
       have hmod : (e : ℤ) * (d : ℤ) ≡ (R_val : ℤ) [ZMOD ((p ^ (2 * m) - 1 : ℕ) : ℤ)] := by
         have hbase := bbD_mul_shift_congr (p := p) (r := 0) (s := 0) (t := p - 1) (U := 0)
           (t' := p - 2) (u0 := p - 2) (us := p - 2) (Γ := 0) (δ := 0) (h := (h : ℤ))
           (by omega) (Or.inr ⟨rfl, rfl, rfl⟩) (by simp) (by simp)
         have hez : (e : ℤ) = (((p : ℤ) - 1 + (h : ℤ)) * (p : ℤ) ^ m + ((h : ℤ) + 1)) := by
-          zify [(by omega : 1 ≤ p)]; simp only [e]; push_cast; ring
+          simp only [e]; zify [(by omega : 1 ≤ p)]; ring
         rw [hez]; refine hbase.trans ?_; rw [Int.modEq_iff_dvd]
         refine ⟨-1, ?_⟩
-        have hqm1 : ((p ^ (2 * m) - 1 : ℕ) : ℤ) = (p : ℤ) ^ (2 * m) - 1 := by zify [hp2m]; ring
+        have hqm1 : ((p ^ (2 * m) - 1 : ℕ) : ℤ) = (p : ℤ) ^ (2 * m) - 1 := by zify [hp2m]
         have hhz : (h : ℤ) = 1 := by simp only [h]; omega
         rw [hqm1, hhz]
         simp only [R_val, R_lo, R_hi, m]
@@ -1285,25 +1354,29 @@ lemma bb_remaining_s0 {p r t : ℕ} (hp : 7 ≤ p) (hodd : Odd p)
       set R_val := R_lo + p ^ m * R_hi
       have hR_lo_lt : R_lo < p ^ m := by
         have hm_eq : p ^ m = p ^ (r' + 1) * (p * p) := by simp only [m]; rw [add_zero, ← sq, ← pow_add]
-        rw [hm_eq]; nlinarith
+        rw [hm_eq]; exact add_mul_lt_mul (Nat.sub_lt hpr Nat.one_pos) (add_mul_lt_mul (by omega) (by omega))
       have hR_hi_lt : R_hi < p ^ m := by
         have hm_eq : p ^ m = p ^ (r' + 1) * (p * p) := by simp only [m]; rw [add_zero, ← sq, ← pow_add]
-        rw [hm_eq]; nlinarith
-      have hR_pos : 1 ≤ R_val := by nlinarith
+        have hsub2_lt : p ^ (r' + 1) - 2 < p ^ (r' + 1) :=
+          Nat.lt_of_le_of_lt (Nat.sub_le_sub_left (by omega : 1 ≤ 2) _) (Nat.sub_lt hpr Nat.one_pos)
+        rw [hm_eq]; exact add_mul_lt_mul hsub2_lt (add_mul_lt_mul (by omega) (by omega))
+      have hR_pos : 1 ≤ R_val := by
+        have : 1 ≤ p ^ (r' + 1) * ((p - 1) + p * 4) := Nat.mul_pos (by omega) (by omega)
+        omega
       have hR_le : R_val ≤ p ^ (2 * m) - 1 := by
         have h2m : p ^ (2 * m) = p ^ m * p ^ m := by rw [two_mul, pow_add]
-        rw [h2m]; nlinarith
+        rw [h2m]; exact add_mul_le_mul_pred hR_lo_lt hR_hi_lt
       have hmod : (e : ℤ) * (d : ℤ) ≡ (R_val : ℤ) [ZMOD ((p ^ (2 * m) - 1 : ℕ) : ℤ)] := by
         have hbase := bbD_mul_shift_congr (p := p) (r := r' + 1) (s := 0) (t := p - 1) (U := 0)
           (t' := p - 2) (u0 := p - 2) (us := p - 2) (Γ := 0) (δ := 0) (h := (h : ℤ))
           (by omega) (Or.inr ⟨rfl, rfl, rfl⟩) (by simp) (by simp)
         have hez : (e : ℤ) = (((p : ℤ) - 1 + (h : ℤ)) * (p : ℤ) ^ m + ((h : ℤ) + 1)) := by
-          zify [(by omega : 1 ≤ p)]; simp only [e]; push_cast; ring
+          simp only [e]; zify [(by omega : 1 ≤ p)]; ring
         rw [hez]; refine hbase.trans ?_; rw [Int.modEq_iff_dvd]
         refine ⟨1 - 2 * (p : ℤ) ^ (r' + 1), ?_⟩
-        have hqm1 : ((p ^ (2 * m) - 1 : ℕ) : ℤ) = (p : ℤ) ^ (2 * m) - 1 := by zify [hp2m]; ring
+        have hqm1 : ((p ^ (2 * m) - 1 : ℕ) : ℤ) = (p : ℤ) ^ (2 * m) - 1 := by zify [hp2m]
         have hhz : (h : ℤ) = (p : ℤ) ^ (r' + 2) - ((p : ℤ) - 1) := by
-          zify [hh_ge, (by omega : 1 ≤ p)]; simp only [h]; ring
+          simp only [h]; zify [hh_ge, (by omega : 1 ≤ p)]; ring
         have hpow1 : (p : ℤ) ^ (2 * m) = (p : ℤ) ^ m * (p : ℤ) ^ m := by rw [two_mul, pow_add]
         have hpow2 : (p : ℤ) ^ m = (p : ℤ) ^ (r' + 2) * (p : ℤ) := by simp only [m]; rw [add_zero, pow_succ]
         have hpow3 : (p : ℤ) ^ (r' + 2) = (p : ℤ) ^ (r' + 1) * (p : ℤ) := by rw [pow_succ]
@@ -1319,7 +1392,7 @@ lemma bb_remaining_s0 {p r t : ℕ} (hp : 7 ≤ p) (hodd : Odd p)
         starOp_eq_of_int_modEq (by omega) (by omega) he_pos hd_bounds.1 hR_pos hR_le hmod
       have hdig_lo : digitSum p R_lo = (r' + 1) * (p - 1) + (p - 1) + 4 := by
         simp only [R_lo]
-        rw [digitSum_add_mul_pow (by omega) (r' + 1) _ _ (by omega), digitSum_pow_pred (by omega),
+        rw [digitSum_add_mul_pow (by omega) (r' + 1) _ _ (Nat.sub_lt hpr Nat.one_pos), digitSum_pow_pred (by omega),
             digitSum_add_mul (by omega) (by omega), digitSum_lt (by omega) (by omega)]
         ring
       have hdig_hi : digitSum p R_hi = (r' + 1) * (p - 1) - 1 + 3 + (p - 1) := by
@@ -1330,14 +1403,16 @@ lemma bb_remaining_s0 {p r t : ℕ} (hp : 7 ≤ p) (hodd : Odd p)
           rw [hsub2, digitSum_add_mul (by omega) (by omega), digitSum_pow_pred (by omega) r']
           have : (r' + 1) * (p - 1) = r' * (p - 1) + (p - 1) := by ring
           omega
+        have hsub2_lt : p ^ (r' + 1) - 2 < p ^ (r' + 1) :=
+          Nat.lt_of_le_of_lt (Nat.sub_le_sub_left (by omega : 1 ≤ 2) _) (Nat.sub_lt hpr Nat.one_pos)
         simp only [R_hi]
-        rw [digitSum_add_mul_pow (by omega) (r' + 1) _ _ (by omega), hdig_sub2,
+        rw [digitSum_add_mul_pow (by omega) (r' + 1) _ _ hsub2_lt, hdig_sub2,
             digitSum_add_mul (by omega) (by omega), digitSum_lt (by omega) (by omega)]
         ring
       have hdig_R : digitSum p R_val = m * (p - 1) + (r' + 1) * (p - 1) + 6 := by
         rw [show R_val = R_lo + p ^ m * R_hi from rfl,
             digitSum_add_mul_pow (by omega) m R_lo R_hi hR_lo_lt, hdig_lo, hdig_hi]
-        have h1 : 1 ≤ (r' + 1) * (p - 1) := by nlinarith
+        have h1 : 1 ≤ (r' + 1) * (p - 1) := Nat.mul_pos (by omega) (by omega)
         have h2 : m = r' + 3 := by simp only [m]; omega
         rw [h2]; zify [h1, (by omega : 1 ≤ p)]; ring
       refine ⟨e, he_pos, he_le, ?_⟩
@@ -1368,8 +1443,8 @@ lemma bb_remaining_spos {p r s t U : ℕ} (hp : 7 ≤ p) (hodd : Odd p)
   have ht'_lo : 2 ≤ t' := by rcases ht_pair with ⟨_, h1, _⟩ | ⟨_, h1, _⟩ <;> omega
   have ht'_hi : t' ≤ p - 2 := by rcases ht_pair with ⟨_, h1, _⟩ | ⟨_, h1, _⟩ <;> omega
   have hu0_v : u0 = 1 ∨ u0 = p - 2 := by rcases ht_pair with ⟨_, _, h1⟩ | ⟨_, _, h1⟩ <;> omega
-  have hd_bounds := bbD_pos_and_le (by omega) (by rcases ht with rfl | rfl <;> omega)
-    (by rcases ht with rfl | rfl <;> omega) hU
+  have hd_bounds := bbD_pos_and_le (p := p) (r := r) (s := s) (t := t) (U := U) (by omega)
+    (by rcases ht with rfl | rfl <;> omega) (by rcases ht with rfl | rfl <;> omega) hU
   set us := (U / p ^ (s - 1)) % p
   obtain ⟨δ, Γ, hδ_v, hΓ_lt, hΓ_eq, hus_lo, hus_hi, hΓ_mid⟩ :=
     bb_technical hp hs hU hu0_v hedge
@@ -1915,13 +1990,16 @@ theorem beierle_beyne_caseA_even {p m j d : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) 
     have hpm1 : 1 ≤ p ^ (m - 1) := Nat.one_le_pow (m - 1) p hp.pos
     have hpow_m : p ^ m = p * p ^ (m - 1) := by
       conv_lhs => rw [← Nat.sub_add_cancel (by omega : 1 ≤ m), pow_succ']
-    have h2pm1_lt : 2 * p ^ (m - 1) < p ^ m - 1 := by nlinarith
+    have h2pm1_lt : 2 * p ^ (m - 1) < p ^ m - 1 := by
+      rw [hpow_m]
+      have : 3 * p ^ (m - 1) ≤ p * p ^ (m - 1) := Nat.mul_le_mul_right _ (by omega)
+      omega
     have hx_lt : x < p ^ (2 * m) - 1 := by
       by_contra hge
       have htop : x = p ^ (2 * m) - 1 := by omega
       subst htop
       have hdvd : p ^ m - 1 ∣ p ^ (2 * m) - 1 := by
-        rw [two_mul, pow_add]; simpa using Nat.sub_dvd_pow_sub_pow (p ^ m) 1 2
+        rw [mul_comm, pow_mul]; simpa using Nat.sub_dvd_pow_sub_pow (p ^ m) 1 2
       have h0 : (p ^ (2 * m) - 1) % (p ^ m - 1) = 0 := Nat.mod_eq_zero_of_dvd hdvd
       rw [Nat.ModEq, h0, Nat.mod_eq_of_lt h2pm1_lt] at hxmod
       omega
@@ -1935,16 +2013,20 @@ theorem beierle_beyne_caseA_even {p m j d : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) 
     have hx_split : x = A + B * p ^ m := by
       have := (Nat.mod_add_div x (p ^ m)).symm; simpa [A, B, mul_comm] using this
     have hAB_pos : 1 ≤ A + B := by
-      by_contra h0; have : A = 0 ∧ B = 0 := by omega
-      rw [hx_split, this.1, this.2] at hx1; simp at hx1
+      by_contra h0
+      have hAB0 : A + B = 0 := Nat.eq_zero_of_not_pos h0
+      have hA0 : A = 0 := (Nat.add_eq_zero_iff.mp hAB0).1
+      have hB0 : B = 0 := (Nat.add_eq_zero_iff.mp hAB0).2
+      rw [hx_split, hA0, hB0] at hx1; simp at hx1
     have hAB_lt : A + B < 2 * (p ^ m - 1) := by
       by_contra hge
       have : A = p ^ m - 1 ∧ B = p ^ m - 1 := by omega
       have htop : x = p ^ (2 * m) - 1 := by
         rw [hx_split, this.1, this.2]
         have h2m : p ^ (2 * m) = p ^ m * p ^ m := by rw [two_mul, pow_add]
-        zify [(by omega : 1 ≤ p ^ m), (by nlinarith : 1 ≤ p ^ (2 * m))]
-        rw [h2m]; push_cast; ring
+        rw [h2m]
+        have hpm2 : 1 ≤ p ^ m * p ^ m := Nat.mul_pos (by omega) (by omega)
+        zify [(by omega : 1 ≤ p ^ m), hpm2]; ring
       omega
     have hAB_mod : A + B ≡ 2 * p ^ (m - 1) [MOD p ^ m - 1] := by
       have hxAB : x ≡ A + B [MOD p ^ m - 1] := by
@@ -1959,10 +2041,17 @@ theorem beierle_beyne_caseA_even {p m j d : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) 
       rw [hAB_mod] at hdiv
       have hq_lt2 : (A + B) / (p ^ m - 1) < 2 := by
         rw [Nat.div_lt_iff_lt_mul (by omega)]; linarith
-      have hq01 : (A + B) / (p ^ m - 1) = 0 ∨ (A + B) / (p ^ m - 1) = 1 := by omega
+      have hq01 : (A + B) / (p ^ m - 1) = 0 ∨ (A + B) / (p ^ m - 1) = 1 := by
+        cases hq : (A + B) / (p ^ m - 1) with
+        | zero => left; rfl
+        | succ k =>
+          right
+          rw [hq] at hq_lt2
+          have : k = 0 := by omega
+          rw [this]
       rcases hq01 with hq0 | hq1
       · left; rw [hq0, mul_zero, add_zero] at hdiv; exact hdiv
-      · right; rw [hq1, mul_one, add_comm] at hdiv; exact hdiv
+      · right; rw [hq1, mul_one] at hdiv; rw [hdiv, add_comm]
     -- Split A and B at p^(m - 1)
     set Alo := A % p ^ (m - 1)
     set a := A / p ^ (m - 1)
@@ -1970,16 +2059,16 @@ theorem beierle_beyne_caseA_even {p m j d : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) 
     set b := B / p ^ (m - 1)
     have hAlo_lt : Alo < p ^ (m - 1) := Nat.mod_lt A (by omega)
     have hBlo_lt : Blo < p ^ (m - 1) := Nat.mod_lt B (by omega)
-    have ha_lt : a < p := by rw [Nat.div_lt_iff_lt_mul (by omega), mul_comm, ← hpow_m]; exact hA_lt
-    have hb_lt : b < p := by rw [Nat.div_lt_iff_lt_mul (by omega), mul_comm, ← hpow_m]; exact hB_lt
+    have ha_lt : a < p := by rw [Nat.div_lt_iff_lt_mul (by omega), ← hpow_m]; exact hA_lt
+    have hb_lt : b < p := by rw [Nat.div_lt_iff_lt_mul (by omega), ← hpow_m]; exact hB_lt
     have hA_eq : A = Alo + p ^ (m - 1) * a := (Nat.mod_add_div A (p ^ (m - 1))).symm
     have hB_eq : B = Blo + p ^ (m - 1) * b := (Nat.mod_add_div B (p ^ (m - 1))).symm
     rcases hAB_cases with hcase13 | hcase2
     · -- A + B = 2 * p^(m - 1): Case 1 or Case 3!
       by_cases hlo0 : Alo + Blo = 0
       · left
-        have hAlo0 : Alo = 0 := by omega
-        have hBlo0 : Blo = 0 := by omega
+        have hAlo0 : Alo = 0 := (Nat.add_eq_zero_iff.mp hlo0).1
+        have hBlo0 : Blo = 0 := (Nat.add_eq_zero_iff.mp hlo0).2
         have hab2 : a + b = 2 := by
           have h1 : (a + b) * p ^ (m - 1) = 2 * p ^ (m - 1) := by
             calc (a + b) * p ^ (m - 1) = A + B := by rw [hA_eq, hB_eq, hAlo0, hBlo0]; ring
@@ -1987,7 +2076,10 @@ theorem beierle_beyne_caseA_even {p m j d : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) 
           exact Nat.eq_of_mul_eq_mul_right (by omega) h1
         have h2m1 : p ^ (2 * m - 1) = p ^ (m - 1) * p ^ m := by
           rw [← pow_add]; congr 1; omega
-        have hab_c : (a = 2 ∧ b = 0) ∨ (a = 0 ∧ b = 2) ∨ (a = 1 ∧ b = 1) := by omega
+        have hab_c : (a = 2 ∧ b = 0) ∨ (a = 0 ∧ b = 2) ∨ (a = 1 ∧ b = 1) := by
+          generalize ha_v : a = av at hab2
+          generalize hb_v : b = bv at hab2
+          omega
         rcases hab_c with ⟨ha2, hb0⟩ | ⟨ha0, hb2⟩ | ⟨ha1, hb1⟩
         · left; rw [hx_split, hA_eq, hB_eq, hAlo0, hBlo0, ha2, hb0]; ring
         · right; left; rw [hx_split, hA_eq, hB_eq, hAlo0, hBlo0, ha0, hb2, h2m1]; ring
@@ -1998,12 +2090,27 @@ theorem beierle_beyne_caseA_even {p m j d : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) 
           have hsum_eq : (Alo + Blo) + (a + b) * p ^ (m - 1) = 2 * p ^ (m - 1) := by
             rw [hA_eq, hB_eq] at hcase13; linarith
           have hlo_lt2 : Alo + Blo < 2 * p ^ (m - 1) := by omega
-          have hab_le1 : a + b ≤ 1 := by nlinarith
-          have hab_ge1 : 1 ≤ a + b := by nlinarith
-          constructor <;> nlinarith
-        have hAlo_pos : 1 ≤ Alo := by omega
-        have hBlo_pos : 1 ≤ Blo := by omega
-        have hab01 : (a = 1 ∧ b = 0) ∨ (a = 0 ∧ b = 1) := by omega
+          have hab_le1 : a + b ≤ 1 := by
+            by_contra h2
+            have : 2 * p ^ (m - 1) ≤ (a + b) * p ^ (m - 1) := Nat.mul_le_mul_right _ (by omega)
+            omega
+          have hab_ge1 : 1 ≤ a + b := by
+            by_contra h0
+            have hzero : a + b = 0 := Nat.eq_zero_of_not_pos h0
+            rw [hzero, zero_mul, add_zero] at hsum_eq
+            omega
+          have hab1 : a + b = 1 := by omega
+          rw [hab1, one_mul] at hsum_eq
+          exact ⟨by omega, hab1⟩
+        have hAlo_pos : 1 ≤ Alo := by
+          by_contra h0; have : Alo = 0 := Nat.eq_zero_of_not_pos h0; omega
+        have hBlo_pos : 1 ≤ Blo := by
+          by_contra h0; have : Blo = 0 := Nat.eq_zero_of_not_pos h0; omega
+        have hab01 : (a = 1 ∧ b = 0) ∨ (a = 0 ∧ b = 1) := by
+          have hab1 := hlo_eq.2
+          generalize ha_v : a = av at hab1
+          generalize hb_v : b = bv at hab1
+          omega
         rcases hab01 with ⟨ha1, hb0⟩ | ⟨ha0, hb1⟩
         · obtain ⟨r, s, t, U, hrs, ht1, htp, hU, hAlo_form⟩ :=
             nat_padic_split hp.two_le (m - 1) Alo (by omega) hAlo_pos hAlo_lt
@@ -2027,10 +2134,13 @@ theorem beierle_beyne_caseA_even {p m j d : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) 
           exact bbD_violates hp hp7 ht1 htp hU
         · -- (a, b) = (0, 1): shift by p^m! x' = B + A * p^m ≡ p^m * x [MOD p^(2m) - 1]
           set x' := B + A * p ^ m
-          have hx'1 : 1 ≤ x' := by nlinarith
+          have hx'1 : 1 ≤ x' := by
+            have : A ≤ A * p ^ m := Nat.le_mul_of_pos_right A (by omega)
+            omega
           have hx'2 : x' ≤ p ^ (2 * m) - 1 := by
             have h2m : p ^ (2 * m) = p ^ m * p ^ m := by rw [two_mul, pow_add]
-            rw [h2m]; nlinarith
+            rw [h2m]; simp only [x']; rw [mul_comm A (p ^ m)]
+            exact add_mul_le_mul_pred hB_lt hA_lt
           have hshift : x' ≡ p ^ m * x [MOD p ^ (2 * m) - 1] := by
             have hdiff : p ^ m * x = x' + B * (p ^ (2 * m) - 1) := by
               have h2m : p ^ (2 * m) = p ^ m * p ^ m := by rw [two_mul, pow_add]
@@ -2068,7 +2178,19 @@ theorem beierle_beyne_caseA_even {p m j d : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) 
           zify [hpm1, (by omega : 1 ≤ p ^ m)] at hcase2 ⊢
           rw [hpow_m] at hcase2; push_cast at hcase2 ⊢; linarith
         have hlo_lt2 : Alo + Blo ≤ 2 * p ^ (m - 1) - 2 := by omega
-        constructor <;> nlinarith
+        have hab_le : a + b ≤ p + 1 := by
+          by_contra hgt
+          have : (p + 2) * p ^ (m - 1) ≤ (a + b) * p ^ (m - 1) := Nat.mul_le_mul_right _ (by omega)
+          have h1 : (p + 2) * p ^ (m - 1) = (p + 1) * p ^ (m - 1) + p ^ (m - 1) := by ring
+          omega
+        have hab_ge : p + 1 ≤ a + b := by
+          by_contra hlt
+          have : (a + b) * p ^ (m - 1) ≤ p * p ^ (m - 1) := Nat.mul_le_mul_right _ (by omega)
+          have h1 : (p + 1) * p ^ (m - 1) = p * p ^ (m - 1) + p ^ (m - 1) := by ring
+          omega
+        have hab_eq : a + b = p + 1 := by omega
+        rw [hab_eq] at hsum_eq
+        exact ⟨by omega, hab_eq⟩
       have hdig_x : digitSum p x = m * (p - 1) + 2 := by
         rw [hx_split, mul_comm B (p ^ m), digitSum_add_mul_pow hp.two_le m A B hA_lt,
             hA_eq, hB_eq,
@@ -2094,7 +2216,7 @@ theorem beierle_beyne_caseA_even {p m j d : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) 
   -- Show d' ≡ 2 * p^(m - 1) [MOD p^m - 1]
   have hd'_mod : d' ≡ 2 * p ^ (m - 1) [MOD p ^ m - 1] := by
     have hdvd : p ^ m - 1 ∣ p ^ (2 * m) - 1 := by
-      rw [two_mul, pow_add]; simpa using Nat.sub_dvd_pow_sub_pow (p ^ m) 1 2
+      rw [mul_comm, pow_mul]; simpa using Nat.sub_dvd_pow_sub_pow (p ^ m) 1 2
     have h1 : d' ≡ p ^ k * d [MOD p ^ m - 1] := Nat.ModEq.of_dvd hdvd hshift
     have h2 : p ^ k * d ≡ p ^ k * (2 * p ^ j) [MOD p ^ m - 1] := hmod.mul_left (p ^ k)
     have hpj_mod : p ^ j ≡ p ^ j0 [MOD p ^ m - 1] := by
@@ -2135,7 +2257,9 @@ theorem beierle_beyne_caseA_even {p m j d : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) 
       have h1 : p ^ a ≤ p ^ (2 * m - 1) := Nat.pow_le_pow_right hp.pos (by omega)
       have h2 : p ^ (2 * m) = p * p ^ (2 * m - 1) := by
         conv_lhs => rw [show 2 * m = (2 * m - 1) + 1 by omega, pow_succ']
-      nlinarith
+      have h3 : 2 * p ^ (2 * m - 1) < p * p ^ (2 * m - 1) :=
+        Nat.mul_lt_mul_of_pos_right (by omega) (pow_pos hp.pos _)
+      omega
     rcases hcase1 with hd'1 | hd'2 | hd'3
     · -- d' = 2 * p^(m - 1) => d = 2 * p^(m + j0)
       left; refine ⟨m + j0, by omega, ?_⟩
