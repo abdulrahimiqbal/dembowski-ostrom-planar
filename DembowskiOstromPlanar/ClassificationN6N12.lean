@@ -910,7 +910,8 @@ theorem classification_n6_n12_arithmetic {p r d : ℕ} (hp : p.Prime) (hp7 : 7 �
           · refine ⟨r, hd0_sh.trans ?_⟩
             have hmul : P ^ 3 * (1 + P ^ 4) = P ^ 3 + P * p ^ (6 * r) := by rw [h6r]; ring
             rw [hmul, ← h13, add_comm P (P ^ 3)]
-            exact (by simpa using hpow1.mul_left P).add_left (P ^ 3)
+            have hP_mod : P * p ^ (6 * r) ≡ P [MOD p ^ (6 * r) - 1] := by simpa using hpow1.mul_left P
+            exact hP_mod.add_left (P ^ 3)
           · refine ⟨4 * r, hd0_sh.trans ?_⟩
             have hmul : P ^ 3 * (P + P ^ 3) = P ^ 4 + p ^ (6 * r) := by rw [h6r]; ring
             rw [hmul]
