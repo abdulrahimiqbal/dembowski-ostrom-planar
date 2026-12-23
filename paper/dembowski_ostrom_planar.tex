@@ -928,8 +928,9 @@ the following three all-$r$ regimes:
   swapped). Taking $e = \Op_1(v)$, the pair $(d_0 + p^v - 1, P - d_0 + p^v - 1)$
   contributes $(r + v)(p - 1) + 1$, while in $(d_1 + p^v - 1, P - d_1 + p^v - 1)$
   the interior digit at position~$v$ absorbs the carry from the low $v$ digits
-  with zero overflow past position~$v$, contributing another $(r + v)(p - 1) + 1$.
-  Thus $\Delta = (3r + v)(p - 1) + 1 > 3r(p - 1)$.
+  with zero overflow past position~$v$, contributing $r(p - 1) + 1$.
+  Since $s_p(\Op_1(v)) = v(p - 1) + 1$, this yields
+  $\Delta = 3r(p - 1) + 1 > 3r(p - 1)$.
 \end{enumerate}
 \end{proposition}
 

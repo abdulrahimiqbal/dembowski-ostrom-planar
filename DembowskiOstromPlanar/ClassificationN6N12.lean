@@ -845,7 +845,7 @@ theorem classification_n6_n12_arithmetic {p r d : ℕ} (hp : p.Prime) (hp7 : 7 �
         have hdiv := (Nat.mod_add_div w r).symm
         rw [hw_mod0, zero_add] at hdiv
         have hlt2 : w / r < 2 := by rw [Nat.div_lt_iff_lt_mul (by omega)]; omega
-        have : w / r = 0 ∨ w / r = 1 := by set q := w / r; omega
+        have : w / r = 0 ∨ w / r = 1 := by generalize hq : w / r = q at hlt2 ⊢; omega
         rcases this with h0 | h1
         · left; rw [h0] at hdiv; simpa using hdiv
         · right; rw [h1] at hdiv; simpa using hdiv

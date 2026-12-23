@@ -216,7 +216,8 @@ theorem crt_reduction_3_mul_pow2 {P d : ℕ} (hP : 5 ≤ P)
   have hP3_eq : P ^ 3 = P * P ^ 2 := by ring
   have hP2_pos : 25 ≤ P ^ 2 := by rw [hP2_eq]; exact Nat.mul_le_mul hP hP
   have hP3_pos : 125 ≤ P ^ 3 := by rw [hP3_eq]; exact Nat.mul_le_mul hP hP2_pos
-  have hP6_pos : 2 ≤ P ^ 6 := le_trans (by omega) (by simpa using Nat.pow_le_pow_right (by omega : 1 ≤ P) (by omega : 1 ≤ 6))
+  have hP6_pos : 2 ≤ P ^ 6 :=
+    le_trans (by omega : 2 ≤ P) (by simpa using Nat.pow_le_pow_right (by omega : 1 ≤ P) (by omega : 1 ≤ 6))
   have h5P_le_P2 : 5 * P ≤ P ^ 2 := by rw [hP2_eq]; exact Nat.mul_le_mul_right P hP
   have h25P_le_P3 : 25 * P ≤ P ^ 3 := by
     have : P ^ 3 = P ^ 2 * P := by ring
@@ -326,7 +327,8 @@ theorem crt_reduction_3_mul_pow2 {P d : ℕ} (hP : 5 ≤ P)
     rw [Nat.ModEq, Nat.mod_eq_of_lt h1P_lt_P3] at hS_mod3
     rw [hS_mod3] at hdiv
     have hq_lt2 : S / (P ^ 3 - 1) < 2 := by rw [Nat.div_lt_iff_lt_mul (by omega)]; linarith
-    have hq01 : S / (P ^ 3 - 1) = 0 ∨ S / (P ^ 3 - 1) = 1 := by set q := S / (P ^ 3 - 1); omega
+    have hq01 : S / (P ^ 3 - 1) = 0 ∨ S / (P ^ 3 - 1) = 1 := by
+      generalize hq : S / (P ^ 3 - 1) = q at hq_lt2 ⊢; omega
     rcases hq01 with hq0 | hq1
     · left; rw [hq0, mul_zero, add_zero] at hdiv; exact hdiv
     · right; rw [hq1, mul_one] at hdiv; omega
@@ -438,7 +440,8 @@ theorem crt_reduction_3_mul_pow2 {P d : ℕ} (hP : 5 ≤ P)
         have hdiv := (Nat.mod_add_div S1 P).symm
         rw [hmod] at hdiv
         have hq_lt : S1 / P < 2 := by rw [Nat.div_lt_iff_lt_mul (by omega)]; omega
-        have hq : S1 / P = 0 ∨ S1 / P = 1 := by set q := S1 / P; omega
+        have hq : S1 / P = 0 ∨ S1 / P = 1 := by
+          generalize hq_eq : S1 / P = q at hq_lt ⊢; omega
         rcases hq with hq0 | hq1
         · left
           have hS1_1 : S1 = 1 := by rw [hq0] at hdiv; omega
@@ -460,7 +463,7 @@ theorem crt_reduction_3_mul_pow2 {P d : ℕ} (hP : 5 ≤ P)
             have h1 : (P - 1) * P + P = P ^ 2 := by zify [(by omega : 1 ≤ P)]; ring
             omega
           have hmodP2 : P ^ 2 % (P ^ 2 - 1) = 1 := by
-            conv_lhs => rw [show P ^ 2 = 1 + (P ^ 2 - 1) by omega]
+            conv_lhs => arg 1; rw [show P ^ 2 = 1 + (P ^ 2 - 1) by omega]
             rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega : 1 < P ^ 2 - 1)]
           rcases hXY_mod with h2 | h2P
           · exfalso
@@ -1126,8 +1129,8 @@ theorem family2_violates {p r t : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hr : 1 �
           have hp2 := digitSum_add_sub_pow_pred hp.two_le (r - v) t' ht'r
           dsimp only [P, pv, Prv] at *; omega
       · have h2t'_gt : Prv < 2 * t' := by
-          have hge : Prv ≤ 2 * t' :=
-            Nat.le_of_mul_le_mul_left (by have h1 : pv * (2 * t') = 2 * t := by rw [ht_eq]; ring; omega : pv * Prv ≤ pv * (2 * t')) (by omega)
+          have h1 : pv * (2 * t') = 2 * t := by rw [ht_eq]; ring
+          have hge : Prv ≤ 2 * t' := Nat.le_of_mul_le_mul_left (by omega : pv * Prv ≤ pv * (2 * t')) (by omega)
           omega
         have h2t'_ge : Prv + 2 ≤ 2 * t' := by
           have hne1 : 2 * t' ≠ Prv + 1 := by
@@ -1528,8 +1531,9 @@ theorem family3_violates {p r t : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hr : 1 �
     have hPrv_mod : Prv % p = 0 := Nat.mod_eq_zero_of_dvd (dvd_pow_self p (by omega))
     have h2t_ne_P : 2 * t ≠ P := by
       intro h
+      have h1' : pv * (2 * t') = 2 * t := by rw [ht_eq]; ring
       have h1 : 2 * t' = Prv :=
-        Nat.eq_of_mul_eq_mul_left (by omega : 0 < pv) (by have : pv * (2 * t') = 2 * t := by rw [ht_eq]; ring; omega)
+        Nat.eq_of_mul_eq_mul_left (by omega : 0 < pv) (by omega : pv * (2 * t') = pv * Prv)
       have h2t' : p ∣ 2 * t' := h1 ▸ dvd_pow_self p (by omega)
       rcases hp.dvd_mul.mp h2t' with h2 | h'
       · have := Nat.le_of_dvd (by omega) h2; omega
@@ -1644,9 +1648,9 @@ theorem family3_violates {p r t : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hr : 1 �
         have ht'1_mod : t' % p ≠ 1 := fun h => huseQ0 ⟨h, h2t⟩
         have h1mod : 1 % p = 1 := Nat.mod_eq_of_lt (by omega)
         have ht'2 : 2 ≤ t' := by
-        by_contra h
-        have ht'eq : t' = 1 := by omega
-        rw [ht'eq] at ht'1_mod; exact ht'1_mod h1mod
+          by_contra h
+          have ht'eq : t' = 1 := by omega
+          rw [ht'eq] at ht'1_mod; exact ht'1_mod h1mod
         have ht_ge_2pv : 2 * pv ≤ t := by
           have := Nat.mul_le_mul_left pv ht'2; rw [← ht_eq] at this; linarith
         have h2t'_lt : 2 * t' < Prv := by
@@ -1864,10 +1868,10 @@ theorem family4_op1_balanced {p r v0 v1 a b d2 : ℕ} (hp : 5 ≤ p) (hr : 1 ≤
           ↑(P - p ^ v0 * a + pv - 1) ↑(P - p ^ v1 * b + pv - 1) ↑(P - 1 - d2) [ZMOD (P : ℤ) ^ 6 - 1]
     refine (family4_op1_modEq hp hr hvm1 hvmr hd0_lt hd1_lt hd2_P).trans (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
     simp only [pack6Z, P, pv]
-    zify [(by omega : 1 ≤ p ^ v0 * a + pv), (by omega : 1 ≤ p ^ v1 * b + pv),
-          (by omega : p ^ v0 * a ≤ P), (by omega : p ^ v1 * b ≤ P),
-          (by omega : 1 ≤ P - p ^ v0 * a + pv), (by omega : 1 ≤ P - p ^ v1 * b + pv),
-          (by omega : d2 ≤ P - 1), (by omega : 1 ≤ P)]
+    zify [(by omega : 1 ≤ p ^ v0 * a + p ^ vm), (by omega : 1 ≤ p ^ v1 * b + p ^ vm),
+          (by omega : p ^ v0 * a ≤ p ^ r), (by omega : p ^ v1 * b ≤ p ^ r),
+          (by omega : 1 ≤ p ^ r - p ^ v0 * a + p ^ vm), (by omega : 1 ≤ p ^ r - p ^ v1 * b + p ^ vm),
+          (by omega : d2 ≤ p ^ r - 1), (by omega : 1 ≤ p ^ r)]
     ring
   · -- Zero carries on bottom vm digits in blocks 0, 1, 3, 4!
     have hsplit0 : p ^ v0 * a = pv * (p ^ (v0 - vm) * a) := by
@@ -1916,13 +1920,13 @@ theorem family4_op1_balanced {p r v0 v1 a b d2 : ℕ} (hp : 5 ≤ p) (hr : 1 ≤
 
 /-- Helper: if `1 ≤ x < p^r`, `¬ p ∣ x`, and digit `v` (`1 ≤ v < r`) of `x` satisfies
 `1 ≤ (x / p^v) % p ≤ p - 2`, then
-`s_p(x + p^v - 1) + s_p(p^r - x + p^v - 1) = (r + v) * (p - 1) + 1`. -/
+`s_p(x + p^v - 1) + s_p(p^r - x + p^v - 1) = r * (p - 1) + 1`. -/
 lemma digitSum_op1_interior_pair {p r v x : ℕ} (hp : 5 ≤ p) (hv : 1 ≤ v) (hvr : v < r)
     (hx1 : 1 ≤ x) (hxr : x < p ^ r) (hndvd : ¬ p ∣ x)
     (hlo : 1 ≤ (x / p ^ v) % p) (hhi : (x / p ^ v) % p ≤ p - 2) :
     x + p ^ v - 1 < p ^ r ∧
     p ^ r - x + p ^ v - 1 < p ^ r ∧
-    digitSum p (x + p ^ v - 1) + digitSum p (p ^ r - x + p ^ v - 1) = (r + v) * (p - 1) + 1 := by
+    digitSum p (x + p ^ v - 1) + digitSum p (p ^ r - x + p ^ v - 1) = r * (p - 1) + 1 := by
   set pv := p ^ v
   set lo := x % pv
   set xv := (x / pv) % p
@@ -2001,7 +2005,6 @@ lemma digitSum_op1_interior_pair {p r v x : ℕ} (hp : 5 ≤ p) (hv : 1 ≤ v) (
     calc v * (p - 1) + (p - 1) + (r - v - 1) * (p - 1)
         = (v + 1 + (r - v - 1)) * (p - 1) := by ring
       _ = r * (p - 1) := by congr 1; omega
-  have hrv : (r + v) * (p - 1) = r * (p - 1) + v * (p - 1) := by ring
   dsimp only [pv] at *; omega
 
 /-- **Family 4 Universal Sub-Theorem 3 (`v₀ ≥ 1, v₁ = 0` with `1 ≤ d_{1, v₀} ≤ p - 2`, and symmetric):**
@@ -2062,37 +2065,39 @@ theorem family4_op1_interior_digit {p r v d0 d1 d2 : ℕ} (hp : 5 ≤ p) (hr : 1
         _ = r * (p - 1) := by rw [Nat.add_sub_of_le (le_of_lt hvr)]
     have hrv : (r + v) * (p - 1) = r * (p - 1) + v * (p - 1) := by ring
     omega
-  have hpair_both : (d0 + pv - 1 < P ∧ P - d0 + pv - 1 < P ∧
-      digitSum p (d0 + pv - 1) + digitSum p (P - d0 + pv - 1) = (r + v) * (p - 1) + 1) ∧
-      (d1 + pv - 1 < P ∧ P - d1 + pv - 1 < P ∧
-      digitSum p (d1 + pv - 1) + digitSum p (P - d1 + pv - 1) = (r + v) * (p - 1) + 1) := by
+  have hpair_both : d0 + pv - 1 < P ∧ P - d0 + pv - 1 < P ∧
+      d1 + pv - 1 < P ∧ P - d1 + pv - 1 < P ∧
+      digitSum p (d0 + pv - 1) + digitSum p (P - d0 + pv - 1) +
+        (digitSum p (d1 + pv - 1) + digitSum p (P - d1 + pv - 1)) =
+      (r + v) * (p - 1) + r * (p - 1) + 2 := by
     rcases hcase with ⟨⟨h0a, h0b⟩, h1a, h1b, h1c⟩ | ⟨⟨h1a, h1b⟩, h0a, h0b, h0c⟩
-    · exact ⟨hval_pair d0 hd0_1 hd0_P h0a h0b,
-             digitSum_op1_interior_pair hp hv1 hvr hd1_1 hd1_P h1a h1b h1c⟩
-    · exact ⟨digitSum_op1_interior_pair hp hv1 hvr hd0_1 hd0_P h0a h0b h0c,
-             hval_pair d1 hd1_1 hd1_P h1a h1b⟩
+    · have h0 := hval_pair d0 hd0_1 hd0_P h0a h0b
+      have h1 := digitSum_op1_interior_pair hp hv1 hvr hd1_1 hd1_P h1a h1b h1c
+      exact ⟨h0.1, h0.2.1, h1.1, h1.2.1, by dsimp only [P, pv] at h0 h1 ⊢; omega⟩
+    · have h0 := digitSum_op1_interior_pair hp hv1 hvr hd0_1 hd0_P h0a h0b h0c
+      have h1 := hval_pair d1 hd1_1 hd1_P h1a h1b
+      exact ⟨h0.1, h0.2.1, h1.1, h1.2.1, by dsimp only [P, pv] at h0 h1 ⊢; omega⟩
   apply violates_blocks6 (e := e)
     (b0 := d0 + pv - 1) (b1 := d1 + pv - 1) (b2 := d2)
     (b3 := P - d0 + pv - 1) (b4 := P - d1 + pv - 1) (b5 := P - 1 - d2)
     (by omega) hr (by simp only [e, pack6]; omega)
     (pack6_le (by omega) hpv_lt (by omega) (by omega) (by omega) (by omega) (by omega))
     (by simp only [pack6]; omega)
-    hpair_both.1.1 hpair_both.2.1 hd2_P hpair_both.1.2.1 hpair_both.2.2.1 (by omega)
+    hpair_both.1 hpair_both.2.2.1 hd2_P hpair_both.2.1 hpair_both.2.2.2.1 (by omega)
     (by simp only [pack6]; omega)
   · change (e : ℤ) * ((pack6 P d0 d1 d2 (P - d0) (P - d1) (P - 1 - d2) : ℕ) : ℤ) ≡
         pack6Z (P : ℤ) ↑(d0 + pv - 1) ↑(d1 + pv - 1) ↑d2
           ↑(P - d0 + pv - 1) ↑(P - d1 + pv - 1) ↑(P - 1 - d2) [ZMOD (P : ℤ) ^ 6 - 1]
     refine (family4_op1_modEq hp hr hv1 hvr hd0_P hd1_P hd2_P).trans (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
     simp only [pack6Z, P, pv]
-    zify [(by omega : 1 ≤ d0 + pv), (by omega : 1 ≤ d1 + pv),
-          (by omega : d0 ≤ P), (by omega : d1 ≤ P),
-          (by omega : 1 ≤ P - d0 + pv), (by omega : 1 ≤ P - d1 + pv),
-          (by omega : d2 ≤ P - 1), (by omega : 1 ≤ P)]
+    zify [(by omega : 1 ≤ d0 + p ^ v), (by omega : 1 ≤ d1 + p ^ v),
+          (by omega : d0 ≤ p ^ r), (by omega : d1 ≤ p ^ r),
+          (by omega : 1 ≤ p ^ r - d0 + p ^ v), (by omega : 1 ≤ p ^ r - d1 + p ^ v),
+          (by omega : d2 ≤ p ^ r - 1), (by omega : 1 ≤ p ^ r)]
     ring
   · have hp2 := digitSum_add_sub_pow_pred (by omega) r d2 hd2_P
     rw [hdig_e]
-    have h0 := hpair_both.1.2.2
-    have h1 := hpair_both.2.2.2
+    have hsum := hpair_both.2.2.2.2
     have h3r : 3 * r * (p - 1) = 3 * (r * (p - 1)) := by ring
     have hrv : (r + v) * (p - 1) = r * (p - 1) + v * (p - 1) := by ring
     dsimp only [P] at *; omega
