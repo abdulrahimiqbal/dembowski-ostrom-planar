@@ -87,7 +87,10 @@ lemma choose_pow_mod_prime {p : ℕ} [Fact p.Prime] (i B : ℕ) :
     calc P1.natDegree ≤ Blo * (1 + X : (ZMod p)[X]).natDegree := natDegree_pow_le
       _ ≤ Blo * 1 := by
           have : (1 + X : (ZMod p)[X]).natDegree ≤ 1 := by
-            rw [add_comm]; exact natDegree_X_add_C_le (1 : ZMod p)
+            calc (1 + X : (ZMod p)[X]).natDegree
+                ≤ max (1 : (ZMod p)[X]).natDegree X.natDegree := natDegree_add_le _ _
+              _ ≤ max 0 1 := max_le_max (by simp) natDegree_X_le
+              _ = 1 := by simp
           exact Nat.mul_le_mul_left Blo this
       _ < p ^ i := by omega
   have hP1_c0 : P1.coeff 0 = 1 := by
@@ -108,9 +111,11 @@ lemma choose_pow_mod_prime {p : ℕ} [Fact p.Prime] (i B : ℕ) :
   rw [hexpand, coeff_add, coeff_add, coeff_add, hP1_cpi,
       hmul_zero (2 * p ^ i) _ hpi_lt2, hmul_zero (p ^ (i + 1)) _ hpi_lt1,
       zero_add, add_zero, add_zero]
-  rw [show (Bi : (ZMod p)[X]) = C (Bi : ZMod p) by simp, coeff_C_mul,
-      show (X ^ p ^ i * P1).coeff (p ^ i) = (X ^ p ^ i * P1).coeff (0 + p ^ i) by rw [zero_add],
-      coeff_X_pow_mul, hP1_c0, mul_one]
+  rw [show (Bi : (ZMod p)[X]) = C (Bi : ZMod p) by simp, coeff_C_mul]
+  have hpi_coeff : (X ^ p ^ i * P1).coeff (p ^ i) = 1 := by
+    have h0 : (X ^ p ^ i * P1).coeff (0 + p ^ i) = 1 := by rw [coeff_X_pow_mul, hP1_c0]
+    simpa using h0
+  rw [hpi_coeff, mul_one]
 
 /-- Self-contained absolute trace map `F →+ ZMod p` defined via `x ↦ ∑_{i < n} x^(p^i)`
 (ZERO Galois theory or `Algebra.trace` needed!). -/
@@ -274,13 +279,13 @@ lemma X_pow_sub_one_eq_prod {L : Type*} [Field L] {n : ℕ} (hn : 1 ≤ n)
   have hL_monic : (X ^ n - 1 : L[X]).Monic := monic_X_pow_sub_C 1 (by omega)
   have hR_deg : R.natDegree = n := by
     rw [natDegree_prod_of_monic _ _ fun i _ => monic_X_sub_C _]
-    simp [natDegree_X_sub_C]
+    simp only [natDegree_X_sub_C, Finset.sum_const, Finset.card_range, smul_eq_mul, mul_one]
   have hL_deg : (X ^ n - 1 : L[X]).natDegree = n := by
-    simpa using natDegree_X_pow_sub_C (n := n) (r := (1 : L))
+    simpa using natDegree_X_pow_sub_C (n := n) (a := (1 : L))
   have hdvd : R ∣ (X ^ n - 1 : L[X]) := by
     refine Finset.prod_dvd_of_coprime ?_ ?_
     · intro i hi j hj hij
-      exact isCoprime_X_sub_C_of_ne (fun h => hij (hz.injOn_pow (Finset.mem_range.mp hi) (Finset.mem_range.mp hj) h))
+      exact isCoprime_X_sub_C_of_ne (fun h => hij (hz.injOn_pow (Finset.mem_coe.mpr hi) (Finset.mem_coe.mpr hj) h))
     · intro i _
       rw [dvd_iff_isRoot, IsRoot.def, eval_sub, eval_pow, eval_X, eval_one,
           ← pow_mul, mul_comm, pow_mul, hz.pow_eq_one, one_pow, sub_self]
@@ -344,6 +349,775 @@ lemma sum_addChar_eq_zero_of_ne_one {G R : Type*} [AddGroup G] [Fintype G] [Comm
 
 /-! ## Section 2: Global Cyclotomic Valuation Proof of Stickelberger's Monomial Degree Bound -/
 
+/-- Left multiplication monotonicity in `WithZero (Multiplicative ℤ)`. -/
+private lemma wz_mul_le_left {a b c : WithZero (Multiplicative ℤ)} (hbc : b ≤ c) :
+    a * b ≤ a * c := by
+  by_cases ha : a = 0
+  · simp [ha]
+  by_cases hb : b = 0
+  · simp [hb]
+  by_cases hc : c = 0
+  · exfalso; rw [hc] at hbc; exact hb (le_antisymm hbc bot_le)
+  obtain ⟨a', rfl⟩ := WithZero.ne_zero_iff_exists.mp ha
+  obtain ⟨b', rfl⟩ := WithZero.ne_zero_iff_exists.mp hb
+  obtain ⟨c', rfl⟩ := WithZero.ne_zero_iff_exists.mp hc
+  rw [← WithZero.coe_mul, ← WithZero.coe_mul, WithZero.coe_le_coe,
+      ← Multiplicative.toAdd_le, toAdd_mul, toAdd_mul]
+  have hbc' : Multiplicative.toAdd b' ≤ Multiplicative.toAdd c' :=
+    Multiplicative.toAdd_le.mpr (WithZero.coe_le_coe.mp hbc)
+  omega
+
+/-- Left cancellation of multiplication inequality in `WithZero (Multiplicative ℤ)`. -/
+private lemma wz_le_of_mul_le_mul_left {a b c : WithZero (Multiplicative ℤ)}
+    (ha : a ≠ 0) (hle : a * b ≤ a * c) : b ≤ c := by
+  have := wz_mul_le_left (a := a⁻¹) hle
+  rwa [inv_mul_cancel_left₀ ha, inv_mul_cancel_left₀ ha] at this
+
+/-- Square injectivity in `WithZero (Multiplicative ℤ)`. -/
+private lemma wz_eq_of_sq_eq {x y : WithZero (Multiplicative ℤ)} (h : x ^ 2 = y ^ 2) :
+    x = y := by
+  by_cases hx : x = 0
+  · subst hx; simp only [zero_pow (by decide : 2 ≠ 0)] at h
+    exact (pow_eq_zero h.symm).symm
+  by_cases hy : y = 0
+  · subst hy; simp only [zero_pow (by decide : 2 ≠ 0)] at h
+    exact pow_eq_zero h
+  obtain ⟨x', rfl⟩ := WithZero.ne_zero_iff_exists.mp hx
+  obtain ⟨y', rfl⟩ := WithZero.ne_zero_iff_exists.mp hy
+  rw [← WithZero.coe_pow, ← WithZero.coe_pow, WithZero.coe_inj] at h
+  have h1 := congrArg Multiplicative.toAdd h
+  simp only [toAdd_pow, nsmul_eq_mul] at h1
+  exact congrArg WithZero.coe (Multiplicative.toAdd.injective (by omega))
+
+/-- Strict ultrametric triangle equality for any `WithZero (Multiplicative ℤ)`-valued valuation. -/
+private lemma val_add_of_lt {R : Type*} [CommRing R]
+    (v : Valuation R (WithZero (Multiplicative ℤ))) {x y : R} (hlt : v y < v x) :
+    v (x + y) = v x := by
+  apply le_antisymm
+  · exact le_trans (v.map_add x y) (max_le le_rfl (le_of_lt hlt))
+  · by_contra hlt2
+    have hlt' : v (x + y) < v x := lt_of_not_ge hlt2
+    have h1 : x = (x + y) + (-y) := by ring
+    have hle : v x ≤ max (v (x + y)) (v (-y)) := by
+      conv_lhs => rw [h1]
+      exact v.map_add _ _
+    rw [Valuation.map_neg] at hle
+    exact not_lt_of_ge hle (max_lt hlt' hlt)
+
+/-- Ultrametric finite-sum bound for any `WithZero (Multiplicative ℤ)`-valued valuation. -/
+private lemma val_sum_le {ι R : Type*} [CommRing R]
+    (v : Valuation R (WithZero (Multiplicative ℤ))) (s : Finset ι) (f : ι → R)
+    (c : WithZero (Multiplicative ℤ)) (h : ∀ i ∈ s, v (f i) ≤ c) :
+    v (∑ i ∈ s, f i) ≤ c := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp only [Finset.sum_empty, map_zero]; exact bot_le
+  | insert a s ha ih =>
+      rw [Finset.sum_insert ha]
+      exact le_trans (v.map_add _ _) (max_le (h a (Finset.mem_insert_self a s))
+        (ih fun i hi => h i (Finset.mem_insert_of_mem hi)))
+
+/-- Modular Helper 2A (Steps 3–4): Uniformizer valuation `v(p) = ρ^(p-1)`, strict decay
+`ρ^a ≤ ρ^b ↔ b ≤ a`, and the 15-line elementary polynomial conjugation valuation lemma
+`v(g(ζp)) = v(g(ζp^(p-1)))` inside `O = 𝓞 K`. -/
+private lemma cyclotomic_poly_conj_val
+    {K : Type*} [Field K] [NumberField K]
+    {p : ℕ} (hp : p.Prime) (hp3 : 3 ≤ p)
+    (w : IsDedekindDomain.HeightOneSpectrum (NumberField.RingOfIntegers K))
+    (hP_max : w.asIdeal.IsMaximal)
+    (hp_mem_P : (p : NumberField.RingOfIntegers K) ∈ w.asIdeal)
+    {ζp : NumberField.RingOfIntegers K} (hζp : IsPrimitiveRoot ζp p) :
+    let O := NumberField.RingOfIntegers K
+    let v := w.intValuation
+    let ρ := v (ζp - 1)
+    v (p : O) = ρ ^ (p - 1) ∧
+    ρ ≠ 0 ∧ ρ < 1 ∧
+    (∀ a b : ℕ, ρ ^ a ≤ ρ ^ b ↔ b ≤ a) ∧
+    (∀ g : ℤ[X], g.eval₂ (Int.castRingHom O) ζp ≠ 0 →
+      v (g.eval₂ (Int.castRingHom O) ζp) = v (g.eval₂ (Int.castRingHom O) (ζp ^ (p - 1)))) := by
+  let O := NumberField.RingOfIntegers K
+  let P := w.asIdeal
+  let v := w.intValuation
+  let π : O := ζp - 1
+  let ρ := v π
+  have hv_le_one : ∀ x : O, v x ≤ 1 := w.intValuation_le_one
+  have hv_one_iff : ∀ x : O, v x = 1 ↔ x ∉ P := fun x => w.intValuation_eq_one_iff
+  have hv_lt_one_iff : ∀ x : O, v x < 1 ↔ x ∈ P := fun x => by
+    constructor
+    · intro hlt; by_contra hnot; exact (ne_of_lt hlt) ((hv_one_iff x).mpr hnot)
+    · intro hmem
+      exact lt_of_le_of_ne (hv_le_one x) (fun h1 => ((hv_one_iff x).mp h1) hmem)
+  have hv_ne_zero : ∀ x : O, x ≠ 0 → v x ≠ 0 := by
+    intro x hx0 h0
+    have hxK : algebraMap O K x ≠ 0 := fun h => hx0 (by simpa using h)
+    have h1 : w.valuation K (algebraMap O K x) * w.valuation K (algebraMap O K x)⁻¹ = 1 := by
+      rw [← map_mul, mul_inv_cancel₀ hxK, map_one]
+    rw [w.valuation_of_algebraMap x] at h1
+    change v x * w.valuation K (algebraMap O K x)⁻¹ = 1 at h1
+    rw [h0, zero_mul] at h1
+    exact zero_ne_one h1
+  have hv_dvd : ∀ x y : O, x ∣ y → v y ≤ v x := by
+    rintro x y ⟨z, rfl⟩
+    rw [map_mul]
+    simpa using wz_mul_le_left (a := v x) (hv_le_one z)
+  have hnot_mem_of_coprime : ∀ a : ℕ, ¬ p ∣ a → (a : O) ∉ P := by
+    intro a hndvd haP
+    have hcop : Nat.Coprime a p := (hp.coprime_iff_not_dvd.mpr hndvd).symm
+    have hbez := Nat.gcd_eq_gcd_ab a p
+    rw [hcop.gcd_eq_one] at hbez
+    have h1P : (1 : O) ∈ P := by
+      have hcast : (1 : O) = (a : O) * (Nat.gcdA a p : O) + (p : O) * (Nat.gcdB a p : O) := by
+        exact_mod_cast hbez
+      rw [hcast]
+      exact P.add_mem (P.mul_mem_right _ haP) (P.mul_mem_right _ hp_mem_P)
+    exact hP_max.ne_top ((Ideal.eq_top_iff_one P).mpr h1P)
+  have hπ_ne0 : π ≠ 0 := sub_ne_zero.mpr (hζp.ne_one hp.one_lt)
+  have hρ_ne : ρ ≠ 0 := hv_ne_zero π hπ_ne0
+  -- Prove p = ∏ a ∈ Ico 1 p, (1 - ζp^a) in O!
+  have hp_prod : (p : O) = ∏ a ∈ Finset.Ico 1 p, (1 - ζp ^ a) := by
+    let ζpK : K := algebraMap O K ζp
+    have hζpK : IsPrimitiveRoot ζpK p := by
+      rw [IsPrimitiveRoot.iff_def]
+      refine ⟨by have h := congrArg (algebraMap O K) hζp.pow_eq_one; simpa [ζpK] using h, fun l hl => ?_⟩
+      apply hζp.dvd_of_pow_eq_one l
+      apply Subtype.ext
+      change (algebraMap O K) (ζp ^ l) = (algebraMap O K) 1
+      rw [map_pow, map_one]; exact hl
+    have heval_K := nat_eq_prod_one_sub_primRoot hp.one_le hζpK
+    apply Subtype.ext
+    change (algebraMap O K) (p : O) = (algebraMap O K) (∏ a ∈ Finset.Ico 1 p, (1 - ζp ^ a))
+    simp only [map_natCast, map_prod, map_sub, map_one, map_pow]
+    exact heval_K
+  -- For every 1 ≤ a < p, v (1 - ζp^a) = ρ!
+  have hv_unit_pow : ∀ a : ℕ, 1 ≤ a → a < p → v (1 - ζp ^ a) = ρ := by
+    intro a ha1 hap
+    have hd1 : π ∣ (1 - ζp ^ a) := by
+      refine ⟨-(∑ j ∈ Finset.range a, ζp ^ j), ?_⟩
+      have hgeom := geom_sum_mul ζp a
+      simp only [π]; linear_combination hgeom
+    have hcop : Nat.Coprime a p := (hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt ha1 hap)).symm
+    let b : ℕ := (Nat.gcdA a p % (p : ℤ)).toNat
+    have hb_mod : a * b ≡ 1 [MOD p] := by
+      have hbez := Nat.gcd_eq_gcd_ab a p
+      rw [hcop.gcd_eq_one, Nat.cast_one] at hbez
+      have hb_nn : 0 ≤ Nat.gcdA a p % (p : ℤ) := Int.emod_nonneg _ (by omega)
+      have hbz : (b : ℤ) = Nat.gcdA a p % (p : ℤ) := Int.toNat_of_nonneg hb_nn
+      rw [← Int.natCast_modEq_iff]
+      push_cast; rw [hbz]
+      have h1 : (a : ℤ) * (Nat.gcdA a p % (p : ℤ)) ≡ (a : ℤ) * Nat.gcdA a p [ZMOD (p : ℤ)] :=
+        (Int.mod_modEq (Nat.gcdA a p) (p : ℤ)).mul_left (a : ℤ)
+      refine h1.trans ?_
+      rw [Int.modEq_iff_dvd]
+      exact ⟨Nat.gcdB a p, by linarith⟩
+    have hpow_ab : (ζp ^ a) ^ b = ζp := by
+      rw [← pow_mul]
+      have hdiv := (Nat.mod_add_div (a * b) p).symm
+      rw [Nat.ModEq, Nat.mod_eq_of_lt hp.one_lt] at hb_mod
+      rw [hb_mod] at hdiv
+      conv_lhs => rw [hdiv, pow_add, pow_mul, hζp.pow_eq_one, one_pow, mul_one, pow_one]
+    have hd2 : (1 - ζp ^ a) ∣ π := by
+      refine ⟨-(∑ j ∈ Finset.range b, (ζp ^ a) ^ j), ?_⟩
+      have hgeom := geom_sum_mul (ζp ^ a) b
+      rw [hpow_ab] at hgeom
+      simp only [π]; linear_combination -hgeom
+    exact le_antisymm (hv_dvd _ _ hd1) (hv_dvd _ _ hd2)
+  have hv_p : v (p : O) = ρ ^ (p - 1) := by
+    rw [hp_prod, map_prod]
+    calc ∏ a ∈ Finset.Ico 1 p, v (1 - ζp ^ a)
+        = ∏ _a ∈ Finset.Ico 1 p, ρ := Finset.prod_congr rfl fun a ha => by
+            rw [Finset.mem_Ico] at ha; exact hv_unit_pow a ha.1 ha.2
+      _ = ρ ^ (p - 1) := by simp
+  have hρ_lt1 : ρ < 1 := by
+    by_contra hge
+    have hρ1 : ρ = 1 := le_antisymm (hv_le_one π) (le_of_not_gt hge)
+    have hvp1 : v (p : O) = 1 := by rw [hv_p, hρ1, one_pow]
+    exact ((hv_one_iff (p : O)).mp hvp1) hp_mem_P
+  have hπ_mem_P : π ∈ P := (hv_lt_one_iff π).mp hρ_lt1
+  obtain ⟨aρ, haρ⟩ := WithZero.ne_zero_iff_exists.mp hρ_ne
+  have hρ_neg : Multiplicative.toAdd aρ < 0 := by
+    have h1 : (aρ : WithZero (Multiplicative ℤ)) < (1 : WithZero (Multiplicative ℤ)) := by
+      rw [haρ]; exact hρ_lt1
+    exact Multiplicative.toAdd_lt.mp (WithZero.coe_lt_coe.mp h1)
+  have hρ_pow_le_iff : ∀ a b : ℕ, ρ ^ a ≤ ρ ^ b ↔ b ≤ a := fun a b => by
+    rw [← haρ, ← WithZero.coe_pow, ← WithZero.coe_pow, WithZero.coe_le_coe,
+        ← Multiplicative.toAdd_le, toAdd_pow, toAdd_pow, nsmul_eq_mul, nsmul_eq_mul]
+    constructor
+    · intro hle; zify; nlinarith
+    · intro hba; zify at hba; nlinarith
+  -- Step 4: 15-line polynomial conjugation valuation lemma `v(g(ζp)) = v(g(ζp^(p-1)))`!
+  have hζp_inv_eq : ζp ^ (p - 1) * ζp = 1 := by
+    rw [← pow_succ, Nat.sub_add_cancel hp.pos, hζp.pow_eq_one]
+  have hΦ_eval : ∀ z : O, z ^ p = 1 → z ≠ 1 →
+      (∑ i ∈ Finset.range p, (X : ℤ[X]) ^ i).eval₂ (Int.castRingHom O) z = 0 := by
+    intro z hzp hz1
+    have hmul : (z - 1) * (∑ i ∈ Finset.range p, z ^ i) = 0 := by
+      rw [mul_comm, geom_sum_mul, hzp, sub_self]
+    have hsum0 : ∑ i ∈ Finset.range p, z ^ i = 0 :=
+      (mul_eq_zero.mp hmul).resolve_left (sub_ne_zero.mpr hz1)
+    change (Polynomial.eval₂RingHom (Int.castRingHom O) z) (∑ i ∈ Finset.range p, (X : ℤ[X]) ^ i) = 0
+    simpa [map_sum] using hsum0
+  have hζp_conj_ne1 : ζp ^ (p - 1) ≠ 1 := by
+    intro h1
+    have := hζp.dvd_of_pow_eq_one (p - 1) h1
+    exact Nat.not_dvd_of_pos_of_lt (by omega) (by omega) this
+  have hconj_val_aux : ∀ N : ℕ, ∀ g : ℤ[X],
+      ρ ^ N ≤ v (g.eval₂ (Int.castRingHom O) ζp) →
+      v (g.eval₂ (Int.castRingHom O) ζp) = v (g.eval₂ (Int.castRingHom O) (ζp ^ (p - 1))) := by
+    intro N
+    induction N with
+    | zero =>
+        intro g hge
+        have hv1 : v (g.eval₂ (Int.castRingHom O) ζp) = 1 := le_antisymm (hv_le_one _) (by simpa using hge)
+        have hnotP : g.eval₂ (Int.castRingHom O) ζp ∉ P := (hv_one_iff _).mp hv1
+        have hdvd1 : (X - 1 : ℤ[X]) ∣ (g - C (g.eval 1)) := by
+          rw [show (X - 1 : ℤ[X]) = X - C 1 by simp, dvd_iff_isRoot, IsRoot.def, eval_sub, eval_C, sub_self]
+        rcases hdvd1 with ⟨q, hq⟩
+        have hg_z : ∀ z : O, g.eval₂ (Int.castRingHom O) z =
+            ((g.eval 1 : ℤ) : O) + (z - 1) * q.eval₂ (Int.castRingHom O) z := fun z => by
+          have h := congrArg (Polynomial.eval₂ (Int.castRingHom O) z) hq
+          simp only [eval₂_sub, eval₂_C, eval₂_mul, eval₂_X, eval₂_one, eq_intCast] at h
+          linear_combination h
+        have hg1_notP : ((g.eval 1 : ℤ) : O) ∉ P := by
+          intro hmem; apply hnotP; rw [hg_z ζp]
+          exact P.add_mem hmem (P.mul_mem_right _ hπ_mem_P)
+        have hπ_conj_P : ζp ^ (p - 1) - 1 ∈ P := by
+          have heq : ζp ^ (p - 1) - 1 = -(ζp ^ (p - 1)) * π := by
+            simp only [π]; linear_combination hζp_inv_eq
+          rw [heq]; exact P.mul_mem_left _ hπ_mem_P
+        have hconj_notP : g.eval₂ (Int.castRingHom O) (ζp ^ (p - 1)) ∉ P := by
+          intro hmem; apply hg1_notP
+          have h1 : ((g.eval 1 : ℤ) : O) = g.eval₂ (Int.castRingHom O) (ζp ^ (p - 1)) -
+              (ζp ^ (p - 1) - 1) * q.eval₂ (Int.castRingHom O) (ζp ^ (p - 1)) := by
+            linear_combination -(hg_z (ζp ^ (p - 1)))
+          rw [h1]; exact P.sub_mem hmem (P.mul_mem_right _ hπ_conj_P)
+        rw [hv1, (hv_one_iff _).mpr hconj_notP]
+    | succ N ih =>
+        intro g hge
+        by_cases hnotP : g.eval₂ (Int.castRingHom O) ζp ∉ P
+        · exact ih g (le_trans (by simpa [pow_zero] using (hρ_pow_le_iff N 0).mpr (Nat.zero_le N))
+            (by rw [(hv_one_iff _).mpr hnotP]))
+        · rw [not_not] at hnotP
+          have hdvd1 : (X - 1 : ℤ[X]) ∣ (g - C (g.eval 1)) := by
+            rw [show (X - 1 : ℤ[X]) = X - C 1 by simp, dvd_iff_isRoot, IsRoot.def, eval_sub, eval_C, sub_self]
+          rcases hdvd1 with ⟨q0, hq0⟩
+          have hg1_P : ((g.eval 1 : ℤ) : O) ∈ P := by
+            have h := congrArg (Polynomial.eval₂ (Int.castRingHom O) ζp) hq0
+            simp only [eval₂_sub, eval₂_C, eval₂_mul, eval₂_X, eval₂_one, eq_intCast] at h
+            have h1 : ((g.eval 1 : ℤ) : O) = g.eval₂ (Int.castRingHom O) ζp -
+                π * q0.eval₂ (Int.castRingHom O) ζp := by simp only [π]; linear_combination -h
+            rw [h1]; exact P.sub_mem hnotP (P.mul_mem_right _ hπ_mem_P)
+          have hp_dvd_g1 : (p : ℤ) ∣ g.eval 1 := by
+            by_contra hndvd
+            set a : ℕ := (g.eval 1).natAbs
+            have handvd : ¬ p ∣ a := fun h => hndvd (Int.natCast_dvd.mpr h)
+            have haP : (a : O) ∈ P := by
+              rcases Int.natAbs_eq (g.eval 1) with h | h
+              · have : (a : O) = ((g.eval 1 : ℤ) : O) := by exact_mod_cast h.symm
+                rwa [this]
+              · have : (a : O) = -((g.eval 1 : ℤ) : O) := by exact_mod_cast (by linarith : (a : ℤ) = -(g.eval 1))
+                rw [this]; exact P.neg_mem hg1_P
+            exact hnot_mem_of_coprime a handvd haP
+          rcases hp_dvd_g1 with ⟨c, hc⟩
+          let Φp : ℤ[X] := ∑ i ∈ Finset.range p, X ^ i
+          let g1 : ℤ[X] := g - C c * Φp
+          have hg1_root : g1.eval 1 = 0 := by
+            have hΦ1 : Φp.eval 1 = (p : ℤ) := by
+              change (Polynomial.evalRingHom (1 : ℤ)) Φp = (p : ℤ)
+              simp [Φp, map_sum]
+            simp only [g1, eval_sub, eval_mul, eval_C, hΦ1]
+            linarith
+          have hdvd_g1 : (X - 1 : ℤ[X]) ∣ g1 := by
+            rwa [show (X - 1 : ℤ[X]) = X - C 1 by simp, dvd_iff_isRoot, IsRoot.def]
+          rcases hdvd_g1 with ⟨q, hq⟩
+          have hg_eq1 : g.eval₂ (Int.castRingHom O) ζp = π * q.eval₂ (Int.castRingHom O) ζp := by
+            have h1 := congrArg (Polynomial.eval₂ (Int.castRingHom O) ζp) hq
+            have hΦ0 := hΦ_eval ζp hζp.pow_eq_one (hζp.ne_one hp.one_lt)
+            simp only [g1, Φp, eval₂_sub, eval₂_mul, eval₂_C, eval₂_X, eval₂_one, hΦ0, mul_zero, sub_zero] at h1
+            exact h1
+          have hg_eq2 : g.eval₂ (Int.castRingHom O) (ζp ^ (p - 1)) =
+              (-(ζp ^ (p - 1))) * π * q.eval₂ (Int.castRingHom O) (ζp ^ (p - 1)) := by
+            have h1 := congrArg (Polynomial.eval₂ (Int.castRingHom O) (ζp ^ (p - 1))) hq
+            have hpow : (ζp ^ (p - 1)) ^ p = 1 := by rw [← pow_mul, mul_comm, pow_mul, hζp.pow_eq_one, one_pow]
+            have hΦ0 := hΦ_eval (ζp ^ (p - 1)) hpow hζp_conj_ne1
+            simp only [g1, Φp, eval₂_sub, eval₂_mul, eval₂_C, eval₂_X, eval₂_one, hΦ0, mul_zero, sub_zero] at h1
+            have hfac : ζp ^ (p - 1) - 1 = -(ζp ^ (p - 1)) * π := by simp only [π]; linear_combination hζp_inv_eq
+            rw [h1, hfac]
+          have hv_unit_conj : v (-(ζp ^ (p - 1))) = 1 := by
+            rw [Valuation.map_neg]
+            have h1 : v (ζp ^ (p - 1)) * v ζp = 1 := by rw [← map_mul, hζp_inv_eq, map_one]
+            have hge1 : 1 ≤ v (ζp ^ (p - 1)) := by
+              calc 1 = v (ζp ^ (p - 1)) * v ζp := h1.symm
+                _ ≤ v (ζp ^ (p - 1)) * 1 := wz_mul_le_left (hv_le_one ζp)
+                _ = v (ζp ^ (p - 1)) := mul_one _
+            exact le_antisymm (hv_le_one _) hge1
+          have hq_ge : ρ ^ N ≤ v (q.eval₂ (Int.castRingHom O) ζp) := by
+            rw [hg_eq1, map_mul, pow_succ'] at hge
+            exact wz_le_of_mul_le_mul_left hρ_ne hge
+          have hih := ih q hq_ge
+          rw [hg_eq1, hg_eq2, map_mul, map_mul, map_mul, hv_unit_conj, one_mul, hih]
+  have hv_ge_rho_pow : ∀ x : O, x ≠ 0 → ∃ N : ℕ, ρ ^ N ≤ v x := by
+    intro x hx0
+    obtain ⟨ax, hax⟩ := WithZero.ne_zero_iff_exists.mp (hv_ne_zero x hx0)
+    set N : ℕ := (Multiplicative.toAdd ax).natAbs
+    refine ⟨N, ?_⟩
+    rw [← haρ, ← hax, ← WithZero.coe_pow, WithZero.coe_le_coe]
+    rw [← Multiplicative.toAdd_le, toAdd_pow, nsmul_eq_mul]
+    have h1 : (Multiplicative.toAdd aρ : ℤ) ≤ -1 := by omega
+    have h2 : -(N : ℤ) ≤ Multiplicative.toAdd ax := by simp only [N]; omega
+    nlinarith
+  refine ⟨hv_p, hρ_ne, hρ_lt1, hρ_pow_le_iff, fun g hne => ?_⟩
+  obtain ⟨N, hN⟩ := hv_ge_rho_pow _ hne
+  exact hconj_val_aux N g hN
+
+/-- Modular Helper 2B (Step 8): Elementary 10-line Jacobi-sum/binomial proof of
+Stickelberger's Valuation Theorem `v(G_+(j)) = ρ^{s_p(j)}` for all `1 ≤ j ≤ p^n - 2`. -/
+private lemma stickelberger_gaussSum_val
+    {F : Type*} [Field F] [Fintype F] [DecidableEq F]
+    {O : Type*} [CommRing O] [IsDomain O] [IsDedekindDomain O]
+    {p n : ℕ} (hp : p.Prime) (hp3 : 3 ≤ p) (hn : 1 ≤ n) [Fact p.Prime] [CharP F p]
+    (hcard : Fintype.card F = p ^ n)
+    (w : IsDedekindDomain.HeightOneSpectrum O) (hP_max : w.asIdeal.IsMaximal)
+    (ζp : O) (hζp : IsPrimitiveRoot ζp p)
+    (ω : Fˣ →* O) (gen : Fˣ) (hgen : ∀ u : Fˣ, u ∈ Subgroup.zpowers gen)
+    (ι : F →+* O ⧸ w.asIdeal)
+    (hω_mkP : ∀ u : Fˣ, Ideal.Quotient.mk w.asIdeal (ω u) = ι (u : F))
+    (hω_sum_zero : ∀ j : ℕ, 1 ≤ j → j ≤ p ^ n - 2 → ∑ u : Fˣ, (ω u⁻¹) ^ j = 0)
+    (tr : F →+ ZMod p)
+    (htr_eq : ∀ x : F, ((tr x).val : F) = ∑ i ∈ Finset.range n, x ^ (p ^ i))
+    (htr_frob : ∀ x : F, tr (x ^ p) = tr x)
+    (hψ_add : ∀ x y : F, ζp ^ (tr (x + y)).val = ζp ^ (tr x).val * ζp ^ (tr y).val)
+    (hρ_ne : w.intValuation (ζp - 1) ≠ 0) (hρ_lt1 : w.intValuation (ζp - 1) < 1) :
+    ∀ j : ℕ, 1 ≤ j → j ≤ p ^ n - 2 →
+      w.intValuation (-(∑ u : Fˣ, ζp ^ (tr (u : F)).val * (ω u⁻¹) ^ j)) =
+      (w.intValuation (ζp - 1)) ^ (digitSum p j) := by
+  haveI : w.asIdeal.IsMaximal := hP_max
+  let P := w.asIdeal
+  let v := w.intValuation
+  let π : O := ζp - 1
+  let ρ := v π
+  let k := O ⧸ P
+  letI : Field k := Ideal.Quotient.field P
+  let mkP : O →+* k := Ideal.Quotient.mk P
+  letI : Algebra (ZMod p) F := ZMod.algebra F p
+  set q := p ^ n
+  have hq3 : 3 ≤ q := le_trans hp3 (by simpa using Nat.pow_le_pow_right hp.pos hn)
+  have hord_gen : orderOf gen = q - 1 := by
+    rw [orderOf_eq_card_of_forall_mem_zpowers hgen, Nat.card_eq_fintype_card, Fintype.card_units, hcard]
+  have hv_le_one : ∀ x : O, v x ≤ 1 := w.intValuation_le_one
+  have hv_one_iff : ∀ x : O, v x = 1 ↔ x ∉ P := fun x => w.intValuation_eq_one_iff
+  let ψ : F → O := fun x => ζp ^ (tr x).val
+  let Gp : ℕ → O := fun j => -(∑ u : Fˣ, ψ (u : F) * (ω u⁻¹) ^ j)
+  -- Base case j = 1: v (Gp 1) = ρ!
+  have hv_Gp_one : v (Gp 1) = ρ := by
+    have hbin : ∀ t : ℕ, ∃ rem : O, (1 + π) ^ t = 1 + (t : O) * π + π ^ 2 * rem := by
+      intro t
+      induction t with
+      | zero => exact ⟨0, by simp⟩
+      | succ t ih =>
+          rcases ih with ⟨rem, hrem⟩
+          refine ⟨(t : O) + rem + π * rem, ?_⟩
+          rw [pow_succ, hrem, Nat.cast_succ]; ring
+    have h1π : 1 + π = ζp := by simp only [π]; ring
+    choose rem hrem using hbin
+    have hGp1 : Gp 1 = π * (-(∑ u : Fˣ, ((tr (u : F)).val : O) * ω u⁻¹)) +
+        π ^ 2 * (-(∑ u : Fˣ, rem (tr (u : F)).val * ω u⁻¹)) := by
+      simp only [Gp, pow_one, ψ]
+      have hterm : ∀ u : Fˣ, ζp ^ (tr (u : F)).val * ω u⁻¹ =
+          ω u⁻¹ + π * (((tr (u : F)).val : O) * ω u⁻¹) + π ^ 2 * (rem (tr (u : F)).val * ω u⁻¹) := fun u => by
+        rw [← h1π, hrem]; ring
+      simp_rw [hterm, Finset.sum_add_distrib, ← Finset.mul_sum]
+      have h0 := hω_sum_zero 1 le_rfl (by omega)
+      simp only [pow_one] at h0
+      rw [h0, zero_add]; ring
+    set C1 : O := -(∑ u : Fˣ, ((tr (u : F)).val : O) * ω u⁻¹)
+    set R1 : O := -(∑ u : Fˣ, rem (tr (u : F)).val * ω u⁻¹)
+    have hC1_mkP : mkP C1 = 1 := by
+      simp only [C1, map_neg, map_sum, map_mul, map_natCast, hω_mkP]
+      have hcast : ∀ u : Fˣ, ((tr (u : F)).val : k) = ι (((tr (u : F)).val : F)) := fun u =>
+        (map_natCast ι _).symm
+      simp_rw [hcast, htr_eq, map_sum, Finset.sum_mul, ← map_mul]
+      rw [Finset.sum_comm]
+      have hsum_i : ∀ i ∈ Finset.range n,
+          ∑ u : Fˣ, (u : F) ^ (p ^ i) * ((u⁻¹ : Fˣ) : F) = if i = 0 then -1 else 0 := by
+        intro i hi
+        rw [Finset.mem_range] at hi
+        have hsimp : ∀ u : Fˣ, (u : F) ^ (p ^ i) * ((u⁻¹ : Fˣ) : F) = (u : F) ^ (p ^ i - 1) := fun u => by
+          have h1 : 1 ≤ p ^ i := Nat.one_le_pow i p hp.pos
+          calc (u : F) ^ (p ^ i) * ((u⁻¹ : Fˣ) : F)
+              = (u : F) ^ (p ^ i - 1) * (u : F) * ((u⁻¹ : Fˣ) : F) := by rw [← pow_succ, Nat.sub_add_cancel h1]
+            _ = (u : F) ^ (p ^ i - 1) * ((u : F) * ((u⁻¹ : Fˣ) : F)) := by ring
+            _ = (u : F) ^ (p ^ i - 1) := by rw [Units.mul_inv, mul_one]
+        simp_rw [hsimp]
+        by_cases hi0 : i = 0
+        · subst hi0; simp only [pow_zero, Nat.sub_self, pow_zero, ↓reduceIte, Finset.sum_const,
+            Finset.card_univ, Fintype.card_units, hcard, nsmul_eq_mul, mul_one]
+          have hq0 : ((p ^ n : ℕ) : F) = 0 := by rw [Nat.cast_pow, CharP.cast_eq_zero F p, zero_pow (by omega)]
+          have h1 : ((p ^ n - 1 : ℕ) : F) + ((1 : ℕ) : F) = ((p ^ n : ℕ) : F) := by
+            rw [← Nat.cast_add, Nat.sub_add_cancel (Nat.one_le_pow n p hp.pos)]
+          simp only [Nat.cast_one] at h1
+          linear_combination h1 - hq0
+        · simp only [hi0, ↓reduceIte]
+          let χi : Fˣ →* F :=
+            { toFun := fun u => (u : F) ^ (p ^ i - 1)
+              map_one' := by simp
+              map_mul' := fun x y => by simp [mul_pow] }
+          apply sum_hom_eq_zero_of_ne_one χi (a := gen)
+          simp only [χi, MonoidHom.coe_mk, OneHom.coe_mk]
+          intro h1
+          have hgu : gen ^ (p ^ i - 1) = 1 := Units.ext (by simpa [Units.val_pow_eq_pow_val] using h1)
+          have hdvd := orderOf_dvd_of_pow_eq_one hgu
+          rw [hord_gen] at hdvd
+          have hpos : 0 < p ^ i - 1 := by
+            have : p ≤ p ^ i := by simpa using Nat.pow_le_pow_right hp.pos (by omega : 1 ≤ i)
+            omega
+          have hlt : p ^ i - 1 < q - 1 := by
+            have : p ^ i < p ^ n := Nat.pow_lt_pow_right hp.one_lt hi
+            omega
+          exact Nat.not_dvd_of_pos_of_lt hpos hlt hdvd
+      have htot : ∑ i ∈ Finset.range n, ∑ u : Fˣ, (u : F) ^ (p ^ i) * ((u⁻¹ : Fˣ) : F) = -1 := by
+        rw [Finset.sum_congr rfl hsum_i, Finset.sum_ite_eq']
+        simp [Finset.mem_range, show 0 < n by omega]
+      rw [← map_sum, ← map_sum, htot, map_neg, map_one, neg_neg]
+    have hv_C1 : v C1 = 1 := (hv_one_iff C1).mpr fun hmem =>
+      one_ne_zero (hC1_mkP.symm.trans (Ideal.Quotient.eq_zero_iff_mem.mpr hmem))
+    have hv_term1 : v (π * C1) = ρ := by rw [map_mul, hv_C1, mul_one]
+    have hv_term2 : v (π ^ 2 * R1) < v (π * C1) := by
+      rw [hv_term1, map_mul, map_pow]
+      obtain ⟨aρ, haρ⟩ := WithZero.ne_zero_iff_exists.mp hρ_ne
+      have hρ_neg : Multiplicative.toAdd aρ < 0 := by
+        have h1 : (aρ : WithZero (Multiplicative ℤ)) < (1 : WithZero (Multiplicative ℤ)) := by
+          rw [haρ]; exact hρ_lt1
+        exact Multiplicative.toAdd_lt.mp (WithZero.coe_lt_coe.mp h1)
+      have hρ2_lt : ρ ^ 2 < ρ := by
+        rw [← haρ, ← WithZero.coe_pow, WithZero.coe_lt_coe, ← Multiplicative.toAdd_lt, toAdd_pow, nsmul_eq_mul]
+        omega
+      calc ρ ^ 2 * v R1 ≤ ρ ^ 2 * 1 := wz_mul_le_left (hv_le_one R1)
+        _ = ρ ^ 2 := mul_one _
+        _ < ρ := hρ2_lt
+    rw [hGp1, val_add_of_lt v hv_term2, hv_term1]
+  -- Frobenius invariance: Gp (p * j) = Gp j!
+  have hGp_frob : ∀ j : ℕ, Gp (p * j) = Gp j := fun j => by
+    simp only [Gp]
+    congr 1
+    let frobU : Fˣ ≃ Fˣ :=
+      { toFun := fun u => u ^ p
+        invFun := fun u => u ^ (p ^ (n - 1))
+        left_inv := fun u => by
+          dsimp only
+          rw [← pow_mul, ← pow_succ', Nat.sub_add_cancel hn]
+          have hu' : u ^ (p ^ n - 1) = 1 := by
+            have hc : Fintype.card Fˣ = p ^ n - 1 := by rw [Fintype.card_units, hcard]
+            rw [← hc, pow_card_eq_one]
+          have h1 : 1 ≤ p ^ n := Nat.one_le_pow n p hp.pos
+          have : u ^ (p ^ n) = u ^ (p ^ n - 1) * u := by rw [← pow_succ, Nat.sub_add_cancel h1]
+          rw [this, hu', one_mul]
+        right_inv := fun u => by
+          dsimp only
+          rw [← pow_mul, ← pow_succ, Nat.sub_add_cancel hn]
+          have hu' : u ^ (p ^ n - 1) = 1 := by
+            have hc : Fintype.card Fˣ = p ^ n - 1 := by rw [Fintype.card_units, hcard]
+            rw [← hc, pow_card_eq_one]
+          have h1 : 1 ≤ p ^ n := Nat.one_le_pow n p hp.pos
+          have : u ^ (p ^ n) = u ^ (p ^ n - 1) * u := by rw [← pow_succ, Nat.sub_add_cancel h1]
+          rw [this, hu', one_mul] }
+    refine Fintype.sum_equiv frobU _ _ fun u => ?_
+    change ψ (u : F) * (ω u⁻¹) ^ (p * j) = ψ (((u ^ p : Fˣ) : F)) * (ω (u ^ p)⁻¹) ^ j
+    rw [Units.val_pow_eq_pow_val, inv_pow, map_pow, ← pow_mul]
+    congr 1
+    simp only [ψ, htr_frob]
+  have hGp_pow : ∀ i : ℕ, Gp (p ^ i) = Gp 1 := fun i => by
+    induction i with
+    | zero => simp
+    | succ i ih => rw [pow_succ', hGp_frob, ih]
+  -- Strong induction on s = digitSum p j!
+  have haux : ∀ s j : ℕ, digitSum p j = s → 1 ≤ j → j ≤ q - 2 → v (Gp j) = ρ ^ s := by
+    intro s
+    induction s using Nat.strong_induction_on with
+    | ind s ih =>
+      intro j hjs hj1 hj2
+      have hj_lt : j < p ^ n := by omega
+      have hex_dig : ∃ i < n, 1 ≤ (j / p ^ i) % p := by
+        by_contra hall
+        have hhall : ∀ i < n, (j / p ^ i) % p = 0 := fun i hi => by
+          by_contra hne; exact hall ⟨i, hi, by omega⟩
+        have hall0 : ∀ k ≤ n, j % p ^ k = 0 := by
+          intro k hk
+          induction k with
+          | zero => exact Nat.mod_one j
+          | succ k ihk =>
+              have h1' : j % p ^ (k + 1) = j % p ^ k + p ^ k * ((j / p ^ k) % p) := by
+                have hdiv := (Nat.mod_add_div (j % p ^ (k + 1)) (p ^ k)).symm
+                have hm : (j % p ^ (k + 1)) % p ^ k = j % p ^ k := Nat.mod_mod_of_dvd j (pow_dvd_pow p (by omega))
+                have hd : (j % p ^ (k + 1)) / p ^ k = (j / p ^ k) % p := by rw [pow_succ, Nat.mod_mul_right_div_self]
+                rw [hm, hd] at hdiv; exact hdiv
+              rw [h1', ihk (by omega), hhall k (by omega)]; simp
+        have hmodn := hall0 n le_rfl
+        rw [Nat.mod_eq_of_lt hj_lt] at hmodn
+        omega
+      rcases hex_dig with ⟨i, hi_lt, hji_pos⟩
+      set a := p ^ i
+      have ha_le : a ≤ j := by
+        have h1 : 1 ≤ j / p ^ i := le_trans hji_pos (Nat.mod_le (j / p ^ i) p)
+        have h2 : p ^ i * 1 ≤ p ^ i * (j / p ^ i) := Nat.mul_le_mul_left (p ^ i) h1
+        have h3 := Nat.mul_div_le j (p ^ i)
+        omega
+      by_cases hjeq : j = a
+      · rw [hjeq, hGp_pow, hv_Gp_one]
+        have hs1 : s = 1 := by rw [← hjs, hjeq, digitSum_pow hp.two_le i]
+        rw [hs1, pow_one]
+      · set b := j - a
+        have hb1 : 1 ≤ b := by omega
+        have hb2 : b ≤ q - 2 := by omega
+        have hab_eq : a + b = j := by omega
+        -- Decompose j and b around base-p digit i once (shared by hdig_b and hBi_eq)!
+        set jlo := j % p ^ i
+        set ji := (j / p ^ i) % p
+        set jhi := j / p ^ (i + 1)
+        have hjlo_lt : jlo < p ^ i := Nat.mod_lt j (pow_pos hp.pos i)
+        have hji_lt : ji < p := Nat.mod_lt _ hp.pos
+        have hj_eq : j = jlo + p ^ i * (ji + p * jhi) := by
+          have h1 : j = jlo + p ^ i * (j / p ^ i) := (Nat.mod_add_div j (p ^ i)).symm
+          have h2 : j / p ^ i = ji + p * (j / p ^ i / p) := (Nat.mod_add_div (j / p ^ i) p).symm
+          have h3 : j / p ^ i / p = jhi := by rw [Nat.div_div_eq_div_mul, ← pow_succ]
+          rw [h1, h2, h3]
+        have hb_eq : b = jlo + p ^ i * ((ji - 1) + p * jhi) := by
+          simp only [b, a]
+          zify [show p ^ i ≤ j from ha_le, hji_pos]
+          rw [hj_eq]; push_cast; ring
+        have hdig_b : digitSum p b = s - 1 := by
+          have h1 : digitSum p j = digitSum p jlo + ji + digitSum p jhi := by
+            rw [hj_eq, digitSum_add_mul_pow hp.two_le i jlo _ hjlo_lt, digitSum_add_mul hp.two_le hji_lt]; ring
+          have h2 : digitSum p b = digitSum p jlo + (ji - 1) + digitSum p jhi := by
+            rw [hb_eq, digitSum_add_mul_pow hp.two_le i jlo _ hjlo_lt, digitSum_add_mul hp.two_le (by omega)]; ring
+          omega
+        -- Gauss-Jacobi convolution identity: Gp a * Gp b = -Jab * Gp j!
+        let ω0 : F → O := fun x => if hx : x = 0 then 0 else ω (Units.mk0 x hx)⁻¹
+        have hω0_mul : ∀ x y : F, ω0 (x * y) = ω0 x * ω0 y := fun x y => by
+          by_cases hx : x = 0
+          · subst hx; simp [ω0]
+          · by_cases hy : y = 0
+            · subst hy; simp [ω0]
+            · have hxy : x * y ≠ 0 := mul_ne_zero hx hy
+              simp only [ω0, hx, hy, hxy, ↓reduceDIte]
+              have hu : Units.mk0 (x * y) hxy = Units.mk0 x hx * Units.mk0 y hy := Units.ext rfl
+              rw [hu, mul_inv_rev, map_mul, mul_comm]
+        have hω0_u : ∀ u : Fˣ, ω0 (u : F) = ω u⁻¹ := fun u => by
+          simp only [ω0, u.ne_zero, ↓reduceDIte]
+          rw [show Units.mk0 (u : F) u.ne_zero = u from Units.ext rfl]
+        have hω0_mkP : ∀ x : F, x ≠ 0 → mkP (ω0 x) = (ι x)⁻¹ := fun x hx => by
+          simp only [ω0, hx, ↓reduceDIte, hω_mkP]
+          have : (Units.mk0 x hx)⁻¹.1 = x⁻¹ := rfl
+          rw [this, map_inv₀]
+        let Jab : O := ∑ t : F, (ω0 t) ^ a * (ω0 (1 - t)) ^ b
+        have hGJ : Gp a * Gp b = -Jab * Gp j := by
+          have hGp_eq : ∀ k : ℕ, 1 ≤ k → Gp k = -(∑ x : F, ψ x * (ω0 x) ^ k) := fun k hk => by
+            simp only [Gp]
+            congr 1
+            rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image (fun u : Fˣ => (u : F))))]
+            · rw [Finset.sum_image (fun u _ v _ h => Units.ext h)]
+              exact Finset.sum_congr rfl fun u _ => by rw [hω0_u]
+            · intro x _ hnot
+              have hx0 : x = 0 := by
+                by_contra hne
+                exact hnot (Finset.mem_image.mpr ⟨Units.mk0 x hne, Finset.mem_univ _, rfl⟩)
+              subst hx0; simp [ω0, zero_pow (by omega : k ≠ 0)]
+          rw [hGp_eq a (pow_pos hp.pos i), hGp_eq b hb1, hGp_eq j hj1, neg_mul_neg, neg_mul_neg,
+              Finset.sum_mul_sum]
+          have hreidx : ∑ x : F, ∑ y : F, ψ x * (ω0 x) ^ a * (ψ y * (ω0 y) ^ b) =
+              ∑ z : F, ψ z * ∑ x : F, (ω0 x) ^ a * (ω0 (z - x)) ^ b := by
+            calc ∑ x : F, ∑ y : F, ψ x * (ω0 x) ^ a * (ψ y * (ω0 y) ^ b)
+                = ∑ x : F, ∑ z : F, ψ z * ((ω0 x) ^ a * (ω0 (z - x)) ^ b) := by
+                    refine Finset.sum_congr rfl fun x _ => ?_
+                    refine Fintype.sum_equiv (Equiv.addLeft x) _ _ fun y => ?_
+                    change ψ x * (ω0 x) ^ a * (ψ y * (ω0 y) ^ b) =
+                      ψ (x + y) * ((ω0 x) ^ a * (ω0 (x + y - x)) ^ b)
+                    rw [add_sub_cancel_left, show ψ (x + y) = ψ x * ψ y from hψ_add x y]; ring
+              _ = ∑ z : F, ∑ x : F, ψ z * ((ω0 x) ^ a * (ω0 (z - x)) ^ b) := Finset.sum_comm
+              _ = ∑ z : F, ψ z * ∑ x : F, (ω0 x) ^ a * (ω0 (z - x)) ^ b :=
+                    Finset.sum_congr rfl fun z _ => (Finset.mul_sum _ _ _).symm
+          rw [hreidx]
+          have hterm_z : ∀ z : F, ψ z * ∑ x : F, (ω0 x) ^ a * (ω0 (z - x)) ^ b =
+              ψ z * (ω0 z) ^ j * Jab := fun z => by
+            by_cases hz0 : z = 0
+            · subst hz0
+              have hω0_zero : ω0 0 = 0 := by simp [ω0]
+              simp_rw [zero_sub]
+              rw [hω0_zero, zero_pow (by omega : j ≠ 0), mul_zero, zero_mul]
+              have hinner0 : ∑ x : F, (ω0 x) ^ a * (ω0 (-x)) ^ b = 0 := by
+                have h1 : ∀ x : F, (ω0 x) ^ a * (ω0 (-x)) ^ b = (ω0 (-1)) ^ b * (ω0 x) ^ j := fun x => by
+                  rw [show -x = -1 * x by ring, hω0_mul, mul_pow, ← hab_eq, pow_add]; ring
+                simp_rw [h1, ← Finset.mul_sum]
+                have hsum0 : ∑ x : F, (ω0 x) ^ j = 0 := by
+                  rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image (fun u : Fˣ => (u : F))))]
+                  · rw [Finset.sum_image (fun u _ v _ h => Units.ext h)]
+                    simpa [hω0_u] using hω_sum_zero j hj1 hj2
+                  · intro x _ hnot
+                    have hx0 : x = 0 := by
+                      by_contra hne; exact hnot (Finset.mem_image.mpr ⟨Units.mk0 x hne, Finset.mem_univ _, rfl⟩)
+                    subst hx0; simp [ω0, zero_pow (by omega : j ≠ 0)]
+                rw [hsum0, mul_zero]
+              rw [hinner0, mul_zero]
+            · have hinner_nz : ∑ x : F, (ω0 x) ^ a * (ω0 (z - x)) ^ b = (ω0 z) ^ j * Jab := by
+                simp only [Jab, Finset.mul_sum]
+                refine (Fintype.sum_equiv (Equiv.mulRight₀ z hz0) _ _ fun t => ?_).symm
+                change (ω0 z) ^ j * ((ω0 t) ^ a * (ω0 (1 - t)) ^ b) =
+                  (ω0 (t * z)) ^ a * (ω0 (z - t * z)) ^ b
+                rw [show z - t * z = (1 - t) * z by ring, hω0_mul, hω0_mul, mul_pow, mul_pow, ← hab_eq, pow_add]
+                ring
+              rw [hinner_nz]; ring
+          simp_rw [hterm_z, ← Finset.sum_mul]
+          rw [mul_comm]
+        -- Compute mkP Jab = ι ((-1)^(a + 1) * C(q - 1 - b, a)) ≠ 0!
+        have hv_Jab : v Jab = 1 := by
+          rw [hv_one_iff]
+          intro hmem
+          have h0 : mkP Jab = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr hmem
+          set A := q - 1 - a
+          set B := q - 1 - b
+          have hA_pos : 1 ≤ A := by
+            have : p ^ i < p ^ n := Nat.pow_lt_pow_right hp.one_lt hi_lt
+            omega
+          have hB_pos : 1 ≤ B := by omega
+          have hmk_Jab : mkP Jab = ι (∑ t : F, t ^ A * (1 - t) ^ B) := by
+            simp only [Jab, map_sum, map_mul, map_pow]
+            refine Finset.sum_congr rfl fun t _ => ?_
+            by_cases ht0 : t = 0
+            · subst ht0; simp [ω0, zero_pow (pow_ne_zero i hp.ne_zero), zero_pow (by omega : A ≠ 0)]
+            · by_cases ht1 : t = 1
+              · subst ht1; simp [ω0, sub_self, zero_pow (by omega : b ≠ 0), zero_pow (by omega : B ≠ 0)]
+              · have h1t : 1 - t ≠ 0 := sub_ne_zero.mpr (Ne.symm ht1)
+                rw [hω0_mkP t ht0, hω0_mkP (1 - t) h1t]
+                have hpow_inv : ∀ y : F, y ≠ 0 → ∀ r : ℕ, r < q - 1 →
+                    (ι y)⁻¹ ^ r = ι (y ^ (q - 1 - r)) := fun y hy r hr => by
+                  have hyq : y ^ (q - 1) = 1 := by
+                    have hc : Fintype.card Fˣ = q - 1 := by rw [Fintype.card_units, hcard]
+                    have hu : (Units.mk0 y hy) ^ (q - 1) = 1 := by rw [← hc, pow_card_eq_one]
+                    simpa [Units.val_pow_eq_pow_val] using congrArg Units.val hu
+                  have hmul : (ι y) ^ r * ι (y ^ (q - 1 - r)) = 1 := by
+                    rw [← map_pow, ← map_mul, ← pow_add, Nat.add_sub_of_le (le_of_lt hr), hyq, map_one]
+                  have hιy : ι y ≠ 0 := fun h => hy (ι.injective (by rwa [map_zero]))
+                  apply mul_left_cancel₀ (pow_ne_zero r hιy)
+                  rw [← mul_pow, mul_inv_cancel₀ hιy, one_pow, hmul]
+                rw [hpow_inv t ht0 a (by omega), hpow_inv (1 - t) h1t b (by omega), ← map_mul]
+          have hsum_F : ∑ t : F, t ^ A * (1 - t) ^ B = 0 := ι.injective (by rw [← hmk_Jab, h0, map_zero])
+          have hexp : ∑ t : F, t ^ A * (1 - t) ^ B =
+              ((-1 : F) ^ (a + 1)) * ((Nat.choose B a : ℕ) : F) := by
+            have hbinF : ∀ t : F, t ^ A * (1 - t) ^ B =
+                ∑ r ∈ Finset.range (B + 1), ((-1 : F) ^ r * (Nat.choose B r : F)) * t ^ (A + r) := fun t => by
+              rw [sub_eq_add_neg, add_comm, add_pow, Finset.mul_sum]
+              refine Finset.sum_congr rfl fun r _ => ?_
+              rw [one_pow, mul_one, neg_eq_neg_one_mul, mul_pow, pow_add]; ring
+            simp_rw [hbinF]
+            rw [Finset.sum_comm]
+            have hpow_sum : ∀ r ∈ Finset.range (B + 1),
+                ∑ t : F, ((-1 : F) ^ r * (Nat.choose B r : F)) * t ^ (A + r) =
+                if r = a then (-1 : F) ^ (a + 1) * (Nat.choose B a : F) else 0 := by
+              intro r hr
+              rw [Finset.mem_range] at hr
+              rw [← Finset.mul_sum]
+              have hAr_pos : 1 ≤ A + r := by omega
+              have hAr_hi : A + r < 2 * (q - 1) := by omega
+              by_cases hra : r = a
+              · subst hra
+                have hAq : A + a = q - 1 := by omega
+                rw [hAq, if_pos rfl]
+                have hsum1 : ∑ t : F, t ^ (q - 1) = -1 := by
+                  have h0 : (0 : F) ^ (q - 1) = 0 := zero_pow (by omega)
+                  rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image (fun u : Fˣ => (u : F))))]
+                  · rw [Finset.sum_image (fun u _ v _ h => Units.ext h)]
+                    have hu1 : ∀ u : Fˣ, (u : F) ^ (q - 1) = 1 := fun u => by
+                      have hc : Fintype.card Fˣ = q - 1 := by rw [Fintype.card_units, hcard]
+                      have hu : u ^ (q - 1) = 1 := by rw [← hc, pow_card_eq_one]
+                      simpa [Units.val_pow_eq_pow_val] using congrArg Units.val hu
+                    simp only [hu1, Finset.sum_const, Finset.card_univ, Fintype.card_units, hcard, nsmul_eq_mul, mul_one]
+                    have hq0 : ((p ^ n : ℕ) : F) = 0 := by rw [Nat.cast_pow, CharP.cast_eq_zero F p, zero_pow (by omega)]
+                    have h1 : ((p ^ n - 1 : ℕ) : F) + ((1 : ℕ) : F) = ((p ^ n : ℕ) : F) := by
+                      rw [← Nat.cast_add, Nat.sub_add_cancel (Nat.one_le_pow n p hp.pos)]
+                    simp only [Nat.cast_one] at h1
+                    linear_combination h1 - hq0
+                  · intro x _ hnot
+                    have hx0 : x = 0 := by
+                      by_contra hne; exact hnot (Finset.mem_image.mpr ⟨Units.mk0 x hne, Finset.mem_univ _, rfl⟩)
+                    subst hx0; exact h0
+                rw [hsum1, pow_succ]; ring
+              · rw [if_neg hra]
+                have hndvd_Ar : ¬ (q - 1) ∣ (A + r) := by
+                  intro hdvd
+                  rcases hdvd with ⟨k, hk⟩
+                  have hk1 : k = 1 := by
+                    by_cases hk0 : k = 0
+                    · subst hk0; simp at hk; omega
+                    · by_cases hk2 : 2 ≤ k
+                      · have := Nat.mul_le_mul_left (q - 1) hk2; omega
+                      · omega
+                  rw [hk1, mul_one] at hk; omega
+                have hsum0 : ∑ t : F, t ^ (A + r) = 0 := by
+                  rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image (fun u : Fˣ => (u : F))))]
+                  · rw [Finset.sum_image (fun u _ v _ h => Units.ext h)]
+                    let χr : Fˣ →* F :=
+                      { toFun := fun u => (u : F) ^ (A + r)
+                        map_one' := by simp
+                        map_mul' := fun x y => by simp [mul_pow] }
+                    apply sum_hom_eq_zero_of_ne_one χr (a := gen)
+                    simp only [χr, MonoidHom.coe_mk, OneHom.coe_mk]
+                    intro h1
+                    have hdvd := orderOf_dvd_of_pow_eq_one (Units.ext (by simpa [Units.val_pow_eq_pow_val] using h1) : gen ^ (A + r) = 1)
+                    rw [hord_gen] at hdvd; exact hndvd_Ar hdvd
+                  · intro x _ hnot
+                    have hx0 : x = 0 := by
+                      by_contra hne; exact hnot (Finset.mem_image.mpr ⟨Units.mk0 x hne, Finset.mem_univ _, rfl⟩)
+                    subst hx0; exact zero_pow (by omega)
+                rw [hsum0, mul_zero]
+            rw [Finset.sum_congr rfl hpow_sum, Finset.sum_ite_eq']
+            simp [Finset.mem_range, show a < B + 1 by omega]
+          rw [hexp] at hsum_F
+          have hch0 : ((Nat.choose B a : ℕ) : F) = 0 :=
+            (mul_eq_zero.mp hsum_F).resolve_left (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
+          have hch0_ZMod : ((Nat.choose B a : ℕ) : ZMod p) = 0 := by
+            apply (algebraMap (ZMod p) F).injective
+            simpa [map_natCast] using hch0
+          rw [choose_pow_mod_prime i B] at hch0_ZMod
+          have hBi_eq : (B / p ^ i) % p = p - ji := by
+            have hjhi_lt : jhi < p ^ (n - 1 - i) := by
+              rw [Nat.div_lt_iff_lt_mul (pow_pos hp.pos (i + 1))]
+              have : p ^ (n - 1 - i) * p ^ (i + 1) = p ^ n := by rw [← pow_add]; congr 1; omega
+              omega
+            have hpow_n : p ^ n = p ^ i * (p * p ^ (n - 1 - i)) := by
+              rw [← pow_succ', ← pow_add]; congr 1; omega
+            have hB_eq : B = (p ^ i - 1 - jlo) + p ^ i * ((p - ji) + p * (p ^ (n - 1 - i) - 1 - jhi)) := by
+              have hp1 : 1 ≤ p ^ i := Nat.one_le_pow i p hp.pos
+              have hp2 : 1 ≤ p ^ (n - 1 - i) := Nat.one_le_pow (n - 1 - i) p hp.pos
+              have hbz : (b : ℤ) = (jlo : ℤ) + (p : ℤ) ^ i * (((ji : ℤ) - 1) + (p : ℤ) * (jhi : ℤ)) := by
+                have hcast := congrArg (Nat.cast (R := ℤ)) hb_eq
+                simpa [Nat.cast_sub hji_pos] using hcast
+              have hpnz : (p : ℤ) ^ n = (p : ℤ) ^ i * ((p : ℤ) * (p : ℤ) ^ (n - 1 - i)) := by exact_mod_cast hpow_n
+              simp only [B, q]
+              zify [hp1, hp2, (by omega : b ≤ p ^ n - 1), (by omega : 1 ≤ p ^ n), (by omega : jlo ≤ p ^ i - 1),
+                    (by omega : ji ≤ p), (by omega : jhi ≤ p ^ (n - 1 - i) - 1)]
+              rw [hbz, hpnz]; ring
+            have hdiv_B : B / p ^ i = (p - ji) + p * (p ^ (n - 1 - i) - 1 - jhi) := by
+              rw [hB_eq, Nat.add_mul_div_left _ _ (pow_pos hp.pos i),
+                  Nat.div_eq_of_lt (by omega : p ^ i - 1 - jlo < p ^ i), zero_add]
+            rw [hdiv_B, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
+          rw [hBi_eq] at hch0_ZMod
+          have hdvd_p : p ∣ p - ji := (ZMod.natCast_eq_zero_iff _ p).mp hch0_ZMod
+          exact Nat.not_dvd_of_pos_of_lt (by omega) (by omega) hdvd_p
+        have hs_pos : 1 ≤ s := by
+          have := digitSum_eq_sum_digits hp.two_le n j hj_lt
+          have hmem : i ∈ Finset.range n := Finset.mem_range.mpr hi_lt
+          have hle : (j / p ^ i) % p ≤ digitSum p j := by
+            rw [this]; exact Finset.single_le_sum (fun _ _ => Nat.zero_le _) hmem
+          omega
+        have hih_b : v (Gp b) = ρ ^ (s - 1) := ih (s - 1) (by omega) b hdig_b hb1 hb2
+        have hv_Gpa : v (Gp a) = ρ := by rw [show a = p ^ i from rfl, hGp_pow, hv_Gp_one]
+        have hv_eq : v (Gp a) * v (Gp b) = v (Gp j) := by
+          have h1 := congrArg v hGJ
+          rw [map_mul, map_mul, Valuation.map_neg, hv_Jab, one_mul] at h1
+          exact h1
+        rw [← hv_eq, hv_Gpa, hih_b, ← pow_succ', Nat.sub_add_cancel hs_pos]
+  intro j hj1 hj2
+  exact haux (digitSum p j) j rfl hj1 hj2
+
 /-- **Stickelberger's Monomial Degree Bound (Beierle–Beyne Corollary 1.3 — 100% Zero-Axiom Proof):**
 If `F` is a finite field of order `p^n` (`p` prime, `n ≥ 1`) and `x ↦ x^d` (`1 ≤ d ≤ p^n - 1`)
 is planar on `F`, then for ALL `1 ≤ e ≤ p^n - 1`,
@@ -355,6 +1129,7 @@ theorem planar_monomial_stickelberger_bound
     {d : ℕ} (hd1 : 1 ≤ d) (hd2 : d ≤ p ^ n - 1)
     (hplanar : IsPlanar (fun x : F => x ^ d)) :
     ¬ ViolatesStickelberger p n d := by
+  classical
   haveI : Fact p.Prime := ⟨hp⟩
   haveI : CharP F p := charP_of_card_eq_prime_pow hp hn hcard
   -- Step 0: Exclude p = 2 immediately!
@@ -365,7 +1140,8 @@ theorem planar_monomial_stickelberger_bound
   have hodd : Odd p := hp.odd_of_ne_two hp_ne2
   have h2div : 2 * (n * (p - 1) / 2) = n * (p - 1) := by
     rcases hodd with ⟨t, ht⟩
-    have : n * (p - 1) = 2 * (n * t) := by rw [ht]; ring
+    have hp1 : p - 1 = 2 * t := by omega
+    have : n * (p - 1) = 2 * (n * t) := by rw [hp1]; ring
     omega
   set q := p ^ n
   have hq3 : 3 ≤ q := le_trans hp3 (by simpa using Nat.pow_le_pow_right hp.pos hn)
@@ -373,14 +1149,13 @@ theorem planar_monomial_stickelberger_bound
   set m := p * (q - 1)
   have hm_pos : 0 < m := Nat.mul_pos hp.pos (by omega)
   haveI : NeZero m := ⟨Nat.ne_of_gt hm_pos⟩
+  haveI : NeZero (m : ℚ) := ⟨Nat.cast_ne_zero.mpr (Nat.ne_of_gt hm_pos)⟩
   -- Step 1: Work in O = 𝓞 (CyclotomicField m ℚ)!
   let K := CyclotomicField m ℚ
   haveI : NumberField K := inferInstanceAs (NumberField (CyclotomicField m ℚ))
   haveI : IsCyclotomicExtension {m} ℚ K :=
     inferInstanceAs (IsCyclotomicExtension {m} ℚ (CyclotomicField m ℚ))
   let O := NumberField.RingOfIntegers K
-  haveI : IsFractionRing O K :=
-    inferInstanceAs (IsFractionRing (NumberField.RingOfIntegers (CyclotomicField m ℚ)) (CyclotomicField m ℚ))
   let ζK : K := IsCyclotomicExtension.zeta m ℚ K
   have hζK : IsPrimitiveRoot ζK m := IsCyclotomicExtension.zeta_spec m ℚ K
   have hζK_int : IsIntegral ℤ ζK := by
@@ -443,81 +1218,8 @@ theorem planar_monomial_stickelberger_bound
     exact (Nat.cast_ne_zero.mpr hp.ne_zero) hp_mem_P
   let w : IsDedekindDomain.HeightOneSpectrum O := ⟨P, hP_max.isPrime, hP_ne_bot⟩
   let v := w.intValuation
-  -- Useful valuation helpers!
-  have hv_le_one : ∀ x : O, v x ≤ 1 := w.intValuation_le_one
+  let ρ := v (ζp - 1)
   have hv_one_iff : ∀ x : O, v x = 1 ↔ x ∉ P := fun x => w.intValuation_eq_one_iff
-  have hv_lt_one_iff : ∀ x : O, v x < 1 ↔ x ∈ P := fun x => by
-    constructor
-    · intro hlt
-      by_contra hnot
-      exact (ne_of_lt hlt) ((hv_one_iff x).mpr hnot)
-    · intro hmem
-      have hne : v x ≠ 1 := fun h1 => ((hv_one_iff x).mp h1) hmem
-      exact lt_of_le_of_ne (hv_le_one x) hne
-  have hmul_le_left : ∀ a b c : WithZero (Multiplicative ℤ), b ≤ c → a * b ≤ a * c := by
-    rintro (_ | a) (_ | b) (_ | c) hbc
-    · exact le_rfl
-    · exact le_rfl
-    · exact le_rfl
-    · exact le_rfl
-    · exact le_rfl
-    · exact bot_le
-    · exact absurd hbc (by simp)
-    · change ((a * b : Multiplicative ℤ) : WithZero (Multiplicative ℤ)) ≤
-        ((a * c : Multiplicative ℤ) : WithZero (Multiplicative ℤ))
-      rw [WithZero.coe_le_coe, ← Multiplicative.toAdd_le, toAdd_mul, toAdd_mul]
-      have hbc' : Multiplicative.toAdd b ≤ Multiplicative.toAdd c :=
-        Multiplicative.toAdd_le.mpr (WithZero.coe_le_coe.mp hbc)
-      omega
-  have hle_of_mul_le_mul_left : ∀ a b c : WithZero (Multiplicative ℤ), a ≠ 0 → a * b ≤ a * c → b ≤ c := by
-    intro a b c ha hle
-    have := hmul_le_left a⁻¹ (a * b) (a * c) hle
-    rwa [inv_mul_cancel_left₀ ha, inv_mul_cancel_left₀ ha] at this
-  have heq_of_sq_eq : ∀ x y : WithZero (Multiplicative ℤ), x ^ 2 = y ^ 2 → x = y := by
-    rintro (_ | x) (_ | y) h
-    · rfl
-    · exfalso; simp [sq] at h
-    · exfalso; simp [sq] at h
-    · apply congrArg some
-      apply Multiplicative.toAdd.injective
-      have h1 : Multiplicative.toAdd (x ^ 2) = Multiplicative.toAdd (y ^ 2) := by
-        apply congrArg Multiplicative.toAdd
-        exact WithZero.coe_inj.mp (by simpa [WithZero.coe_pow] using h)
-      simp only [toAdd_pow, nsmul_eq_mul] at h1
-      omega
-  have hv_ne_zero : ∀ x : O, x ≠ 0 → v x ≠ 0 := by
-    intro x hx0 h0
-    have hxK : algebraMap O K x ≠ 0 := fun h => hx0 (Subtype.ext (by simpa using h))
-    have h1 : w.valuation K (algebraMap O K x) * w.valuation K (algebraMap O K x)⁻¹ = 1 := by
-      rw [← map_mul, mul_inv_cancel₀ hxK, map_one]
-    rw [w.valuation_of_algebraMap x] at h1
-    change v x * w.valuation K (algebraMap O K x)⁻¹ = 1 at h1
-    rw [h0, zero_mul] at h1
-    exact zero_ne_one h1
-  have hv_add_of_lt : ∀ x y : O, v y < v x → v (x + y) = v x := by
-    intro x y hlt
-    apply le_antisymm
-    · exact le_trans (v.map_add x y) (max_le le_rfl (le_of_lt hlt))
-    · by_contra hlt2
-      have hlt' : v (x + y) < v x := lt_of_not_ge hlt2
-      have h1 : x = (x + y) + (-y) := by ring
-      have hle : v x ≤ max (v (x + y)) (v (-y)) := by conv_lhs => rw [h1]; exact v.map_add _ _
-      rw [Valuation.map_neg] at hle
-      exact not_lt_of_ge hle (max_lt hlt' hlt)
-  have hv_sum_le : ∀ {ι : Type*} (s : Finset ι) (f : ι → O) (c : WithZero (Multiplicative ℤ)),
-      (∀ i ∈ s, v (f i) ≤ c) → v (∑ i ∈ s, f i) ≤ c := by
-    intro ι s f c h
-    classical
-    induction s using Finset.induction_on with
-    | empty => simp only [Finset.sum_empty, map_zero]; exact zero_le c
-    | insert a s ha ih =>
-        rw [Finset.sum_insert ha]
-        exact le_trans (v.map_add _ _) (max_le (h a (Finset.mem_insert_self a s))
-          (ih fun i hi => h i (Finset.mem_insert_of_mem hi)))
-  have hv_dvd : ∀ x y : O, x ∣ y → v y ≤ v x := by
-    rintro x y ⟨z, rfl⟩
-    rw [map_mul]
-    simpa using hmul_le_left (v x) (v z) 1 (hv_le_one z)
   have hnot_mem_of_coprime : ∀ a : ℕ, ¬ p ∣ a → (a : O) ∉ P := by
     intro a hndvd haP
     have hcop : Nat.Coprime a p := (hp.coprime_iff_not_dvd.mpr hndvd).symm
@@ -540,216 +1242,9 @@ theorem planar_monomial_stickelberger_bound
       omega
     have h1 : p * (s - t) = 1 := by rw [Nat.mul_sub]; omega
     exact hp.ne_one (Nat.eq_one_of_mul_eq_one_right h1)
-  -- Step 3: Uniformizer π = ζp - 1, ρ = v π, 0 < ρ < 1, and v p = ρ^(p - 1)!
-  let π : O := ζp - 1
-  let ρ := v π
-  have hπ_ne0 : π ≠ 0 := sub_ne_zero.mpr (hζp.ne_one hp.one_lt)
-  have hρ_ne : ρ ≠ 0 := hv_ne_zero π hπ_ne0
-  have hρ_pos : 0 < ρ := zero_lt_iff.mpr hρ_ne
-  -- Prove p = ∏ a ∈ Ico 1 p, (1 - ζp^a) in O!
-  have hp_prod : (p : O) = ∏ a ∈ Finset.Ico 1 p, (1 - ζp ^ a) := by
-    let ζpK : K := algebraMap O K ζp
-    have hζpK : IsPrimitiveRoot ζpK p := by
-      rw [IsPrimitiveRoot.iff_def]
-      refine ⟨by have h := congrArg (algebraMap O K) hζp.pow_eq_one; simpa [ζpK] using h, fun l hl => ?_⟩
-      apply hζp.dvd_of_pow_eq_one l
-      apply Subtype.ext
-      change (algebraMap O K) (ζp ^ l) = (algebraMap O K) 1
-      rw [map_pow, map_one]; exact hl
-    have heval_K := nat_eq_prod_one_sub_primRoot hp.one_le hζpK
-    apply Subtype.ext
-    change (algebraMap O K) (p : O) = (algebraMap O K) (∏ a ∈ Finset.Ico 1 p, (1 - ζp ^ a))
-    simp only [map_natCast, map_prod, map_sub, map_one, map_pow]
-    exact heval_K
-  -- For every 1 ≤ a < p, v (1 - ζp^a) = ρ!
-  have hv_unit_pow : ∀ a : ℕ, 1 ≤ a → a < p → v (1 - ζp ^ a) = ρ := by
-    intro a ha1 hap
-    have hd1 : π ∣ (1 - ζp ^ a) := by
-      refine ⟨-(∑ j ∈ Finset.range a, ζp ^ j), ?_⟩
-      have hgeom := geom_sum_mul ζp a
-      simp only [π]; linear_combination -hgeom
-    have hcop : Nat.Coprime a p := (hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt ha1 hap)).symm
-    let b : ℕ := (Nat.gcdA a p % (p : ℤ)).toNat
-    have hb_mod : a * b ≡ 1 [MOD p] := by
-      have hbez := Nat.gcd_eq_gcd_ab a p
-      rw [hcop.gcd_eq_one] at hbez
-      have hb_nn : 0 ≤ Nat.gcdA a p % (p : ℤ) := Int.emod_nonneg _ (by omega)
-      have hbz : (b : ℤ) = Nat.gcdA a p % (p : ℤ) := Int.toNat_of_nonneg hb_nn
-      rw [← Int.natCast_modEq_iff]
-      push_cast; rw [hbz]
-      have h1 : (a : ℤ) * (Nat.gcdA a p % (p : ℤ)) ≡ (a : ℤ) * Nat.gcdA a p [ZMOD (p : ℤ)] :=
-        (Int.mod_modEq (Nat.gcdA a p) (p : ℤ)).mul_left (a : ℤ)
-      refine h1.trans ?_
-      rw [Int.modEq_iff_dvd]
-      exact ⟨Nat.gcdB a p, by linarith⟩
-    have hpow_ab : (ζp ^ a) ^ b = ζp := by
-      rw [← pow_mul]
-      have hdiv := (Nat.mod_add_div (a * b) p).symm
-      rw [Nat.ModEq, Nat.mod_eq_of_lt hp.one_lt] at hb_mod
-      rw [hb_mod] at hdiv
-      conv_lhs => rw [hdiv, pow_add, pow_mul, hζp.pow_eq_one, one_pow, mul_one, pow_one]
-    have hd2 : (1 - ζp ^ a) ∣ π := by
-      refine ⟨-(∑ j ∈ Finset.range b, (ζp ^ a) ^ j), ?_⟩
-      have hgeom := geom_sum_mul (ζp ^ a) b
-      rw [hpow_ab] at hgeom
-      simp only [π]; linear_combination hgeom
-    exact le_antisymm (hv_dvd _ _ hd1) (hv_dvd _ _ hd2)
-  have hv_p : v (p : O) = ρ ^ (p - 1) := by
-    rw [hp_prod, map_prod]
-    calc ∏ a ∈ Finset.Ico 1 p, v (1 - ζp ^ a)
-        = ∏ _a ∈ Finset.Ico 1 p, ρ := Finset.prod_congr rfl fun a ha => by
-            rw [Finset.mem_Ico] at ha; exact hv_unit_pow a ha.1 ha.2
-      _ = ρ ^ (p - 1) := by simp
-  have hρ_lt1 : ρ < 1 := by
-    by_contra hge
-    have hρ1 : ρ = 1 := le_antisymm (hv_le_one π) (le_of_not_gt hge)
-    have hvp1 : v (p : O) = 1 := by rw [hv_p, hρ1, one_pow]
-    exact ((hv_one_iff (p : O)).mp hvp1) hp_mem_P
-  have hπ_mem_P : π ∈ P := (hv_lt_one_iff π).mp hρ_lt1
-  obtain ⟨aρ, haρ⟩ := WithZero.ne_zero_iff_exists.mp hρ_ne
-  have hρ_neg : Multiplicative.toAdd aρ < 0 := by
-    have h1 : (aρ : WithZero (Multiplicative ℤ)) < (1 : WithZero (Multiplicative ℤ)) := by
-      rw [haρ]; exact hρ_lt1
-    exact Multiplicative.toAdd_lt.mp (WithZero.coe_lt_coe.mp h1)
-  have hρ_pow_le_iff : ∀ a b : ℕ, ρ ^ a ≤ ρ ^ b ↔ b ≤ a := fun a b => by
-    rw [← haρ, ← WithZero.coe_pow, ← WithZero.coe_pow, WithZero.coe_le_coe,
-        ← Multiplicative.toAdd_le, toAdd_pow, toAdd_pow, nsmul_eq_mul, nsmul_eq_mul]
-    constructor
-    · intro hle; zify; nlinarith
-    · intro hba; zify at hba; nlinarith
-  -- Step 4: 15-line polynomial conjugation valuation lemma `v(g(ζp)) = v(g(ζp^(p-1)))`!
-  have hζp_inv_eq : ζp ^ (p - 1) * ζp = 1 := by
-    rw [← pow_succ, Nat.sub_add_cancel hp.pos, hζp.pow_eq_one]
-  have hΦ_eval : ∀ z : O, z ^ p = 1 → z ≠ 1 → (∑ i ∈ Finset.range p, (X : ℤ[X]) ^ i).eval₂ (Int.castRingHom O) z = 0 := by
-    intro z hzp hz1
-    have hmul : (z - 1) * (∑ i ∈ Finset.range p, z ^ i) = 0 := by
-      rw [mul_comm, geom_sum_mul, hzp, sub_self]
-    have hsum0 : ∑ i ∈ Finset.range p, z ^ i = 0 :=
-      (mul_eq_zero.mp hmul).resolve_left (sub_ne_zero.mpr hz1)
-    change (Polynomial.eval₂RingHom (Int.castRingHom O) z) (∑ i ∈ Finset.range p, (X : ℤ[X]) ^ i) = 0
-    simpa [map_sum] using hsum0
-  have hζp_conj_ne1 : ζp ^ (p - 1) ≠ 1 := by
-    intro h1
-    have := hζp.dvd_of_pow_eq_one (p - 1) h1
-    exact Nat.not_dvd_of_pos_of_lt (by omega) (by omega) this
-  have hconj_val_aux : ∀ N : ℕ, ∀ g : ℤ[X],
-      ρ ^ N ≤ v (g.eval₂ (Int.castRingHom O) ζp) →
-      v (g.eval₂ (Int.castRingHom O) ζp) = v (g.eval₂ (Int.castRingHom O) (ζp ^ (p - 1))) := by
-    intro N
-    induction N with
-    | zero =>
-        intro g hge
-        have hv1 : v (g.eval₂ (Int.castRingHom O) ζp) = 1 := le_antisymm (hv_le_one _) (by simpa using hge)
-        have hnotP : g.eval₂ (Int.castRingHom O) ζp ∉ P := (hv_one_iff _).mp hv1
-        -- Write g(X) - g(1) = (X - 1) * q(X) in ℤ[X]
-        have hdvd1 : (X - 1 : ℤ[X]) ∣ (g - C (g.eval 1)) := by
-          rw [show (X - 1 : ℤ[X]) = X - C 1 by simp, dvd_iff_isRoot, IsRoot.def, eval_sub, eval_C, sub_self]
-        rcases hdvd1 with ⟨q, hq⟩
-        have hg_z : ∀ z : O, g.eval₂ (Int.castRingHom O) z =
-            (g.eval 1 : O) + (z - 1) * q.eval₂ (Int.castRingHom O) z := fun z => by
-          have h := congrArg (Polynomial.eval₂ (Int.castRingHom O) z) hq
-          simp only [eval₂_sub, eval₂_C, eval₂_mul, eval₂_X, eval₂_one, eq_intCast] at h
-          linear_combination h
-        have hg1_notP : (g.eval 1 : O) ∉ P := by
-          intro hmem
-          apply hnotP
-          rw [hg_z ζp]
-          exact P.add_mem hmem (P.mul_mem_right _ hπ_mem_P)
-        have hπ_conj_P : ζp ^ (p - 1) - 1 ∈ P := by
-          have heq : ζp ^ (p - 1) - 1 = -(ζp ^ (p - 1)) * π := by
-            simp only [π]; linear_combination -hζp_inv_eq
-          rw [heq]; exact P.mul_mem_left _ hπ_mem_P
-        have hconj_notP : g.eval₂ (Int.castRingHom O) (ζp ^ (p - 1)) ∉ P := by
-          intro hmem
-          apply hg1_notP
-          have h1 : (g.eval 1 : O) = g.eval₂ (Int.castRingHom O) (ζp ^ (p - 1)) -
-              (ζp ^ (p - 1) - 1) * q.eval₂ (Int.castRingHom O) (ζp ^ (p - 1)) := by
-            linear_combination -(hg_z (ζp ^ (p - 1)))
-          rw [h1]; exact P.sub_mem hmem (P.mul_mem_right _ hπ_conj_P)
-        rw [hv1, (hv_one_iff _).mpr hconj_notP]
-    | succ N ih =>
-        intro g hge
-        by_cases hnotP : g.eval₂ (Int.castRingHom O) ζp ∉ P
-        · exact ih g (le_trans (by simpa [pow_zero] using (hρ_pow_le_iff N 0).mpr (Nat.zero_le N))
-            (by rw [(hv_one_iff _).mpr hnotP]))
-        · rw [not_not] at hnotP
-          -- g(ζp) ∈ P => g(1) ∈ P => (p : ℤ) ∣ g(1)!
-          have hdvd1 : (X - 1 : ℤ[X]) ∣ (g - C (g.eval 1)) := by
-            rw [show (X - 1 : ℤ[X]) = X - C 1 by simp, dvd_iff_isRoot, IsRoot.def, eval_sub, eval_C, sub_self]
-          rcases hdvd1 with ⟨q0, hq0⟩
-          have hg1_P : (g.eval 1 : O) ∈ P := by
-            have h := congrArg (Polynomial.eval₂ (Int.castRingHom O) ζp) hq0
-            simp only [eval₂_sub, eval₂_C, eval₂_mul, eval₂_X, eval₂_one, eq_intCast] at h
-            have h1 : (g.eval 1 : O) = g.eval₂ (Int.castRingHom O) ζp -
-                π * q0.eval₂ (Int.castRingHom O) ζp := by simp only [π]; linear_combination -h
-            rw [h1]; exact P.sub_mem hnotP (P.mul_mem_right _ hπ_mem_P)
-          have hp_dvd_g1 : (p : ℤ) ∣ g.eval 1 := by
-            by_contra hndvd
-            set a : ℕ := (g.eval 1).natAbs
-            have handvd : ¬ p ∣ a := fun h => hndvd (Int.natCast_dvd.mpr h)
-            have haP : (a : O) ∈ P := by
-              rcases Int.natAbs_eq (g.eval 1) with h | h
-              · have : (a : O) = (g.eval 1 : O) := by exact_mod_cast h.symm
-                rwa [this]
-              · have : (a : O) = -(g.eval 1 : O) := by exact_mod_cast (by linarith : (a : ℤ) = -(g.eval 1))
-                rw [this]; exact P.neg_mem hg1_P
-            exact hnot_mem_of_coprime a handvd haP
-          rcases hp_dvd_g1 with ⟨c, hc⟩
-          -- Set g1 = g - C c * Φ_p! Then g1(1) = 0, so g1 = (X - 1) * q!
-          let Φp : ℤ[X] := ∑ i ∈ Finset.range p, X ^ i
-          let g1 : ℤ[X] := g - C c * Φp
-          have hg1_root : g1.eval 1 = 0 := by
-            have hΦ1 : Φp.eval 1 = (p : ℤ) := by
-              change (Polynomial.evalRingHom (1 : ℤ)) Φp = (p : ℤ)
-              simp [Φp, map_sum]
-            simp only [g1, eval_sub, eval_mul, eval_C, hΦ1]
-            linarith
-          have hdvd_g1 : (X - 1 : ℤ[X]) ∣ g1 := by
-            rwa [show (X - 1 : ℤ[X]) = X - C 1 by simp, dvd_iff_isRoot, IsRoot.def]
-          rcases hdvd_g1 with ⟨q, hq⟩
-          have hg_eq1 : g.eval₂ (Int.castRingHom O) ζp = π * q.eval₂ (Int.castRingHom O) ζp := by
-            have h1 := congrArg (Polynomial.eval₂ (Int.castRingHom O) ζp) hq
-            have hΦ0 := hΦ_eval ζp hζp.pow_eq_one (hζp.ne_one hp.one_lt)
-            simp only [g1, Φp, eval₂_sub, eval₂_mul, eval₂_C, eval₂_X, eval₂_one, hΦ0, mul_zero, sub_zero] at h1
-            exact h1
-          have hg_eq2 : g.eval₂ (Int.castRingHom O) (ζp ^ (p - 1)) =
-              (-(ζp ^ (p - 1))) * π * q.eval₂ (Int.castRingHom O) (ζp ^ (p - 1)) := by
-            have h1 := congrArg (Polynomial.eval₂ (Int.castRingHom O) (ζp ^ (p - 1))) hq
-            have hpow : (ζp ^ (p - 1)) ^ p = 1 := by rw [← pow_mul, mul_comm, pow_mul, hζp.pow_eq_one, one_pow]
-            have hΦ0 := hΦ_eval (ζp ^ (p - 1)) hpow hζp_conj_ne1
-            simp only [g1, Φp, eval₂_sub, eval₂_mul, eval₂_C, eval₂_X, eval₂_one, hΦ0, mul_zero, sub_zero] at h1
-            have hfac : ζp ^ (p - 1) - 1 = -(ζp ^ (p - 1)) * π := by simp only [π]; linear_combination -hζp_inv_eq
-            rw [h1, hfac]
-          have hv_unit_conj : v (-(ζp ^ (p - 1))) = 1 := by
-            rw [Valuation.map_neg]
-            have h1 : v (ζp ^ (p - 1)) * v ζp = 1 := by rw [← map_mul, hζp_inv_eq, map_one]
-            have hge1 : 1 ≤ v (ζp ^ (p - 1)) := by
-              calc 1 = v (ζp ^ (p - 1)) * v ζp := h1.symm
-                _ ≤ v (ζp ^ (p - 1)) * 1 := hmul_le_left _ _ _ (hv_le_one ζp)
-                _ = v (ζp ^ (p - 1)) := mul_one _
-            exact le_antisymm (hv_le_one _) hge1
-          have hq_ge : ρ ^ N ≤ v (q.eval₂ (Int.castRingHom O) ζp) := by
-            rw [hg_eq1, map_mul, pow_succ'] at hge
-            exact hle_of_mul_le_mul_left ρ _ _ hρ_ne hge
-          have hih := ih q hq_ge
-          rw [hg_eq1, hg_eq2, map_mul, map_mul, hv_unit_conj, one_mul, hih]
-  -- Existence of N with ρ^N ≤ v x for any nonzero x : O!
-  have hv_ge_rho_pow : ∀ x : O, x ≠ 0 → ∃ N : ℕ, ρ ^ N ≤ v x := by
-    intro x hx0
-    have hvx_ne : v x ≠ 0 := hv_ne_zero x hx0
-    obtain ⟨ax, hax⟩ := WithZero.ne_zero_iff_exists.mp hvx_ne
-    set N : ℕ := (Multiplicative.toAdd ax).natAbs
-    refine ⟨N, ?_⟩
-    rw [← haρ, ← hax, ← WithZero.coe_pow, WithZero.coe_le_coe]
-    rw [← Multiplicative.toAdd_le, toAdd_pow, nsmul_eq_mul]
-    have h1 : (Multiplicative.toAdd aρ : ℤ) ≤ -1 := by omega
-    have h2 : -(N : ℤ) ≤ Multiplicative.toAdd ax := by simp only [N]; omega
-    nlinarith
-  have hconj_val : ∀ g : ℤ[X], g.eval₂ (Int.castRingHom O) ζp ≠ 0 →
-      v (g.eval₂ (Int.castRingHom O) ζp) = v (g.eval₂ (Int.castRingHom O) (ζp ^ (p - 1))) := by
-    intro g hne
-    obtain ⟨N, hN⟩ := hv_ge_rho_pow _ hne
-    exact hconj_val_aux N g hN
+  -- Steps 3–4 from Helper 2A:
+  obtain ⟨hv_p, hρ_ne, hρ_lt1, hρ_pow_le_iff, hconj_val⟩ :=
+    cyclotomic_poly_conj_val (K := K) hp hp3 w hP_max hp_mem_P hζp
   -- Step 5: Construct field embedding ι : F →+* O ⧸ P and Teichmüller lift ω : Fˣ →* O!
   haveI : P.IsMaximal := hP_max
   let k := O ⧸ P
@@ -766,15 +1261,15 @@ theorem planar_monomial_stickelberger_bound
         exact one_ne_zero this
       · exact heq
     rw [← hring]; exact ringChar.charP k
-  -- Show mkP ζq is STILL a primitive (q - 1)-th root of unity in k!
   have hζq_bar : IsPrimitiveRoot (mkP ζq) (q - 1) := by
+    have hbar_pow : (mkP ζq) ^ (q - 1) = 1 := by rw [← map_pow, hζq.pow_eq_one, map_one]
     rw [IsPrimitiveRoot.iff_def]
-    refine ⟨by rw [← map_pow, hζq.pow_eq_one, map_one], fun l hl => ?_⟩
+    refine ⟨hbar_pow, fun l hl => ?_⟩
     set r := l % (q - 1)
     have hr_lt : r < q - 1 := Nat.mod_lt l (by omega)
     have hr_pow : (mkP ζq) ^ r = 1 := by
       have hdiv := (Nat.mod_add_div l (q - 1)).symm
-      rw [hdiv, pow_add, pow_mul, ← map_pow, hζq.pow_eq_one, map_one, one_pow, mul_one] at hl
+      rw [hdiv, pow_add, pow_mul, hbar_pow, one_pow, mul_one] at hl
       exact hl
     have hr0 : r = 0 := by
       by_contra hne
@@ -796,11 +1291,11 @@ theorem planar_monomial_stickelberger_bound
         exact heval_K
       have hqm1_P : ((q - 1 : ℕ) : O) ∈ P := by
         rw [hqm1_prod]
-        rcases Finset.dvd_prod_of_mem (fun a => 1 - ζq ^ a) (Finset.mem_Ico.mpr ⟨by omega, hr_lt⟩) with ⟨t, ht⟩
+        rcases Finset.dvd_prod_of_mem (fun a => 1 - ζq ^ a)
+          (Finset.mem_Ico.mpr ⟨Nat.pos_of_ne_zero hne, hr_lt⟩) with ⟨t, ht⟩
         rw [ht]; exact P.mul_mem_right t hmem
       exact hnot_mem_of_coprime (q - 1) hndvd_qm1 hqm1_P
     exact Nat.dvd_of_mod_eq_zero hr0
-  -- Construct field embedding ι : F →+* k and multiplicative Teichmüller lift ω : Fˣ →* O!
   obtain ⟨gen, hgen⟩ := IsCyclic.exists_generator (α := Fˣ)
   have hord_gen : orderOf gen = q - 1 := by
     rw [orderOf_eq_card_of_forall_mem_zpowers hgen, Nat.card_eq_fintype_card, Fintype.card_units, hcard]
@@ -813,7 +1308,6 @@ theorem planar_monomial_stickelberger_bound
     ⟨X ^ (q - 1) - 1, monic_X_pow_sub_C 1 (by omega), by simp [hgen_pow_qm1]⟩
   have hmin_dvd : minpoly (ZMod p) (gen : F) ∣ (X ^ (q - 1) - 1 : (ZMod p)[X]) := by
     apply minpoly.dvd; simp [hgen_pow_qm1]
-  -- Over k, X^(q - 1) - 1 splits into ∏ i < q - 1, (X - (mkP ζq)^i), so minpoly has a root (mkP ζq)^c in k!
   have hmin_root : ∃ c : ℕ, c < q - 1 ∧ aeval ((mkP ζq) ^ c) (minpoly (ZMod p) (gen : F)) = 0 := by
     let mp := minpoly (ZMod p) (gen : F)
     have hmp_deg : 1 ≤ mp.natDegree := minpoly.natDegree_pos hgen_int
@@ -836,16 +1330,13 @@ theorem planar_monomial_stickelberger_bound
     have hf_dvd_prod : f ∣ ∏ i ∈ Finset.range (q - 1), (X - C ((mkP ζq) ^ i)) := dvd_trans hf_dvd hmp_dvd_k
     obtain ⟨c, hc_mem, hf_dvd_lin⟩ := hf_irr.prime.exists_mem_finset_dvd hf_dvd_prod
     have hlin_irr : Irreducible (X - C ((mkP ζq) ^ c) : k[X]) := irreducible_X_sub_C _
-    have hlin_dvd_f : (X - C ((mkP ζq) ^ c)) ∣ f := by
-      rcases (hf_irr.dvd_iff_associated hlin_irr).mp hf_dvd_lin with ⟨u, hu⟩
-      exact ⟨(u⁻¹ : k[X]ˣ), by rw [← hu, mul_assoc, Units.mul_inv, mul_one]⟩
+    have hlin_dvd_f : (X - C ((mkP ζq) ^ c)) ∣ f :=
+      (hf_irr.associated_of_dvd hlin_irr hf_dvd_lin).symm.dvd
     have hlin_dvd_mp : (X - C ((mkP ζq) ^ c)) ∣ mp.map (algebraMap (ZMod p) k) := dvd_trans hlin_dvd_f hf_dvd
     refine ⟨c, Finset.mem_range.mp hc_mem, ?_⟩
     rw [aeval_def, eval₂_eq_eval_map]
     exact dvd_iff_isRoot.mp hlin_dvd_mp
   rcases hmin_root with ⟨c, _, hc_root⟩
-  -- Discrete logarithm on Fˣ!
-  classical
   have hlog : ∀ u : Fˣ, ∃ r : ℕ, r < q - 1 ∧ gen ^ r = u := fun u => by
     obtain ⟨t, ht⟩ := Subgroup.mem_zpowers_iff.mp (hgen u)
     have hpos : (0 : ℤ) < orderOf gen := by rw [hord_gen]; omega
@@ -859,7 +1350,6 @@ theorem planar_monomial_stickelberger_bound
     conv_rhs => rw [hdiv, zpow_add, zpow_mul, zpow_natCast, pow_orderOf_eq_one, one_zpow, mul_one]
   let logG : Fˣ → ℕ := fun u => Classical.choose (hlog u)
   have hlog_pow : ∀ u : Fˣ, gen ^ (logG u) = u := fun u => (Classical.choose_spec (hlog u)).2
-  -- Build field embedding `ι : F →+* k` sending `gen ↦ (mkP ζq)^c` directly via `minpoly.dvd`!
   let zc : k := (mkP ζq) ^ c
   have hpoly_eq : ∀ P Q : (ZMod p)[X], aeval (gen : F) P = aeval (gen : F) Q →
       aeval zc P = aeval zc Q := by
@@ -880,14 +1370,17 @@ theorem planar_monomial_stickelberger_bound
   let ι : F →+* k :=
     { toFun := fun x => aeval zc (polyOf x)
       map_one' := by
+        dsimp only
         have h1 : aeval (gen : F) (polyOf 1) = aeval (gen : F) 1 := by rw [hpolyOf, map_one]
         rw [hpoly_eq _ _ h1, map_one]
       map_mul' := fun x y => by
+        dsimp only
         have h1 : aeval (gen : F) (polyOf (x * y)) = aeval (gen : F) (polyOf x * polyOf y) := by
           rw [hpolyOf, map_mul, hpolyOf, hpolyOf]
         rw [hpoly_eq _ _ h1, map_mul]
       map_zero' := by simp [polyOf]
       map_add' := fun x y => by
+        dsimp only
         have h1 : aeval (gen : F) (polyOf (x + y)) = aeval (gen : F) (polyOf x + polyOf y) := by
           rw [hpolyOf, map_add, hpolyOf, hpolyOf]
         rw [hpoly_eq _ _ h1, map_add] }
@@ -895,7 +1388,6 @@ theorem planar_monomial_stickelberger_bound
     change aeval zc (polyOf (gen : F)) = zc
     have h1 : aeval (gen : F) (polyOf (gen : F)) = aeval (gen : F) X := by rw [hpolyOf, aeval_X]
     rw [hpoly_eq _ _ h1, aeval_X]
-  -- Define Teichmüller lift ω : Fˣ →* O via gen^t ↦ (ζq^c)^t!
   let ζ0 : O := ζq ^ c
   have hζ0_pow : ζ0 ^ (q - 1) = 1 := by
     simp only [ζ0]; rw [← pow_mul, mul_comm, pow_mul, hζq.pow_eq_one, one_pow]
@@ -907,7 +1399,7 @@ theorem planar_monomial_stickelberger_bound
     have hgen_pow : gen ^ l = 1 := by
       apply Units.ext
       apply ι.injective
-      rw [map_one]; simpa [Units.val_pow_eq_pow_val, map_pow] using hbar
+      rw [Units.val_one, map_one]; simpa [Units.val_pow_eq_pow_val, map_pow] using hbar
     simpa [hord_gen] using orderOf_dvd_of_pow_eq_one hgen_pow
   have hpow_ζ0_eq : ∀ a b : ℕ, gen ^ a = gen ^ b → ζ0 ^ a = ζ0 ^ b := by
     have haux : ∀ a b : ℕ, gen ^ a = gen ^ b → a ≤ b → ζ0 ^ a = ζ0 ^ b := by
@@ -919,7 +1411,7 @@ theorem planar_monomial_stickelberger_bound
       rcases hdvd with ⟨t, ht⟩
       calc ζ0 ^ a = ζ0 ^ a * 1 := (mul_one _).symm
         _ = ζ0 ^ a * (ζ0 ^ (q - 1)) ^ t := by rw [hζ0_pow, one_pow]
-        _ = ζ0 ^ (a + (q - 1) * t) := by rw [← pow_mul, ← pow_add]
+        _ = ζ0 ^ (a + (q - 1) * t) := by rw [← pow_mul ζ0 (q - 1) t, ← pow_add]
         _ = ζ0 ^ b := by rw [← ht, Nat.add_sub_of_le hle]
     intro a b hab
     rcases le_total a b with hle | hle
@@ -927,17 +1419,18 @@ theorem planar_monomial_stickelberger_bound
     · exact (haux b a hab.symm hle).symm
   let ω : Fˣ →* O :=
     { toFun := fun u => ζ0 ^ (logG u)
-      map_one' := hpow_ζ0_eq (logG 1) 0 (by rw [hlog_pow, pow_zero])
+      map_one' := by simpa using hpow_ζ0_eq (logG 1) 0 (by rw [hlog_pow, pow_zero])
       map_mul' := fun x y => by
         rw [← pow_add]
         exact hpow_ζ0_eq (logG (x * y)) (logG x + logG y) (by rw [pow_add, hlog_pow, hlog_pow, hlog_pow]) }
-  have hω_gen : ω gen = ζ0 := hpow_ζ0_eq (logG gen) 1 (by rw [hlog_pow, pow_one])
+  have hω_gen : ω gen = ζ0 := by simpa [ω] using hpow_ζ0_eq (logG gen) 1 (by rw [hlog_pow, pow_one])
   have hω_pow_qm1 : ∀ u : Fˣ, (ω u) ^ (q - 1) = 1 := fun u => by
     change (ζ0 ^ logG u) ^ (q - 1) = 1
     rw [← pow_mul, mul_comm, pow_mul, hζ0_pow, one_pow]
   have hω_mkP : ∀ u : Fˣ, mkP (ω u) = ι (u : F) := fun u => by
     change mkP (ζ0 ^ logG u) = ι (u : F)
-    rw [← hlog_pow u, Units.val_pow_eq_pow_val, map_pow, hι_gen, map_pow]
+    conv_rhs => rw [← hlog_pow u]
+    rw [Units.val_pow_eq_pow_val, map_pow, hι_gen, map_pow]
     simp [ζ0, map_pow]
   have hv_ω : ∀ u : Fˣ, v (ω u) = 1 := fun u => by
     rw [hv_one_iff]
@@ -945,42 +1438,45 @@ theorem planar_monomial_stickelberger_bound
     have h0 : mkP (ω u) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr hmem
     rw [hω_mkP] at h0
     exact u.ne_zero (ι.injective (by rwa [map_zero]))
-  -- Extend ω to Fˣ →* Oˣ or directly write ω(u⁻¹) since ω(u) * ω(u⁻¹) = 1!
   have hω_inv : ∀ u : Fˣ, ω u * ω u⁻¹ = 1 := fun u => by rw [← map_mul, mul_inv_cancel, map_one]
+  have hω_sum_zero : ∀ j : ℕ, 1 ≤ j → j ≤ q - 2 → ∑ u : Fˣ, (ω u⁻¹) ^ j = 0 := by
+    intro j hj1 hj2
+    let χ : Fˣ →* O :=
+      { toFun := fun u => (ω u⁻¹) ^ j
+        map_one' := by simp
+        map_mul' := fun x y => by rw [mul_inv_rev, map_mul, mul_pow, mul_comm] }
+    apply sum_hom_eq_zero_of_ne_one χ (a := gen⁻¹)
+    simp only [χ, MonoidHom.coe_mk, OneHom.coe_mk, inv_inv, hω_gen]
+    intro h1
+    have hdvd := hζ0_prim.dvd_of_pow_eq_one j h1
+    exact Nat.not_dvd_of_pos_of_lt (by omega) (by omega) hdvd
   -- Step 6: Absolute trace and additive character ψ : F → O via x ↦ ζp ^ (tr x).val!
   obtain ⟨tr, htr_eq, htr_frob, z0, hz0⟩ := exists_absTrace (F := F) (p := p) (n := n) hn hcard
   let ψ : F → O := fun x => ζp ^ (tr x).val
+  have hpow_mod_p : ∀ a b : ℕ, a ≡ b [MOD p] → ζp ^ a = ζp ^ b := fun a b hab => by
+    have ha : ζp ^ a = ζp ^ (a % p) := by
+      conv_lhs => rw [← Nat.mod_add_div a p, pow_add, pow_mul, hζp.pow_eq_one, one_pow, mul_one]
+    have hb : ζp ^ b = ζp ^ (b % p) := by
+      conv_lhs => rw [← Nat.mod_add_div b p, pow_add, pow_mul, hζp.pow_eq_one, one_pow, mul_one]
+    rw [ha, hb, hab]
   have hψ_add : ∀ x y : F, ψ (x + y) = ψ x * ψ y := fun x y => by
     simp only [ψ, map_add, ← pow_add]
-    have hmod : ((tr x + tr y).val : ℕ) ≡ (tr x).val + (tr y).val [MOD p] := by
-      rw [ZMod.val_add]; exact Nat.mod_modEq _ p
-    have hpow_mod : ∀ a b : ℕ, a ≡ b [MOD p] → ζp ^ a = ζp ^ b := fun a b hab => by
-      have ha : ζp ^ a = ζp ^ (a % p) := by
-        conv_lhs => rw [← Nat.mod_add_div a p, pow_add, pow_mul, hζp.pow_eq_one, one_pow, mul_one]
-      have hb : ζp ^ b = ζp ^ (b % p) := by
-        conv_lhs => rw [← Nat.mod_add_div b p, pow_add, pow_mul, hζp.pow_eq_one, one_pow, mul_one]
-      rw [ha, hb, hab]
-    exact hpow_mod _ _ hmod
+    exact hpow_mod_p _ _ (by rw [ZMod.val_add]; exact Nat.mod_modEq _ p)
   have hψ_zero : ψ 0 = 1 := by simp [ψ]
   have hψ_neg : ∀ x : F, ψ (-x) = (ζp ^ (p - 1)) ^ (tr x).val := fun x => by
     simp only [ψ, map_neg, ← pow_mul]
     have hmod : ((-tr x).val : ℕ) ≡ (p - 1) * (tr x).val [MOD p] := by
       have h1 : ((-tr x : ZMod p) : ZMod p) = ((p - 1 : ℕ) : ZMod p) * tr x := by
         have hp1 : ((p - 1 : ℕ) : ZMod p) = -1 := by
-          have : ((p - 1 : ℕ) : ZMod p) + 1 = 0 := by
-            rw [← Nat.cast_one, ← Nat.cast_add, Nat.sub_add_cancel hp.pos, ZMod.natCast_self]
-          linear_combination this
+          have hsum : ((p - 1 : ℕ) : ZMod p) + ((1 : ℕ) : ZMod p) = 0 := by
+            rw [← Nat.cast_add, Nat.sub_add_cancel hp.pos, ZMod.natCast_self]
+          simp only [Nat.cast_one] at hsum
+          linear_combination hsum
         rw [hp1]; ring
       have h2 := congrArg ZMod.val h1
       rw [ZMod.val_mul, ZMod.val_natCast, Nat.mod_eq_of_lt (by omega : p - 1 < p)] at h2
       rw [h2]; exact Nat.mod_modEq _ p
-    have hpow_mod : ∀ a b : ℕ, a ≡ b [MOD p] → ζp ^ a = ζp ^ b := fun a b hab => by
-      have ha : ζp ^ a = ζp ^ (a % p) := by
-        conv_lhs => rw [← Nat.mod_add_div a p, pow_add, pow_mul, hζp.pow_eq_one, one_pow, mul_one]
-      have hb : ζp ^ b = ζp ^ (b % p) := by
-        conv_lhs => rw [← Nat.mod_add_div b p, pow_add, pow_mul, hζp.pow_eq_one, one_pow, mul_one]
-      rw [ha, hb, hab]
-    exact hpow_mod _ _ hmod
+    exact hpow_mod_p _ _ hmod
   have hψ_sum_zero : ∑ x : F, ψ x = 0 := by
     apply sum_addChar_eq_zero_of_ne_one ψ hψ_add (a := z0)
     intro h1
@@ -993,14 +1489,12 @@ theorem planar_monomial_stickelberger_bound
   have hS_val : ∀ (a : F) (u : F), a ≠ 0 → v (S a u) = ρ ^ (n * (p - 1) / 2) := by
     intro a u ha0
     let Sbar : O := ∑ x : F, ψ (-(a * x ^ d - u * x))
-    -- Pure finite-sum orthogonality: S(a, u) * Sbar = q!
     have hprod : S a u * Sbar = (q : O) := by
       simp only [S, Sbar, Finset.sum_mul_sum]
       have h1 : ∀ x y : F, ψ (a * x ^ d - u * x) * ψ (-(a * y ^ d - u * y)) =
           ψ (-(u * (x - y))) * ψ (a * (x ^ d - y ^ d)) := fun x y => by
         rw [← hψ_add, ← hψ_add]; congr 1; ring
       simp_rw [h1]
-      -- Reindex (x, y) ↦ (δ = x - y, y) so x = y + δ!
       have hreidx : ∑ x : F, ∑ y : F, ψ (-(u * (x - y))) * ψ (a * (x ^ d - y ^ d)) =
           ∑ δ : F, ψ (-(u * δ)) * ∑ y : F, ψ (a * ((y + δ) ^ d - y ^ d)) := by
         rw [Finset.sum_comm]
@@ -1024,14 +1518,14 @@ theorem planar_monomial_stickelberger_bound
           exact hψ_sum_zero
         rw [hinner, mul_zero]
       · intro hnot; exact absurd (Finset.mem_univ 0) hnot
-    -- Express S and Sbar as evaluations of g(X) = ∑ x : F, X^(tr(a*x^d - u*x)).val at ζp and ζp^(p-1)!
     let g : ℤ[X] := ∑ x : F, X ^ (tr (a * x ^ d - u * x)).val
     have hg1 : g.eval₂ (Int.castRingHom O) ζp = S a u := by
       change (Polynomial.eval₂RingHom (Int.castRingHom O) ζp) g = S a u
       simp [g, S, ψ, map_sum]
     have hg2 : g.eval₂ (Int.castRingHom O) (ζp ^ (p - 1)) = Sbar := by
       change (Polynomial.eval₂RingHom (Int.castRingHom O) (ζp ^ (p - 1))) g = Sbar
-      simp [g, Sbar, hψ_neg, map_sum]
+      simp only [g, Sbar, map_sum, Polynomial.coe_eval₂RingHom, eval₂_X_pow]
+      exact Finset.sum_congr rfl fun x _ => (hψ_neg (a * x ^ d - u * x)).symm
     have hS_ne0 : S a u ≠ 0 := by
       intro h0; rw [h0, zero_mul] at hprod
       exact (Nat.cast_ne_zero.mpr (by omega : q ≠ 0)) hprod.symm
@@ -1043,9 +1537,9 @@ theorem planar_monomial_stickelberger_bound
         _ = v (q : O) := by rw [hprod]
         _ = (v (p : O)) ^ n := by simp only [q, Nat.cast_pow, map_pow]
         _ = ρ ^ (n * (p - 1)) := by rw [hv_p, ← pow_mul, mul_comm]
-        _ = (ρ ^ (n * (p - 1) / 2)) ^ 2 := by rw [← pow_mul, mul_comm, h2div]
-    exact heq_of_sq_eq _ _ hv_sq
-  -- Step 8: Gauss sums G_+(j) and 10-line elementary proof of Stickelberger's Valuation Theorem!
+        _ = (ρ ^ (n * (p - 1) / 2)) ^ 2 := by rw [← pow_mul, mul_comm (n * (p - 1) / 2) 2, h2div]
+    exact wz_eq_of_sq_eq hv_sq
+  -- Step 8: Gauss sums G_+(j), G_-(j) and Stickelberger Valuation Theorem from Helper 2B!
   let Gp : ℕ → O := fun j => -(∑ u : Fˣ, ψ (u : F) * (ω u⁻¹) ^ j)
   let Gm : ℕ → O := fun j => -(∑ u : Fˣ, ψ (-(u : F)) * (ω u⁻¹) ^ j)
   have hv_Gm : ∀ j : ℕ, v (Gm j) = v (Gp j) := fun j => by
@@ -1053,7 +1547,9 @@ theorem planar_monomial_stickelberger_bound
       simp only [Gm, Gp, mul_neg, Finset.mul_sum]
       congr 1
       refine Fintype.sum_equiv (Equiv.mulLeft (-1 : Fˣ)) _ _ fun u => ?_
-      simp only [Equiv.mulLeft_apply, Units.val_mul, Units.val_neg, Units.val_one, neg_mul, one_mul,
+      change ψ (-(u : F)) * (ω u⁻¹) ^ j =
+        (ω (-1 : Fˣ)) ^ j * (ψ ((((-1 : Fˣ) * u : Fˣ) : F)) * (ω ((-1 : Fˣ) * u)⁻¹) ^ j)
+      simp only [Units.val_mul, Units.val_neg, Units.val_one, neg_mul, one_mul,
                  mul_inv_rev, inv_neg, inv_one, map_mul, mul_pow]
       have hneg_sq : (ω (-1 : Fˣ)) ^ j * (ω (-1 : Fˣ)) ^ j = 1 := by
         rw [← mul_pow, ← map_mul, neg_mul_neg, one_mul, map_one, one_pow]
@@ -1061,442 +1557,11 @@ theorem planar_monomial_stickelberger_bound
           = ((ω (-1 : Fˣ)) ^ j * (ω (-1 : Fˣ)) ^ j) * (ψ (-(u : F)) * (ω u⁻¹) ^ j) := by rw [hneg_sq, one_mul]
         _ = (ω (-1 : Fˣ)) ^ j * (ψ (-(u : F)) * ((ω u⁻¹) ^ j * (ω (-1 : Fˣ)) ^ j)) := by ring
     rw [h1, map_mul, map_pow, hv_ω, one_pow, one_mul]
-  -- Helper: ∑ u : Fˣ, (ω u⁻¹)^j = 0 for 1 ≤ j ≤ q - 2!
-  have hω_sum_zero : ∀ j : ℕ, 1 ≤ j → j ≤ q - 2 → ∑ u : Fˣ, (ω u⁻¹) ^ j = 0 := by
-    intro j hj1 hj2
-    let χ : Fˣ →* O :=
-      { toFun := fun u => (ω u⁻¹) ^ j
-        map_one' := by simp
-        map_mul' := fun x y => by rw [mul_inv_rev, map_mul, mul_pow, mul_comm] }
-    apply sum_hom_eq_zero_of_ne_one χ (a := gen⁻¹)
-    simp only [χ, MonoidHom.coe_mk, OneHom.coe_mk, inv_inv, hω_gen]
-    intro h1
-    have hdvd := hζ0_prim.dvd_of_pow_eq_one j h1
-    exact Nat.not_dvd_of_pos_of_lt (by omega) (by omega) hdvd
-  -- Base case j = 1: v (Gp 1) = ρ!
-  have hv_Gp_one : v (Gp 1) = ρ := by
-    -- Expand (1 + π)^m = 1 + m * π + π^2 * r(m)!
-    have hbin : ∀ t : ℕ, ∃ rem : O, (1 + π) ^ t = 1 + (t : O) * π + π ^ 2 * rem := by
-      intro t
-      induction t with
-      | zero => exact ⟨0, by simp⟩
-      | succ t ih =>
-          rcases ih with ⟨rem, hrem⟩
-          refine ⟨(t : O) + rem + π * rem, ?_⟩
-          rw [pow_succ, hrem, Nat.cast_succ]; ring
-    have h1π : 1 + π = ζp := by simp only [π]; ring
-    choose rem hrem using hbin
-    have hGp1 : Gp 1 = π * (-(∑ u : Fˣ, ((tr (u : F)).val : O) * ω u⁻¹)) +
-        π ^ 2 * (-(∑ u : Fˣ, rem (tr (u : F)).val * ω u⁻¹)) := by
-      simp only [Gp, pow_one, ψ]
-      have hterm : ∀ u : Fˣ, ζp ^ (tr (u : F)).val * ω u⁻¹ =
-          ω u⁻¹ + π * (((tr (u : F)).val : O) * ω u⁻¹) + π ^ 2 * (rem (tr (u : F)).val * ω u⁻¹) := fun u => by
-        rw [← h1π, hrem]; ring
-      simp_rw [hterm, Finset.sum_add_distrib, ← Finset.mul_sum]
-      have h0 := hω_sum_zero 1 le_rfl (by omega)
-      simp only [pow_one] at h0
-      rw [h0, zero_add]; ring
-    set C1 : O := -(∑ u : Fˣ, ((tr (u : F)).val : O) * ω u⁻¹)
-    set R1 : O := -(∑ u : Fˣ, rem (tr (u : F)).val * ω u⁻¹)
-    -- Show mkP C1 = 1 ≠ 0!
-    have hC1_mkP : mkP C1 = 1 := by
-      simp only [C1, map_neg, map_sum, map_mul, map_natCast, hω_mkP]
-      have hcast : ∀ u : Fˣ, ((tr (u : F)).val : k) = ι (((tr (u : F)).val : F)) := fun u =>
-        (map_natCast ι _).symm
-      simp_rw [hcast, htr_eq, map_sum, map_pow, ← map_mul, Finset.sum_mul]
-      rw [Finset.sum_comm]
-      -- For each i < n, compute ∑ u : Fˣ, (u : F)^(p^i) * (u⁻¹ : F) = ∑ u : Fˣ, (u : F)^(p^i - 1)!
-      have hsum_i : ∀ i ∈ Finset.range n,
-          ∑ u : Fˣ, (u : F) ^ (p ^ i) * ((u⁻¹ : Fˣ) : F) = if i = 0 then -1 else 0 := by
-        intro i hi
-        rw [Finset.mem_range] at hi
-        have hsimp : ∀ u : Fˣ, (u : F) ^ (p ^ i) * ((u⁻¹ : Fˣ) : F) = (u : F) ^ (p ^ i - 1) := fun u => by
-          have h1 : 1 ≤ p ^ i := Nat.one_le_pow i p hp.pos
-          calc (u : F) ^ (p ^ i) * ((u⁻¹ : Fˣ) : F)
-              = (u : F) ^ (p ^ i - 1) * (u : F) * ((u⁻¹ : Fˣ) : F) := by rw [← pow_succ, Nat.sub_add_cancel h1]
-            _ = (u : F) ^ (p ^ i - 1) * ((u : F) * ((u⁻¹ : Fˣ) : F)) := by ring
-            _ = (u : F) ^ (p ^ i - 1) := by rw [Units.mul_inv, mul_one]
-        simp_rw [hsimp]
-        by_cases hi0 : i = 0
-        · subst hi0; simp only [pow_zero, Nat.sub_self, pow_zero, ↓reduceIte, Finset.sum_const,
-            Finset.card_univ, Fintype.card_units, hcard, nsmul_eq_mul, mul_one]
-          have hq0 : ((p ^ n : ℕ) : F) = 0 := by rw [Nat.cast_pow, CharP.cast_eq_zero F p, zero_pow (by omega)]
-          have h1 : ((p ^ n - 1 : ℕ) : F) + 1 = ((p ^ n : ℕ) : F) := by
-            rw [← Nat.cast_one, ← Nat.cast_add, Nat.sub_add_cancel (Nat.one_le_pow n p hp.pos)]
-          linear_combination h1 - hq0
-        · simp only [hi0, ↓reduceIte]
-          let χi : Fˣ →* F :=
-            { toFun := fun u => (u : F) ^ (p ^ i - 1)
-              map_one' := by simp
-              map_mul' := fun x y => by simp [mul_pow] }
-          apply sum_hom_eq_zero_of_ne_one χi (a := gen)
-          simp only [χi, MonoidHom.coe_mk, OneHom.coe_mk]
-          intro h1
-          have hgu : gen ^ (p ^ i - 1) = 1 := Units.ext (by simpa [Units.val_pow_eq_pow_val] using h1)
-          have hdvd := orderOf_dvd_of_pow_eq_one hgu
-          rw [hord_gen] at hdvd
-          have hpos : 0 < p ^ i - 1 := by
-            have : p ≤ p ^ i := by simpa using Nat.pow_le_pow_right hp.pos (by omega : 1 ≤ i)
-            omega
-          have hlt : p ^ i - 1 < q - 1 := by
-            have : p ^ i < p ^ n := Nat.pow_lt_pow_right hp.one_lt hi
-            omega
-          exact Nat.not_dvd_of_pos_of_lt hpos hlt hdvd
-      have htot : ∑ i ∈ Finset.range n, ∑ u : Fˣ, (u : F) ^ (p ^ i) * ((u⁻¹ : Fˣ) : F) = -1 := by
-        rw [Finset.sum_congr rfl hsum_i, Finset.sum_ite_eq']
-        simp [Finset.mem_range, show 0 < n by omega]
-      rw [← map_sum, ← map_sum, htot, map_neg, map_one, neg_neg]
-    have hv_C1 : v C1 = 1 := (hv_one_iff C1).mpr fun hmem =>
-      one_ne_zero (hC1_mkP.symm.trans (Ideal.Quotient.eq_zero_iff_mem.mpr hmem))
-    have hv_term1 : v (π * C1) = ρ := by rw [map_mul, hv_C1, mul_one]
-    have hv_term2 : v (π ^ 2 * R1) < v (π * C1) := by
-      rw [hv_term1, map_mul, map_pow]
-      have hρ2_lt : ρ ^ 2 < ρ := by
-        rw [← haρ, ← WithZero.coe_pow, WithZero.coe_lt_coe, ← Multiplicative.toAdd_lt, toAdd_pow, nsmul_eq_mul]
-        omega
-      calc ρ ^ 2 * v R1 ≤ ρ ^ 2 * 1 := hmul_le_left _ _ _ (hv_le_one R1)
-        _ = ρ ^ 2 := mul_one _
-        _ < ρ := hρ2_lt
-    rw [hGp1, hv_add_of_lt _ _ hv_term2, hv_term1]
-  -- Frobenius invariance: Gp (p * j) = Gp j!
-  have hGp_frob : ∀ j : ℕ, Gp (p * j) = Gp j := fun j => by
-    simp only [Gp]
-    congr 1
-    let frobU : Fˣ ≃ Fˣ :=
-      { toFun := fun u => u ^ p
-        invFun := fun u => u ^ (p ^ (n - 1))
-        left_inv := fun u => by
-          rw [← pow_mul, ← pow_succ', Nat.sub_add_cancel hn]
-          have hu' : u ^ (p ^ n - 1) = 1 := by
-            have hc : Fintype.card Fˣ = p ^ n - 1 := by rw [Fintype.card_units, hcard]
-            rw [← hc, pow_card_eq_one]
-          have h1 : 1 ≤ p ^ n := Nat.one_le_pow n p hp.pos
-          have : u ^ (p ^ n) = u ^ (p ^ n - 1) * u := by rw [← pow_succ, Nat.sub_add_cancel h1]
-          rw [this, hu', one_mul]
-        right_inv := fun u => by
-          rw [← pow_mul, ← pow_succ, Nat.sub_add_cancel hn]
-          have hu' : u ^ (p ^ n - 1) = 1 := by
-            have hc : Fintype.card Fˣ = p ^ n - 1 := by rw [Fintype.card_units, hcard]
-            rw [← hc, pow_card_eq_one]
-          have h1 : 1 ≤ p ^ n := Nat.one_le_pow n p hp.pos
-          have : u ^ (p ^ n) = u ^ (p ^ n - 1) * u := by rw [← pow_succ, Nat.sub_add_cancel h1]
-          rw [this, hu', one_mul] }
-    refine Fintype.sum_equiv frobU _ _ fun u => ?_
-    simp only [frobU, Equiv.coe_fn_mk, Units.val_pow_eq_pow_val, inv_pow, map_pow, ← pow_mul]
-    congr 1
-    simp only [ψ, htr_frob]
-  have hGp_pow : ∀ i : ℕ, Gp (p ^ i) = Gp 1 := fun i => by
-    induction i with
-    | zero => simp
-    | succ i ih => rw [pow_succ', hGp_frob, ih]
-  -- Stickelberger Valuation Theorem by strong induction on `digitSum p j`!
-  have hv_Gp : ∀ j : ℕ, 1 ≤ j → j ≤ q - 2 → v (Gp j) = ρ ^ (digitSum p j) := by
-    -- Induct on s = digitSum p j!
-    have haux : ∀ s j : ℕ, digitSum p j = s → 1 ≤ j → j ≤ q - 2 → v (Gp j) = ρ ^ s := by
-      intro s
-      induction s using Nat.strong_induction_on with
-      | ind s ih =>
-        intro j hjs hj1 hj2
-        have hj_lt : j < p ^ n := by omega
-        -- Pick an index i < n where digit j_i = (j / p^i) % p ≥ 1!
-        have hex_dig : ∃ i < n, 1 ≤ (j / p ^ i) % p := by
-          by_contra hall
-          have hhall : ∀ i < n, (j / p ^ i) % p = 0 := fun i hi => by
-            by_contra hne; exact hall ⟨i, hi, by omega⟩
-          have hall0 : ∀ k ≤ n, j % p ^ k = 0 := by
-            intro k hk
-            induction k with
-            | zero => simp
-            | succ k ihk =>
-                have h1' : j % p ^ (k + 1) = j % p ^ k + p ^ k * ((j / p ^ k) % p) := by
-                  have hdiv := (Nat.mod_add_div (j % p ^ (k + 1)) (p ^ k)).symm
-                  have hm : (j % p ^ (k + 1)) % p ^ k = j % p ^ k := Nat.mod_mod_of_dvd j (pow_dvd_pow p (by omega))
-                  have hd : (j % p ^ (k + 1)) / p ^ k = (j / p ^ k) % p := by rw [pow_succ, Nat.mod_mul_right_div_self]
-                  rw [hm, hd] at hdiv; exact hdiv
-                rw [h1', ihk (by omega), hhall k (by omega)]; simp
-          have hmodn := hall0 n le_rfl
-          rw [Nat.mod_eq_of_lt hj_lt] at hmodn
-          omega
-        rcases hex_dig with ⟨i, hi_lt, hji_pos⟩
-        set a := p ^ i
-        have ha_le : a ≤ j := by
-          have h1 : 1 ≤ j / p ^ i := by
-            have := Nat.mod_le (j / p ^ i) p; omega
-          have h2 : p ^ i * 1 ≤ p ^ i * (j / p ^ i) := Nat.mul_le_mul_left (p ^ i) h1
-          have h3 := Nat.mul_div_le j (p ^ i)
-          omega
-        by_cases hjeq : j = a
-        · rw [hjeq, hGp_pow, hv_Gp_one]
-          have hs1 : s = 1 := by rw [← hjs, hjeq, digitSum_pow hp.two_le i]
-          rw [hs1, pow_one]
-        · -- Inductive step: b = j - a ≥ 1, s_p(b) = s - 1!
-          set b := j - a
-          have hb1 : 1 ≤ b := by omega
-          have hb2 : b ≤ q - 2 := by omega
-          have hab_eq : a + b = j := by omega
-          have hdig_b : digitSum p b = s - 1 := by
-            -- Subtracting 1 from digit i (which is ≥ 1) reduces digitSum by 1!
-            set jlo := j % p ^ i
-            set ji := (j / p ^ i) % p
-            set jhi := j / p ^ (i + 1)
-            have hjlo_lt : jlo < p ^ i := Nat.mod_lt j (pow_pos hp.pos i)
-            have hji_lt : ji < p := Nat.mod_lt _ hp.pos
-            have hj_eq : j = jlo + p ^ i * (ji + p * jhi) := by
-              have h1 : j = jlo + p ^ i * (j / p ^ i) := (Nat.mod_add_div j (p ^ i)).symm
-              have h2 : j / p ^ i = ji + p * (j / p ^ i / p) := (Nat.mod_add_div (j / p ^ i) p).symm
-              have h3 : j / p ^ i / p = jhi := by rw [Nat.div_div_eq_div_mul, ← pow_succ]
-              rw [h1, h2, h3]
-            have hb_eq : b = jlo + p ^ i * ((ji - 1) + p * jhi) := by
-              simp only [b, a]; zify [ha_le, hji_pos]; rw [hj_eq]; push_cast; ring
-            have h1 : digitSum p j = digitSum p jlo + ji + digitSum p jhi := by
-              rw [hj_eq, digitSum_add_mul_pow hp.two_le i jlo _ hjlo_lt, digitSum_add_mul hp.two_le hji_lt]; ring
-            have h2 : digitSum p b = digitSum p jlo + (ji - 1) + digitSum p jhi := by
-              rw [hb_eq, digitSum_add_mul_pow hp.two_le i jlo _ hjlo_lt, digitSum_add_mul hp.two_le (by omega)]; ring
-            omega
-          -- Gauss-Jacobi identity: Gp a * Gp b = -Jab * Gp j!
-          let ω0 : F → O := fun x => if hx : x = 0 then 0 else ω (Units.mk0 x hx)⁻¹
-          have hω0_mul : ∀ x y : F, ω0 (x * y) = ω0 x * ω0 y := fun x y => by
-            by_cases hx : x = 0
-            · subst hx; simp [ω0]
-            · by_cases hy : y = 0
-              · subst hy; simp [ω0]
-              · have hxy : x * y ≠ 0 := mul_ne_zero hx hy
-                simp only [ω0, hx, hy, hxy, ↓reduceDIte]
-                have hu : Units.mk0 (x * y) hxy = Units.mk0 x hx * Units.mk0 y hy := Units.ext rfl
-                rw [hu, mul_inv_rev, map_mul, mul_comm]
-          have hω0_u : ∀ u : Fˣ, ω0 (u : F) = ω u⁻¹ := fun u => by
-            simp only [ω0, u.ne_zero, ↓reduceDIte]; congr 2
-          have hω0_mkP : ∀ x : F, x ≠ 0 → mkP (ω0 x) = (ι x)⁻¹ := fun x hx => by
-            simp only [ω0, hx, ↓reduceDIte, hω_mkP]
-            have : (Units.mk0 x hx)⁻¹.1 = x⁻¹ := rfl
-            rw [this, map_inv₀]
-          let Jab : O := ∑ t : F, (ω0 t) ^ a * (ω0 (1 - t)) ^ b
-          have hGJ : Gp a * Gp b = -Jab * Gp j := by
-            have hGp_eq : ∀ k : ℕ, 1 ≤ k → Gp k = -(∑ x : F, ψ x * (ω0 x) ^ k) := fun k hk => by
-              simp only [Gp]
-              congr 1
-              rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image (fun u : Fˣ => (u : F))))]
-              · rw [Finset.sum_image (fun u _ v _ h => Units.ext h)]
-                exact Finset.sum_congr rfl fun u _ => by rw [hω0_u]
-              · intro x _ hnot
-                have hx0 : x = 0 := by
-                  by_contra hne
-                  exact hnot (Finset.mem_image.mpr ⟨Units.mk0 x hne, Finset.mem_univ _, rfl⟩)
-                subst hx0; simp [ω0, zero_pow (by omega : k ≠ 0)]
-            rw [hGp_eq a (pow_pos hp.pos i), hGp_eq b hb1, hGp_eq j hj1, neg_mul_neg, neg_mul_neg,
-                Finset.sum_mul_sum]
-            -- Reindex (x, y) ↦ (z = x + y, x) so y = z - x!
-            have hreidx : ∑ x : F, ∑ y : F, ψ x * (ω0 x) ^ a * (ψ y * (ω0 y) ^ b) =
-                ∑ z : F, ψ z * ∑ x : F, (ω0 x) ^ a * (ω0 (z - x)) ^ b := by
-              calc ∑ x : F, ∑ y : F, ψ x * (ω0 x) ^ a * (ψ y * (ω0 y) ^ b)
-                  = ∑ x : F, ∑ z : F, ψ z * ((ω0 x) ^ a * (ω0 (z - x)) ^ b) := by
-                      refine Finset.sum_congr rfl fun x _ => ?_
-                      refine Fintype.sum_equiv (Equiv.addLeft x) _ _ fun y => ?_
-                      simp only [Equiv.addLeft_apply, add_sub_cancel_left, hψ_add]; ring
-                _ = ∑ z : F, ∑ x : F, ψ z * ((ω0 x) ^ a * (ω0 (z - x)) ^ b) := Finset.sum_comm
-                _ = ∑ z : F, ψ z * ∑ x : F, (ω0 x) ^ a * (ω0 (z - x)) ^ b :=
-                      Finset.sum_congr rfl fun z _ => (Finset.mul_sum _ _ _).symm
-            rw [hreidx]
-            -- For z = 0: inner sum is (ω0 (-1))^b * ∑ x, (ω0 x)^j = 0!
-            -- For z ≠ 0: substitute x = t * z => inner sum = (ω0 z)^j * Jab!
-            have hterm_z : ∀ z : F, ψ z * ∑ x : F, (ω0 x) ^ a * (ω0 (z - x)) ^ b =
-                ψ z * (ω0 z) ^ j * Jab := fun z => by
-              by_cases hz0 : z = 0
-              · subst hz0
-                have hω0_zero : ω0 0 = 0 := by simp [ω0]
-                rw [zero_sub, hω0_zero, zero_pow (by omega : j ≠ 0), mul_zero, zero_mul]
-                have hinner0 : ∑ x : F, (ω0 x) ^ a * (ω0 (-x)) ^ b = 0 := by
-                  have h1 : ∀ x : F, (ω0 x) ^ a * (ω0 (-x)) ^ b = (ω0 (-1)) ^ b * (ω0 x) ^ j := fun x => by
-                    rw [show -x = -1 * x by ring, hω0_mul, mul_pow, ← hab_eq, pow_add]; ring
-                  simp_rw [h1, ← Finset.mul_sum]
-                  have hsum0 : ∑ x : F, (ω0 x) ^ j = 0 := by
-                    rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image (fun u : Fˣ => (u : F))))]
-                    · rw [Finset.sum_image (fun u _ v _ h => Units.ext h)]
-                      simpa [hω0_u] using hω_sum_zero j hj1 hj2
-                    · intro x _ hnot
-                      have hx0 : x = 0 := by
-                        by_contra hne; exact hnot (Finset.mem_image.mpr ⟨Units.mk0 x hne, Finset.mem_univ _, rfl⟩)
-                      subst hx0; simp [ω0, zero_pow (by omega : j ≠ 0)]
-                  rw [hsum0, mul_zero]
-                rw [hinner0, mul_zero]
-              · have hinner_nz : ∑ x : F, (ω0 x) ^ a * (ω0 (z - x)) ^ b = (ω0 z) ^ j * Jab := by
-                  simp only [Jab, Finset.mul_sum]
-                  refine (Fintype.sum_equiv (Equiv.mulRight₀ z hz0) _ _ fun t => ?_).symm
-                  simp only [Equiv.mulRight₀_apply]
-                  rw [show z - t * z = (1 - t) * z by ring, hω0_mul, hω0_mul, mul_pow, mul_pow, ← hab_eq, pow_add]
-                  ring
-                rw [hinner_nz]; ring
-            simp_rw [hterm_z, ← Finset.sum_mul]
-            rw [mul_comm]
-          -- Compute mkP Jab = ι ((-1)^(a + 1) * C(q - 1 - b, a)) ≠ 0!
-          have hv_Jab : v Jab = 1 := by
-            rw [hv_one_iff]
-            intro hmem
-            have h0 : mkP Jab = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr hmem
-            set A := q - 1 - a
-            set B := q - 1 - b
-            have hA_pos : 1 ≤ A := by
-              have : p ^ i < p ^ n := Nat.pow_lt_pow_right hp.one_lt hi_lt
-              omega
-            have hB_pos : 1 ≤ B := by omega
-            have hmk_Jab : mkP Jab = ι (∑ t : F, t ^ A * (1 - t) ^ B) := by
-              simp only [Jab, map_sum, map_mul, map_pow]
-              refine Finset.sum_congr rfl fun t _ => ?_
-              by_cases ht0 : t = 0
-              · subst ht0; simp [ω0, zero_pow (pow_ne_zero i hp.ne_zero), zero_pow (by omega : A ≠ 0)]
-              · by_cases ht1 : t = 1
-                · subst ht1; simp [ω0, sub_self, zero_pow (by omega : b ≠ 0), zero_pow (by omega : B ≠ 0)]
-                · have h1t : 1 - t ≠ 0 := sub_ne_zero.mpr (Ne.symm ht1)
-                  rw [hω0_mkP t ht0, hω0_mkP (1 - t) h1t]
-                  have hpow_inv : ∀ y : F, y ≠ 0 → ∀ r : ℕ, r < q - 1 →
-                      (ι y)⁻¹ ^ r = ι (y ^ (q - 1 - r)) := fun y hy r hr => by
-                    have hyq : y ^ (q - 1) = 1 := by
-                      have hc : Fintype.card Fˣ = q - 1 := by rw [Fintype.card_units, hcard]
-                      have hu : (Units.mk0 y hy) ^ (q - 1) = 1 := by rw [← hc, pow_card_eq_one]
-                      exact congrArg Units.val hu
-                    have hmul : (ι y) ^ r * ι (y ^ (q - 1 - r)) = 1 := by
-                      rw [← map_pow, ← map_mul, ← pow_add, Nat.add_sub_of_le (le_of_lt hr), hyq, map_one]
-                    apply mul_left_cancel₀ (pow_ne_zero r (show ι y ≠ 0 from fun h => hy (ι.injective (by rwa [map_zero]))))
-                    rw [← mul_pow, mul_inv_cancel₀ (show ι y ≠ 0 from fun h => hy (ι.injective (by rwa [map_zero]))),
-                        one_pow, hmul]
-                  rw [hpow_inv t ht0 a (by omega), hpow_inv (1 - t) h1t b (by omega), ← map_mul]
-            have hsum_F : ∑ t : F, t ^ A * (1 - t) ^ B = 0 := ι.injective (by rw [← hmk_Jab, h0, map_zero])
-            -- Expand (1 - t)^B = ∑ k ≤ B, (-1)^k * C(B, k) * t^k!
-            have hexp : ∑ t : F, t ^ A * (1 - t) ^ B =
-                ((-1 : F) ^ (a + 1)) * ((Nat.choose B a : ℕ) : F) := by
-              have hbinF : ∀ t : F, t ^ A * (1 - t) ^ B =
-                  ∑ r ∈ Finset.range (B + 1), ((-1 : F) ^ r * (Nat.choose B r : F)) * t ^ (A + r) := fun t => by
-                rw [sub_eq_add_neg, add_comm, add_pow, Finset.mul_sum]
-                refine Finset.sum_congr rfl fun r _ => ?_
-                rw [one_pow, mul_one, neg_eq_neg_one_mul, mul_pow, pow_add]; ring
-              simp_rw [hbinF]
-              rw [Finset.sum_comm]
-              have hpow_sum : ∀ r ∈ Finset.range (B + 1),
-                  ∑ t : F, ((-1 : F) ^ r * (Nat.choose B r : F)) * t ^ (A + r) =
-                  if r = a then (-1 : F) ^ (a + 1) * (Nat.choose B a : F) else 0 := by
-                intro r hr
-                rw [Finset.mem_range] at hr
-                rw [← Finset.mul_sum]
-                have hAr_pos : 1 ≤ A + r := by omega
-                have hAr_hi : A + r < 2 * (q - 1) := by omega
-                by_cases hra : r = a
-                · subst hra
-                  have hAq : A + a = q - 1 := by omega
-                  rw [hAq, if_pos rfl]
-                  have hsum1 : ∑ t : F, t ^ (q - 1) = -1 := by
-                    have h0 : (0 : F) ^ (q - 1) = 0 := zero_pow (by omega)
-                    rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image (fun u : Fˣ => (u : F))))]
-                    · rw [Finset.sum_image (fun u _ v _ h => Units.ext h)]
-                      have hu1 : ∀ u : Fˣ, (u : F) ^ (q - 1) = 1 := fun u => by
-                        have hc : Fintype.card Fˣ = q - 1 := by rw [Fintype.card_units, hcard]
-                        exact congrArg Units.val (by rw [← hc, pow_card_eq_one] : u ^ (q - 1) = 1)
-                      simp only [hu1, Finset.sum_const, Finset.card_univ, Fintype.card_units, hcard, nsmul_eq_mul, mul_one]
-                      have hq0 : ((p ^ n : ℕ) : F) = 0 := by rw [Nat.cast_pow, CharP.cast_eq_zero F p, zero_pow (by omega)]
-                      have h1 : ((p ^ n - 1 : ℕ) : F) + 1 = ((p ^ n : ℕ) : F) := by
-                        rw [← Nat.cast_one, ← Nat.cast_add, Nat.sub_add_cancel (Nat.one_le_pow n p hp.pos)]
-                      linear_combination h1 - hq0
-                    · intro x _ hnot
-                      have hx0 : x = 0 := by
-                        by_contra hne; exact hnot (Finset.mem_image.mpr ⟨Units.mk0 x hne, Finset.mem_univ _, rfl⟩)
-                      subst hx0; exact h0
-                  rw [hsum1, pow_succ]; ring
-                · rw [if_neg hra]
-                  have hndvd_Ar : ¬ (q - 1) ∣ (A + r) := by
-                    intro hdvd
-                    rcases hdvd with ⟨k, hk⟩
-                    have hk1 : k = 1 := by
-                      by_cases hk0 : k = 0
-                      · subst hk0; simp at hk; omega
-                      · by_cases hk2 : 2 ≤ k
-                        · have := Nat.mul_le_mul_left (q - 1) hk2; omega
-                        · omega
-                    rw [hk1, mul_one] at hk; omega
-                  have hsum0 : ∑ t : F, t ^ (A + r) = 0 := by
-                    rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image (fun u : Fˣ => (u : F))))]
-                    · rw [Finset.sum_image (fun u _ v _ h => Units.ext h)]
-                      let χr : Fˣ →* F :=
-                        { toFun := fun u => (u : F) ^ (A + r)
-                          map_one' := by simp
-                          map_mul' := fun x y => by simp [mul_pow] }
-                      apply sum_hom_eq_zero_of_ne_one χr (a := gen)
-                      simp only [χr, MonoidHom.coe_mk, OneHom.coe_mk]
-                      intro h1
-                      have hdvd := orderOf_dvd_of_pow_eq_one (Units.ext (by simpa [Units.val_pow_eq_pow_val] using h1) : gen ^ (A + r) = 1)
-                      rw [hord_gen] at hdvd; exact hndvd_Ar hdvd
-                    · intro x _ hnot
-                      have hx0 : x = 0 := by
-                        by_contra hne; exact hnot (Finset.mem_image.mpr ⟨Units.mk0 x hne, Finset.mem_univ _, rfl⟩)
-                      subst hx0; exact zero_pow (by omega)
-                  rw [hsum0, mul_zero]
-              rw [Finset.sum_congr rfl hpow_sum, Finset.sum_ite_eq']
-              have ha_le_B : a ≤ B := by omega
-              simp [Finset.mem_range, show a < B + 1 by omega]
-            rw [hexp] at hsum_F
-            have hch0 : ((Nat.choose B a : ℕ) : F) = 0 :=
-              (mul_eq_zero.mp hsum_F).resolve_left (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
-            have hch0_ZMod : ((Nat.choose B a : ℕ) : ZMod p) = 0 := by
-              apply (algebraMap (ZMod p) F).injective
-              simpa [map_natCast] using hch0
-            rw [choose_pow_mod_prime i B] at hch0_ZMod
-            -- Compute (B / p^i) % p = p - j_i ∈ {1, …, p - 1}, so NOT 0 mod p!
-            have hBi_eq : (B / p ^ i) % p = p - (j / p ^ i) % p := by
-              -- B = (p^n - 1) - b, so (B / p^i) % p = (p - 1) - (b / p^i) % p = p - (j / p^i) % p!
-              set jlo := j % p ^ i
-              set ji := (j / p ^ i) % p
-              set jhi := j / p ^ (i + 1)
-              have hjlo_lt : jlo < p ^ i := Nat.mod_lt j (pow_pos hp.pos i)
-              have hji_lt : ji < p := Nat.mod_lt _ hp.pos
-              have hjhi_lt : jhi < p ^ (n - 1 - i) := by
-                rw [Nat.div_lt_iff_lt_mul (pow_pos hp.pos (i + 1))]
-                have : p ^ (n - 1 - i) * p ^ (i + 1) = p ^ n := by rw [← pow_add]; congr 1; omega
-                omega
-              have hj_eq : j = jlo + p ^ i * (ji + p * jhi) := by
-                have h1 : j = jlo + p ^ i * (j / p ^ i) := (Nat.mod_add_div j (p ^ i)).symm
-                have h2 : j / p ^ i = ji + p * (j / p ^ i / p) := (Nat.mod_add_div (j / p ^ i) p).symm
-                have h3 : j / p ^ i / p = jhi := by rw [Nat.div_div_eq_div_mul, ← pow_succ]
-                rw [h1, h2, h3]
-              have hb_eq : b = jlo + p ^ i * ((ji - 1) + p * jhi) := by
-                simp only [b, a]; zify [ha_le, hji_pos]; rw [hj_eq]; push_cast; ring
-              have hpow_n : p ^ n = p ^ i * (p * p ^ (n - 1 - i)) := by
-                rw [← pow_succ', ← pow_add]; congr 1; omega
-              have hB_eq : B = (p ^ i - 1 - jlo) + p ^ i * ((p - ji) + p * (p ^ (n - 1 - i) - 1 - jhi)) := by
-                have hp1 : 1 ≤ p ^ i := Nat.one_le_pow i p hp.pos
-                have hp2 : 1 ≤ p ^ (n - 1 - i) := Nat.one_le_pow (n - 1 - i) p hp.pos
-                have hbz : (b : ℤ) = (jlo : ℤ) + (p : ℤ) ^ i * (((ji : ℤ) - 1) + (p : ℤ) * (jhi : ℤ)) := by
-                  have hcast := congrArg (Nat.cast (R := ℤ)) hb_eq
-                  simpa [Nat.cast_sub hji_pos] using hcast
-                have hpnz : (p : ℤ) ^ n = (p : ℤ) ^ i * ((p : ℤ) * (p : ℤ) ^ (n - 1 - i)) := by exact_mod_cast hpow_n
-                simp only [B, q]
-                zify [hp1, hp2, (by omega : b ≤ p ^ n - 1), (by omega : 1 ≤ p ^ n), (by omega : jlo ≤ p ^ i - 1),
-                      (by omega : ji ≤ p), (by omega : jhi ≤ p ^ (n - 1 - i) - 1)]
-                rw [hbz, hpnz]; ring
-              have hdiv_B : B / p ^ i = (p - ji) + p * (p ^ (n - 1 - i) - 1 - jhi) := by
-                rw [hB_eq, Nat.add_mul_div_left _ _ (pow_pos hp.pos i),
-                    Nat.div_eq_of_lt (by omega : p ^ i - 1 - jlo < p ^ i), zero_add]
-              rw [hdiv_B, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
-            rw [hBi_eq] at hch0_ZMod
-            have hdvd_p : p ∣ p - (j / p ^ i) % p := (ZMod.natCast_eq_zero_iff _ p).mp hch0_ZMod
-            have hji_lt : (j / p ^ i) % p < p := Nat.mod_lt _ hp.pos
-            exact Nat.not_dvd_of_pos_of_lt (by omega) (by omega) hdvd_p
-          -- Take valuation of Gp a * Gp b = -Jab * Gp j!
-          have hs_pos : 1 ≤ s := by
-            have := digitSum_eq_sum_digits hp.two_le n j hj_lt
-            have hmem : i ∈ Finset.range n := Finset.mem_range.mpr hi_lt
-            have hle : (j / p ^ i) % p ≤ digitSum p j := by
-              rw [this]; exact Finset.single_le_sum (fun _ _ => Nat.zero_le _) hmem
-            omega
-          have hih_b : v (Gp b) = ρ ^ (s - 1) := ih (s - 1) (by omega) b hdig_b hb1 hb2
-          have hv_Gpa : v (Gp a) = ρ := by rw [show a = p ^ i from rfl, hGp_pow, hv_Gp_one]
-          have hv_eq : v (Gp a) * v (Gp b) = v (Gp j) := by
-            have h1 := congrArg v hGJ
-            rw [map_mul, map_mul, Valuation.map_neg, hv_Jab, one_mul] at h1
-            exact h1
-          rw [← hv_eq, hv_Gpa, hih_b, ← pow_succ', Nat.sub_add_cancel hs_pos]
-    intro j hj1 hj2
-    exact haux (digitSum p j) j rfl hj1 hj2
+  have hv_Gp : ∀ j : ℕ, 1 ≤ j → j ≤ q - 2 → v (Gp j) = ρ ^ (digitSum p j) :=
+    stickelberger_gaussSum_val hp hp3 hn hcard w hP_max ζp hζp ω gen hgen ι hω_mkP hω_sum_zero
+      tr htr_eq htr_frob hψ_add hρ_ne hρ_lt1
   -- Step 9: 5-Line Double-Sum Monomial Identity -> `¬ ViolatesStickelberger p n d`!
   rintro ⟨e, he1, he2, hgt⟩
-  -- Trivial if e = q - 1 (since s_p(k) ≤ n*(p-1) = s_p(q - 1))!
   by_cases he_top : e = q - 1
   · have hdig_e : digitSum p e = n * (p - 1) := by rw [he_top]; exact digitSum_pow_pred hp.two_le n
     have hk_le : digitSum p (starOp p n e d) ≤ n * (p - 1) := by
@@ -1522,14 +1587,15 @@ theorem planar_monomial_stickelberger_bound
     have hD0_id : D0 = -(((q - 1 : ℕ) : O) * Gp e) := by
       simp only [D0, S, mul_zero, sub_zero, Finset.mul_sum]
       rw [Finset.sum_comm]
-      -- x = 0 contributes 0; each x : Fˣ contributes -Gp e!
       have hx0 : ∑ a : Fˣ, (ω a⁻¹) ^ e * ψ ((a : F) * (0 : F) ^ d) = 0 := by
         simp only [zero_pow (by omega : d ≠ 0), mul_zero, hψ_zero, mul_one]
         exact hω_sum_zero e he1 he_le2
       have hx_nz : ∀ x : Fˣ, ∑ a : Fˣ, (ω a⁻¹) ^ e * ψ ((a : F) * (x : F) ^ d) = -Gp e := fun x => by
         simp only [Gp, neg_neg]
         refine Fintype.sum_equiv (Equiv.mulRight (x ^ d)) _ _ fun a => ?_
-        simp only [Equiv.mulRight_apply, Units.val_mul, Units.val_pow_eq_pow_val, mul_inv_rev, map_mul, mul_pow]
+        change (ω a⁻¹) ^ e * ψ ((a : F) * (x : F) ^ d) =
+          ψ (((a * x ^ d : Fˣ) : F)) * (ω (a * x ^ d)⁻¹) ^ e
+        rw [Units.val_mul, Units.val_pow_eq_pow_val, mul_inv_rev, map_mul, mul_pow]
         have hxd : (ω (x ^ d)⁻¹) ^ e = 1 := by
           rw [inv_pow, map_pow, ← pow_mul, mul_comm d e, hω_ed_k, hk_top, hω_pow_qm1]
         rw [hxd, one_mul, mul_comm]
@@ -1541,7 +1607,7 @@ theorem planar_monomial_stickelberger_bound
           by_contra hne; exact hnot (Finset.mem_image.mpr ⟨Units.mk0 x hne, Finset.mem_univ _, rfl⟩)
         subst hx0'; exact hx0
     have hv_D0_le : v D0 ≤ ρ ^ (n * (p - 1) / 2) := by
-      refine hv_sum_le _ _ _ fun a _ => ?_
+      refine val_sum_le v _ _ _ fun a _ => ?_
       rw [map_mul, map_pow, hv_ω, one_pow, one_mul, hS_val a.1 0 a.ne_zero]
     rw [hD0_id, Valuation.map_neg, map_mul, hv_qm1, one_mul, hv_Gp e he1 he_le2, hρ_pow_le_iff] at hv_D0_le
     have hdig_k : digitSum p k = n * (p - 1) := by rw [hk_top]; exact digitSum_pow_pred hp.two_le n
@@ -1557,7 +1623,6 @@ theorem planar_monomial_stickelberger_bound
         refine Finset.sum_congr rfl fun x _ => ?_
         rw [sub_eq_add_neg, hψ_add]; ring
       simp_rw [hexp]
-      -- Swap sum over x to the outside!
       calc ∑ a : Fˣ, ∑ u : Fˣ, ∑ x : F, ((ω a⁻¹) ^ e * ψ ((a : F) * x ^ d)) * ((ω u) ^ k * ψ (-((u : F) * x)))
           = ∑ a : Fˣ, ∑ x : F, ∑ u : Fˣ, ((ω a⁻¹) ^ e * ψ ((a : F) * x ^ d)) * ((ω u) ^ k * ψ (-((u : F) * x))) :=
               Finset.sum_congr rfl fun a _ => Finset.sum_comm
@@ -1576,8 +1641,10 @@ theorem planar_monomial_stickelberger_bound
                 have hA : ∑ a : Fˣ, (ω a⁻¹) ^ e * ψ ((a : F) * (x : F) ^ d) = (ω x) ^ (e * d) * (-Gp e) := by
                   simp only [Gp, neg_neg, Finset.mul_sum]
                   refine Fintype.sum_equiv (Equiv.mulRight (x ^ d)) _ _ fun a => ?_
-                  simp only [Equiv.mulRight_apply, Units.val_mul, Units.val_pow_eq_pow_val,
-                             mul_inv_rev, map_mul, mul_pow, inv_pow, map_pow, ← pow_mul]
+                  change (ω a⁻¹) ^ e * ψ ((a : F) * (x : F) ^ d) =
+                    (ω x) ^ (e * d) * (ψ (((a * x ^ d : Fˣ) : F)) * (ω (a * x ^ d)⁻¹) ^ e)
+                  rw [Units.val_mul, Units.val_pow_eq_pow_val, mul_inv_rev, map_mul, mul_pow,
+                      inv_pow, map_pow, ← pow_mul]
                   have hcan : (ω x) ^ (e * d) * (ω x⁻¹) ^ (d * e) = 1 := by
                     rw [mul_comm d e, ← mul_pow, hω_inv, one_pow]
                   calc (ω a⁻¹) ^ e * ψ ((a : F) * (x : F) ^ d)
@@ -1587,7 +1654,9 @@ theorem planar_monomial_stickelberger_bound
                 have hB : ∑ u : Fˣ, (ω u) ^ k * ψ (-((u : F) * (x : F))) = (ω x⁻¹) ^ k * (-Gm (q - 1 - k)) := by
                   simp only [Gm, neg_neg, Finset.mul_sum]
                   refine Fintype.sum_equiv (Equiv.mulRight x) _ _ fun u => ?_
-                  simp only [Equiv.mulRight_apply, Units.val_mul, mul_inv_rev, map_mul, mul_pow]
+                  change (ω u) ^ k * ψ (-((u : F) * (x : F))) =
+                    (ω x⁻¹) ^ k * (ψ (-(((u * x : Fˣ) : F))) * (ω (u * x)⁻¹) ^ (q - 1 - k))
+                  rw [Units.val_mul]
                   have hpow_comp : ∀ y : Fˣ, (ω y⁻¹) ^ (q - 1 - k) = (ω y) ^ k := fun y => by
                     apply mul_right_cancel₀ (b := (ω y⁻¹) ^ k) (by
                       intro h0; have := congrArg v h0; rw [map_pow, hv_ω, one_pow, map_zero] at this
@@ -1613,8 +1682,8 @@ theorem planar_monomial_stickelberger_bound
                   by_contra hne; exact hnot (Finset.mem_image.mpr ⟨Units.mk0 x hne, Finset.mem_univ _, rfl⟩)
                 subst hx0'; exact hx0
     have hv_D_le : v D ≤ ρ ^ (n * (p - 1) / 2) := by
-      refine hv_sum_le _ _ _ fun a _ => ?_
-      refine hv_sum_le _ _ _ fun u _ => ?_
+      refine val_sum_le v _ _ _ fun a _ => ?_
+      refine val_sum_le v _ _ _ fun u _ => ?_
       rw [map_mul, map_mul, map_pow, map_pow, hv_ω, hv_ω, one_pow, one_pow, one_mul, one_mul,
           hS_val a.1 u.1 a.ne_zero]
     rw [hD_id, map_mul, map_mul, hv_qm1, one_mul, hv_Gm, hv_Gp e he1 he_le2,
@@ -1770,7 +1839,7 @@ theorem planar_monomial_p2 {F : Type*} [Field F] [Fintype F]
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · left; ring
     · right; ring
-    · exfalso; rcases hodd with ⟨t, ht⟩; omega
+    · exfalso; exact absurd hodd (by decide)
   · rintro (rfl | rfl)
     · simpa [pow_zero] using (isPlanar_do_monomial_iff hp (by omega) (by omega) hcard (le_refl 0)).mpr (by simp)
     · simpa [pow_one, two_mul] using (isPlanar_do_monomial_iff hp (by omega) (by omega) hcard (le_refl 1)).mpr (by simp)
@@ -1811,7 +1880,8 @@ theorem planar_monomial_pow2 :
       rw [pow_zero, pow_one] at hcard hd2
       rw [pow_zero]
       rw [planar_monomial_p1 hp (by omega) hcard hd1 hd2]
-      exact ⟨fun h => ⟨0, by omega, by simp [h]⟩, fun ⟨i, hi, h⟩ => by have : i = 0 := by omega; subst this; simpa using h⟩
+      exact ⟨fun h => ⟨0, by omega, by simp [h]⟩,
+        fun ⟨i, hi, h⟩ => by have hi0 : i = 0 := by omega; subst hi0; simpa using h⟩
   | succ k ih =>
       intro F _ _ p d hp hp7 hcard hd1 hd2
       by_cases hk0 : k = 0
@@ -2020,11 +2090,11 @@ theorem planar_monomial_p12 {F : Type*} [Field F] [Fintype F]
         have hlt : j - i < 6 := by omega
         interval_cases h : (j - i)
         · exact Or.inl rfl
-        · exfalso; rw [h] at hodd6; exact absurd hodd6 (by decide)
+        · exfalso; exact absurd hodd6 (by decide)
         · exact Or.inr (Or.inl rfl)
-        · exfalso; rw [h] at hodd6; exact absurd hodd6 (by decide)
+        · exfalso; exact absurd hodd6 (by decide)
         · exact Or.inr (Or.inr rfl)
-        · exfalso; rw [h] at hodd6; exact absurd hodd6 (by decide)
+        · exfalso; exact absurd hodd6 (by decide)
       rcases hdiff with h0 | h2 | h4
       · left; exact ⟨i, by rw [show j = i by omega, ← two_mul] at hd6_mod; exact hd6_mod⟩
       · right; refine ⟨i, hd6_mod.trans ?_⟩
