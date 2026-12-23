@@ -740,7 +740,7 @@ private lemma stickelberger_gaussSum_val
     set C1 : O := -(∑ u : Fˣ, ((tr (u : F)).val : O) * ω u⁻¹)
     set R1 : O := -(∑ u : Fˣ, rem (tr (u : F)).val * ω u⁻¹)
     have hC1_mkP : mkP C1 = 1 := by
-      simp only [C1, mkP, map_neg, map_sum, map_mul, map_natCast, hω_mkP]
+      simp only [C1, mkP, P, map_neg, map_sum, map_mul, map_natCast, hω_mkP]
       have hcast : ∀ u : Fˣ, ((tr (u : F)).val : k) = ι (((tr (u : F)).val : F)) := fun u =>
         (map_natCast ι _).symm
       simp_rw [hcast, htr_eq, map_sum, Finset.sum_mul, ← map_mul]
@@ -914,7 +914,7 @@ private lemma stickelberger_gaussSum_val
           simp only [ω0, u.ne_zero, ↓reduceDIte]
           rw [show Units.mk0 (u : F) u.ne_zero = u from Units.ext rfl]
         have hω0_mkP : ∀ x : F, x ≠ 0 → mkP (ω0 x) = (ι x)⁻¹ := fun x hx => by
-          simp only [ω0, hx, ↓reduceDIte, mkP, hω_mkP]
+          simp only [ω0, hx, ↓reduceDIte, mkP, P, hω_mkP]
           have : (Units.mk0 x hx)⁻¹.1 = x⁻¹ := rfl
           rw [this, map_inv₀]
         let Jab : O := ∑ t : F, (ω0 t) ^ a * (ω0 (1 - t)) ^ b
@@ -1007,7 +1007,7 @@ private lemma stickelberger_gaussSum_val
                   have hιy : ι y ≠ 0 := fun h => hy (ι.injective (by rwa [map_zero]))
                   apply mul_left_cancel₀ (pow_ne_zero r hιy)
                   rw [← mul_pow, mul_inv_cancel₀ hιy, one_pow, hmul]
-                rw [hpow_inv t ht0 a (by omega), hpow_inv (1 - t) h1t b (by omega), map_pow, map_pow]; rfl
+                rw [hpow_inv t ht0 a (by omega), hpow_inv (1 - t) h1t b (by omega), map_pow, map_pow]
           have hsum_F : ∑ t : F, t ^ A * (1 - t) ^ B = 0 := ι.injective (by rw [← hmk_Jab, h0, map_zero])
           have hexp : ∑ t : F, t ^ A * (1 - t) ^ B =
               ((-1 : F) ^ (a + 1)) * ((Nat.choose B a : ℕ) : F) := by
@@ -1105,8 +1105,10 @@ private lemma stickelberger_gaussSum_val
                     (by omega : ji ≤ p), (by omega : jhi ≤ p ^ (n - 1 - i) - 1)]
               rw [hbz, hpnz]; ring
             have hdiv_B : B / p ^ i = (p - ji) + p * (p ^ (n - 1 - i) - 1 - jhi) := by
+              have hrem_lt : p ^ i - 1 - jlo < p ^ i :=
+                Nat.lt_of_le_of_lt (Nat.sub_le _ _) (Nat.sub_lt (pow_pos hp.pos i) Nat.zero_lt_one)
               rw [hB_eq, Nat.add_mul_div_left _ _ (pow_pos hp.pos i),
-                  Nat.div_eq_of_lt (by omega : p ^ i - 1 - jlo < p ^ i), zero_add]
+                  Nat.div_eq_of_lt hrem_lt, zero_add]
             rw [hdiv_B, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
           rw [hBi_eq] at hch0_ZMod
           have hdvd_p : p ∣ p - ji := (ZMod.natCast_eq_zero_iff _ p).mp hch0_ZMod
@@ -1379,7 +1381,7 @@ theorem planar_monomial_stickelberger_bound
   let ι : F →+* k :=
     { toFun := fun x => aeval zc (polyOf x)
       map_one' := by
-        have h1 : aeval (gen : F) (polyOf 1) = aeval (gen : F) 1 := by rw [hpolyOf, map_one]
+        have h1 : aeval (gen : F) (polyOf 1) = aeval (gen : F) (1 : (ZMod p)[X]) := by rw [hpolyOf, map_one]
         rw [hpoly_eq _ _ h1, map_one]
       map_mul' := fun x y => by
         have h1 : aeval (gen : F) (polyOf (x * y)) = aeval (gen : F) (polyOf x * polyOf y) := by
