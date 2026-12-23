@@ -20,6 +20,18 @@ Bergman–Coulter–Villa (2022) classifying planar monomials over `F_{p^3}` (`p
 
 namespace DembowskiOstromPlanar
 
+private lemma blocks3_le_pow_pred {p a b c : ℕ} (hp : 2 ≤ p)
+    (ha : a < p) (hb : b < p) (hc : c < p) :
+    a + b * p + c * p ^ 2 ≤ p ^ 3 - 1 := by
+  have h1 : a + b * p < p ^ 2 := by
+    have hm : p * (b + 1) ≤ p * p := Nat.mul_le_mul_left p hb
+    have hmul : p * (b + 1) = p + b * p := by ring
+    rw [pow_two]; omega
+  have h2 : p ^ 2 * (c + 1) ≤ p ^ 2 * p := Nat.mul_le_mul_left (p ^ 2) hc
+  have h3 : p ^ 2 * (c + 1) = p ^ 2 + c * p ^ 2 := by ring
+  have h4 : p ^ 2 * p = p ^ 3 := by ring
+  omega
+
 /-! ## Helper Engines: Type B and Type C Witness Lemmas -/
 
 /-- **Type B witness engine** for `d = (p - s) + d₁ p + d₂ p²` with `d₁ + d₂ = s + 1`:
@@ -40,18 +52,13 @@ lemma typeB_witness {p s d1 d2 a b : ℕ} (hp : 5 ≤ p)
   set e := a * R + b
   have hqm1_eq : p ^ 3 - 1 = (p - 1) * R := by
     have h1 : 1 ≤ p ^ 3 := Nat.one_le_pow 3 p (by omega)
-    zify [h1, (by omega : 1 ≤ p)]; simp only [R]; ring
+    simp only [R]; zify [h1, (by omega : 1 ≤ p)]; ring
   have hd_pos : 1 ≤ d := by omega
   have he_form : e = (a + b) + a * p + a * p ^ 2 := by simp only [e, R]; ring
   have he_pos : 1 ≤ e := by omega
   have he_le : e ≤ p ^ 3 - 1 := by
     rw [he_form]
-    have h1 : a + b ≤ p - 1 := hab
-    have h2 : a ≤ p - 1 := by omega
-    have : (a + b) + a * p + a * p ^ 2 ≤ (p - 1) + (p - 1) * p + (p - 1) * p ^ 2 := by nlinarith
-    have h3 : (p - 1) + (p - 1) * p + (p - 1) * p ^ 2 = p ^ 3 - 1 := by
-      rw [hqm1_eq]; simp only [R]; ring
-    omega
+    exact blocks3_le_pow_pred (by omega) (by omega) (by omega) (by omega)
   have hdig_e : digitSum p e = 3 * a + b := by
     rw [he_form, digitSum_blocks3 (by omega) (by omega) (by omega) (by omega)]; ring
   set r0 := p + 2 * a - b * s
@@ -63,17 +70,15 @@ lemma typeB_witness {p s d1 d2 a b : ℕ} (hp : 5 ≤ p)
   have hr2_lt : r2 < p := by omega
   have hr_pos : 1 ≤ r := by
     by_cases h1pos : 1 ≤ r1
-    · nlinarith
-    · have : b = 1 ∧ d1 = 0 ∧ a = 0 := by
-        have : 2 * a + b * (d1 + 1) ≤ 1 := by omega
-        nlinarith
-      have : r2 ≥ 1 := by omega
-      nlinarith
-  have hr_le : r ≤ p ^ 3 - 1 := by
-    have : r ≤ (p - 1) + (p - 1) * p + (p - 1) * p ^ 2 := by nlinarith
-    have h3 : (p - 1) + (p - 1) * p + (p - 1) * p ^ 2 = p ^ 3 - 1 := by
-      rw [hqm1_eq]; simp only [R]; ring
-    omega
+    · have : 1 ≤ r1 * p := Nat.mul_pos (by omega) (by omega); omega
+    · have hle1 : b * (d1 + 1) ≤ 1 := by omega
+      have hble : b ≤ b * (d1 + 1) := Nat.le_mul_of_pos_right b (by omega)
+      have hb_eq : b = 1 := by omega
+      have hd1_eq : d1 = 0 := by rw [hb_eq, one_mul] at hle1; omega
+      have hr2_pos : 1 ≤ r2 := by simp only [r2]; rw [hb_eq, one_mul]; omega
+      have : 1 ≤ r2 * p ^ 2 := Nat.mul_pos hr2_pos (pow_pos (by omega) 2)
+      omega
+  have hr_le : r ≤ p ^ 3 - 1 := blocks3_le_pow_pred (by omega) hr0_lt hr1_lt hr2_lt
   -- Verify e * d ≡ r [ZMOD p^3 - 1]
   have hmod : (e : ℤ) * (d : ℤ) ≡ (r : ℤ) [ZMOD ((p ^ 3 - 1 : ℕ) : ℤ)] := by
     rw [Int.modEq_iff_dvd]
@@ -81,15 +86,14 @@ lemma typeB_witness {p s d1 d2 a b : ℕ} (hp : 5 ≤ p)
         ((p ^ 3 - 1 : ℕ) : ℤ) * ((d1 : ℤ) + (d2 : ℤ) * (p : ℤ) + (d2 : ℤ) + 1) := by
       have h1 : 1 ≤ p ^ 3 := Nat.one_le_pow 3 p (by omega)
       have hsumz : (d1 : ℤ) + (d2 : ℤ) = (s : ℤ) + 1 := by exact_mod_cast hsum
-      zify [h1, (by omega : s ≤ p)]
-      simp only [d, R]; push_cast
+      simp only [d, R]; zify [h1, (by omega : s ≤ p)]
       linear_combination ((p : ℤ) ^ 2 + (p : ℤ) + 1) * hsumz
     have hbd : (b : ℤ) * (d : ℤ) + 2 * (a : ℤ) * (R : ℤ) - (r : ℤ) = 0 := by
-      have h1 : 1 ≤ 2 * a + b * (d1 + 1) := by nlinarith
+      have h1 : 1 ≤ 2 * a + b * (d1 + 1) := by
+        have : 1 ≤ b * (d1 + 1) := Nat.mul_pos (by omega) (by omega); omega
       have h2 : b * s ≤ p + 2 * a := by omega
       have h3 : s ≤ p := by omega
-      zify [h1, h2, h3]
-      simp only [d, R, r, r0, r1, r2]; push_cast; ring
+      simp only [d, R, r, r0, r1, r2]; zify [h1, h2, h3]; ring
     refine ⟨-(a : ℤ) * ((d1 : ℤ) + (d2 : ℤ) * (p : ℤ) + (d2 : ℤ) + 1), ?_⟩
     have hez : (e : ℤ) = (a : ℤ) * (R : ℤ) + (b : ℤ) := by simp only [e]; push_cast; ring
     linear_combination -hbd - (a : ℤ) * hRd + (d : ℤ) * hez
@@ -97,11 +101,11 @@ lemma typeB_witness {p s d1 d2 a b : ℕ} (hp : 5 ≤ p)
     starOp_eq_of_int_modEq (by omega) (by omega) he_pos hd_pos hr_pos hr_le hmod
   have hdig_r : digitSum p r = p + 6 * a + 2 * b - 1 := by
     rw [digitSum_blocks3 (by omega) hr0_lt hr1_lt hr2_lt]
-    have h1 : 1 ≤ 2 * a + b * (d1 + 1) := by nlinarith
+    have h1 : 1 ≤ 2 * a + b * (d1 + 1) := by
+      have : 1 ≤ b * (d1 + 1) := Nat.mul_pos (by omega) (by omega); omega
     have h2 : b * s ≤ p + 2 * a := by omega
-    zify [h1, h2]
+    simp only [r0, r1, r2]; zify [h1, h2]
     have hsumz : (d1 : ℤ) + (d2 : ℤ) = (s : ℤ) + 1 := by exact_mod_cast hsum
-    simp only [r0, r1, r2]; push_cast
     linear_combination (b : ℤ) * hsumz
   refine ⟨e, he_pos, he_le, ?_⟩
   rw [hstar, hdig_r, hdig_e]
@@ -142,14 +146,12 @@ lemma typeC_witness {p s d1 d2 a c : ℕ} (hp : 5 ≤ p)
   set e := (a - c) + (a + 1) * p + a * p ^ 2
   have hqm1_eq : p ^ 3 - 1 = (p - 1) * R := by
     have h1 : 1 ≤ p ^ 3 := Nat.one_le_pow 3 p (by omega)
-    zify [h1, (by omega : 1 ≤ p)]; simp only [R]; ring
+    simp only [R]; zify [h1, (by omega : 1 ≤ p)]; ring
   have hd_pos : 1 ≤ d := by omega
-  have he_pos : 1 ≤ e := by nlinarith
-  have he_le : e ≤ p ^ 3 - 1 := by
-    have : e ≤ (p - 1) + (p - 1) * p + (p - 1) * p ^ 2 := by nlinarith
-    have h3 : (p - 1) + (p - 1) * p + (p - 1) * p ^ 2 = p ^ 3 - 1 := by
-      rw [hqm1_eq]; simp only [R]; ring
-    omega
+  have he_pos : 1 ≤ e := by
+    have : 1 ≤ (a + 1) * p := Nat.mul_pos (by omega) (by omega); omega
+  have he_le : e ≤ p ^ 3 - 1 :=
+    blocks3_le_pow_pred (by omega) (by omega) (by omega) (by omega)
   have hdig_e : digitSum p e = 3 * a + 1 - c := by
     rw [digitSum_blocks3 (by omega) (by omega) (by omega) (by omega)]
     omega
@@ -161,41 +163,33 @@ lemma typeC_witness {p s d1 d2 a c : ℕ} (hp : 5 ≤ p)
   have hr1_lt : r1 < p := by omega
   have hr2_lt : r2 < p := by omega
   have hr_pos : 1 ≤ r := by
-    have : 1 ≤ r0 := by nlinarith
-    omega
-  have hr_le : r ≤ p ^ 3 - 1 := by
-    have : r ≤ (p - 1) + (p - 1) * p + (p - 1) * p ^ 2 := by nlinarith
-    have h3 : (p - 1) + (p - 1) * p + (p - 1) * p ^ 2 = p ^ 3 - 1 := by
-      rw [hqm1_eq]; simp only [R]; ring
-    omega
+    have : 1 ≤ c * s := Nat.mul_pos (by omega) (by omega); omega
+  have hr_le : r ≤ p ^ 3 - 1 := blocks3_le_pow_pred (by omega) hr0_lt hr1_lt hr2_lt
   have hmod : (e : ℤ) * (d : ℤ) ≡ (r : ℤ) [ZMOD ((p ^ 3 - 1 : ℕ) : ℤ)] := by
     rw [Int.modEq_iff_dvd]
     have hRd : (R : ℤ) * (d : ℤ) - 2 * (R : ℤ) =
         ((p ^ 3 - 1 : ℕ) : ℤ) * ((d1 : ℤ) + (d2 : ℤ) * (p : ℤ) + (d2 : ℤ) + 1) := by
       have h1 : 1 ≤ p ^ 3 := Nat.one_le_pow 3 p (by omega)
       have hsumz : (d1 : ℤ) + (d2 : ℤ) = (s : ℤ) + 1 := by exact_mod_cast hsum
-      zify [h1, (by omega : s ≤ p)]
-      simp only [d, R]; push_cast
+      simp only [d, R]; zify [h1, (by omega : s ≤ p)]
       linear_combination ((p : ℤ) ^ 2 + (p : ℤ) + 1) * hsumz
     have hpd : (p : ℤ) * (d : ℤ) - ((d2 : ℤ) + ((p : ℤ) - (s : ℤ)) * (p : ℤ) + (d1 : ℤ) * (p : ℤ) ^ 2) =
         ((p ^ 3 - 1 : ℕ) : ℤ) * (d2 : ℤ) := by
       have h1 : 1 ≤ p ^ 3 := Nat.one_le_pow 3 p (by omega)
-      zify [h1, (by omega : s ≤ p)]; simp only [d]; push_cast; ring
+      simp only [d]; zify [h1, (by omega : s ≤ p)]; ring
     have hez : (e : ℤ) = (a : ℤ) * (R : ℤ) + (p : ℤ) - (c : ℤ) := by
-      zify [hca]; simp only [e, R]; push_cast; ring
+      simp only [e, R]; zify [hca]; ring
     have hrem : 2 * (a : ℤ) * (R : ℤ) + ((d2 : ℤ) + ((p : ℤ) - (s : ℤ)) * (p : ℤ) + (d1 : ℤ) * (p : ℤ) ^ 2)
         - (c : ℤ) * (d : ℤ) - (r : ℤ) = 0 := by
-      zify [h1_hi, h2_lo, (by omega : s ≤ p)]
-      simp only [d, R, r, r0, r1, r2]; push_cast; ring
+      simp only [d, R, r, r0, r1, r2]; zify [h1_hi, h2_lo, (by omega : s ≤ p)]; ring
     refine ⟨-((a : ℤ) * ((d1 : ℤ) + (d2 : ℤ) * (p : ℤ) + (d2 : ℤ) + 1) + (d2 : ℤ)), ?_⟩
     linear_combination -hrem - (a : ℤ) * hRd - hpd + (d : ℤ) * hez
   have hstar : starOp p 3 e d = r :=
     starOp_eq_of_int_modEq (by omega) (by omega) he_pos hd_pos hr_pos hr_le hmod
   have hdig_r : digitSum p r = p + 6 * a + 1 - 2 * c := by
     rw [digitSum_blocks3 (by omega) hr0_lt hr1_lt hr2_lt]
-    zify [h1_hi, h2_lo, (by omega : 2 * c ≤ p + 6 * a + 1)]
+    simp only [r0, r1, r2]; zify [h1_hi, h2_lo, (by omega : 2 * c ≤ p + 6 * a + 1)]
     have hsumz : (d1 : ℤ) + (d2 : ℤ) = (s : ℤ) + 1 := by exact_mod_cast hsum
-    simp only [r0, r1, r2]; push_cast
     linear_combination (1 - (c : ℤ)) * hsumz
   refine ⟨e, he_pos, he_le, ?_⟩
   rw [hstar, hdig_r, hdig_e]
@@ -237,8 +231,10 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
   by_cases hC2 : d1 + 3 ≤ d2
   · set d := (p - s) + d1 * p + d2 * p ^ 2
     set e := 2 * p + p ^ 2
-    have he_pos : 1 ≤ e := by nlinarith
-    have he_le : e ≤ p ^ 3 - 1 := by nlinarith
+    have he_pos : 1 ≤ e := by omega
+    have he_le : e ≤ p ^ 3 - 1 := by
+      rw [show e = 0 + 2 * p + 1 * p ^ 2 by simp only [e]; ring]
+      exact blocks3_le_pow_pred (by omega) (by omega) (by omega) (by omega)
     have hd_pos : 1 ≤ d := by omega
     have hdig_e : digitSum p e = 3 := by
       have : e = 0 + 2 * p + 1 * p ^ 2 := by simp only [e]; ring
@@ -251,11 +247,7 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
     have hr1_lt : r1 < p := by omega
     have hr2_lt : r2 < p := by omega
     have hr_pos : 1 ≤ r := by omega
-    have hr_le : r ≤ p ^ 3 - 1 := by
-      have hqm1 : (p - 1) + (p - 1) * p + (p - 1) * p ^ 2 = p ^ 3 - 1 := by
-        have h1 : 1 ≤ p ^ 3 := Nat.one_le_pow 3 p (by omega)
-        zify [h1, (by omega : 1 ≤ p)]; ring
-      nlinarith
+    have hr_le : r ≤ p ^ 3 - 1 := blocks3_le_pow_pred (by omega) hr0_lt hr1_lt hr2_lt
     have hmod : (e : ℤ) * (d : ℤ) ≡ (r : ℤ) [ZMOD ((p ^ 3 - 1 : ℕ) : ℤ)] := by
       rw [Int.modEq_iff_dvd]
       have h1 : 1 ≤ p ^ 3 := Nat.one_le_pow 3 p (by omega)
@@ -265,9 +257,9 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
       have hr2_eq : (r2 : ℤ) = (p : ℤ) + 2 + (d1 : ℤ) - (d2 : ℤ) := by
         simp only [r2]; omega
       have hqm1_eq : ((p ^ 3 - 1 : ℕ) : ℤ) = (p : ℤ) ^ 3 - 1 := by
-        zify [h1]; ring
+        zify [h1]
       have hd_eq : (d : ℤ) = ((p : ℤ) - (s : ℤ)) + (d1 : ℤ) * (p : ℤ) + (d2 : ℤ) * (p : ℤ) ^ 2 := by
-        zify [(by omega : s ≤ p)]; simp only [d]; push_cast; ring
+        simp only [d]; zify [(by omega : s ≤ p)]
       refine ⟨-((2 : ℤ) * (d2 : ℤ) + (d1 : ℤ) + (d2 : ℤ) * (p : ℤ)), ?_⟩
       simp only [e, r, r0]; push_cast
       rw [hr1_eq, hr2_eq, hqm1_eq, hd_eq]
@@ -284,7 +276,9 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
   · rcases hC3a with ⟨h3s_eq, hd2_2⟩
     set d := (p - s) + d1 * p + d2 * p ^ 2
     have hd_pos : 1 ≤ d := by omega
-    have h3_le : 3 ≤ p ^ 3 - 1 := by nlinarith
+    have h3_le : 3 ≤ p ^ 3 - 1 := by
+      have : p ≤ p ^ 3 := by simpa using Nat.pow_le_pow_right (by omega : 1 ≤ p) (by omega : 1 ≤ 3)
+      omega
     have hs_even : Even s := by
       rcases hodd with ⟨k, hk⟩
       exact ⟨s / 2, by omega⟩
@@ -294,14 +288,10 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
       omega
     set r := (p - 1) + (3 * d1 + 1) * p + (3 * d2) * p ^ 2
     have hr_pos : 1 ≤ r := by omega
-    have hr_le : r ≤ p ^ 3 - 1 := by
-      have hqm1 : (p - 1) + (p - 1) * p + (p - 1) * p ^ 2 = p ^ 3 - 1 := by
-        have h1 : 1 ≤ p ^ 3 := Nat.one_le_pow 3 p (by omega)
-        zify [h1, (by omega : 1 ≤ p)]; ring
-      nlinarith
+    have hr_le : r ≤ p ^ 3 - 1 :=
+      blocks3_le_pow_pred (by omega) (by omega) (by omega) (by omega)
     have h3d_eq : 3 * d = r := by
-      zify [(by omega : s ≤ p), (by omega : 1 ≤ p)]
-      simp only [d, r]; push_cast
+      simp only [d, r]; zify [(by omega : s ≤ p), (by omega : 1 ≤ p)]
       have h3sz : 3 * (s : ℤ) = (p : ℤ) + 1 := by exact_mod_cast h3s_eq
       linear_combination h3sz
     have hstar : starOp p 3 3 d = r := by
@@ -606,6 +596,24 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
 
 /-! ## Canonical Triple Proof for `p = 7` (Case 1 + Explicit 7-Entry Table) -/
 
+private lemma p7_concrete_witness {d e r r0 r1 r2 e0 e1 e2 q : ℕ}
+    (hd : 1 ≤ d) (he1 : 1 ≤ e) (he2 : e ≤ 342) (hr1 : 1 ≤ r) (hr2 : r ≤ 342)
+    (he_eq : e = e0 + e1 * 7 + e2 * 7 ^ 2) (he0 : e0 < 7) (he1' : e1 < 7) (he2' : e2 < 7)
+    (hr_eq : r = r0 + r1 * 7 + r2 * 7 ^ 2) (hr0 : r0 < 7) (hr1' : r1 < 7) (hr2' : r2 < 7)
+    (hmod : e * d = r + q * 342)
+    (hwin : 2 * (r0 + r1 + r2) > 2 * (e0 + e1 + e2) + 18) :
+    ViolatesStickelberger 7 3 d := by
+  refine ⟨e, he1, he2, ?_⟩
+  have hstar : starOp 7 3 e d = r := by
+    apply starOp_eq_of_modEq (by omega) (by omega) he1 hd hr1 hr2
+    change e * d ≡ r [MOD 342]
+    rw [hmod]
+    simpa using (Nat.modEq_zero_iff_dvd.mpr (dvd_mul_left 342 q)).add_left r
+  rw [hstar, hr_eq, he_eq,
+      digitSum_blocks3 (by omega) hr0 hr1' hr2',
+      digitSum_blocks3 (by omega) he0 he1' he2']
+  exact hwin
+
 /-- For `p = 7`, every canonical triple `d = (7 - s) + d₁ * 7 + d₂ * 49` with `d₁ + d₂ = s + 1`,
 `d₁, d₂ ≤ 7 - s` violates Stickelberger's bound (`2 * s_7(e ⋆ d) > 2 * s_7(e) + 18`). -/
 lemma conjecture51_n3_canonical_p7 {s d1 d2 : ℕ}
@@ -613,25 +621,29 @@ lemma conjecture51_n3_canonical_p7 {s d1 d2 : ℕ}
     (hd1 : d1 ≤ 7 - s) (hd2 : d2 ≤ 7 - s) :
     ViolatesStickelberger 7 3 ((7 - s) + d1 * 7 + d2 * 7 ^ 2) := by
   by_cases hs3 : 3 ≤ s
-  · -- Case 1: e = ((s - 1) / 2) * 57 + 1!
-    -- Wait: check s = 3 (d0 = 4): a = 1, 2*(3*1 + 1) = 8 > 6!
-    -- Check s = 4 (d0 = 3): a = 1, 2*(3*1 + 1) = 8 > 6!
-    exact typeB_witness (a := (s - 1) / 2) (b := 1) (by omega) hs1 hs6 hsum
+  · exact typeB_witness (a := (s - 1) / 2) (b := 1) (by omega) hs1 hs6 hsum
       le_rfl (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-  · -- Remaining 7 canonical triples (s ∈ {1, 2}): verified by kernel `decide` (ZERO native_decide!)
+  · -- Remaining 7 canonical triples (s ∈ {1, 2}): verified algebraically (ZERO native_decide!)
     have hcases : (s = 1 ∧ d1 = 0 ∧ d2 = 2) ∨ (s = 1 ∧ d1 = 1 ∧ d2 = 1) ∨
         (s = 1 ∧ d1 = 2 ∧ d2 = 0) ∨ (s = 2 ∧ d1 = 0 ∧ d2 = 3) ∨
         (s = 2 ∧ d1 = 1 ∧ d2 = 2) ∨ (s = 2 ∧ d1 = 2 ∧ d2 = 1) ∨
         (s = 2 ∧ d1 = 3 ∧ d2 = 0) := by omega
     rcases hcases with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
         ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
-    · exact ⟨22, by decide, by decide, by decide⟩
-    · exact ⟨10, by decide, by decide, by decide⟩
-    · exact ⟨16, by decide, by decide, by decide⟩
-    · exact ⟨9,  by decide, by decide, by decide⟩
-    · exact ⟨59, by decide, by decide, by decide⟩
-    · exact ⟨4,  by decide, by decide, by decide⟩
-    · exact ⟨22, by decide, by decide, by decide⟩
+    · exact p7_concrete_witness (e := 22) (r := 236) (e0 := 1) (e1 := 3) (e2 := 0) (r0 := 5) (r1 := 5) (r2 := 4) (q := 6)
+        (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+    · exact p7_concrete_witness (e := 10) (r := 278) (e0 := 3) (e1 := 1) (e2 := 0) (r0 := 5) (r1 := 4) (r2 := 5) (q := 1)
+        (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+    · exact p7_concrete_witness (e := 16) (r := 320) (e0 := 2) (e1 := 2) (e2 := 0) (r0 := 5) (r1 := 3) (r2 := 6) (q := 0)
+        (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+    · exact p7_concrete_witness (e := 9)  (r := 342) (e0 := 2) (e1 := 1) (e2 := 0) (r0 := 6) (r1 := 6) (r2 := 6) (q := 3)
+        (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+    · exact p7_concrete_witness (e := 59) (r := 334) (e0 := 3) (e1 := 1) (e2 := 1) (r0 := 5) (r1 := 5) (r2 := 6) (q := 18)
+        (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+    · exact p7_concrete_witness (e := 4)  (r := 272) (e0 := 4) (e1 := 0) (e2 := 0) (r0 := 6) (r1 := 3) (r2 := 5) (q := 0)
+        (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+    · exact p7_concrete_witness (e := 22) (r := 230) (e0 := 1) (e1 := 3) (e2 := 0) (r0 := 6) (r1 := 4) (r2 := 4) (q := 1)
+        (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
 
 /-! ## Unified Theorem 2: Conjecture 5.1 for `n = 3`, ALL Primes `p > 5` -/
 
@@ -723,7 +735,7 @@ theorem conjecture51_n3 {p d : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p)
         · -- Shift by p^2: d' = a1 + a2 * p + a0 * p^2 ≡ p^2 * d [MOD p^3 - 1]
           set d' := a1 + a2 * p + a0 * p ^ 2
           have hd'1 : 1 ≤ d' := by omega
-          have hd'2 : d' ≤ p ^ 3 - 1 := by nlinarith
+          have hd'2 : d' ≤ p ^ 3 - 1 := blocks3_le_pow_pred hp.two_le ha1 ha2 ha0
           have hshift : d' ≡ p ^ 2 * d [MOD p ^ 3 - 1] := by
             have hdiff : p ^ 2 * d = d' + (a1 + a2 * p) * (p ^ 3 - 1) := by
               have h1 : 1 ≤ p ^ 3 := Nat.one_le_pow 3 p (by omega)
@@ -736,7 +748,7 @@ theorem conjecture51_n3 {p d : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p)
           have hmax2 : a0 ≤ a2 ∧ a1 ≤ a2 := by omega
           set d' := a2 + a0 * p + a1 * p ^ 2
           have hd'1 : 1 ≤ d' := by omega
-          have hd'2 : d' ≤ p ^ 3 - 1 := by nlinarith
+          have hd'2 : d' ≤ p ^ 3 - 1 := blocks3_le_pow_pred hp.two_le ha2 ha0 ha1
           have hshift : d' ≡ p ^ 1 * d [MOD p ^ 3 - 1] := by
             have hdiff : p ^ 1 * d = d' + a2 * (p ^ 3 - 1) := by
               have h1 : 1 ≤ p ^ 3 := Nat.one_le_pow 3 p (by omega)
