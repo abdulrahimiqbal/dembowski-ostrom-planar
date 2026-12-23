@@ -279,7 +279,9 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
           have hP_P3d : (P : ℤ) * (((P : ℤ) ^ 3 + 1) * (d : ℤ)) ≡ pack6Z P 0 1 1 0 1 1 [ZMOD (P : ℤ) ^ 6 - 1] :=
             (hP3d.mul_left (P : ℤ)).trans (pack6Z_mul_P_modEq P 1 1 0 1 1 0)
           rw [← hP6_eq, heZ, add_mul, one_mul, mul_assoc]
-          refine ((hP_P3d.mul_left ((p : ℤ) - 1)).add (hdZ ▸ Int.ModEq.refl _)).trans (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
+          have hd_mod : (d : ℤ) ≡ pack6Z P d0 d1 d2 ((P : ℤ) - d0) ((P : ℤ) - d1) ((P : ℤ) - 1 - d2)
+              [ZMOD (P : ℤ) ^ 6 - 1] := by rw [hdZ]
+          refine ((hP_P3d.mul_left ((p : ℤ) - 1)).add hd_mod).trans (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
           have hd0z : (d0 : ℤ) = 1 := by exact_mod_cast hd0_1'
           have hd2z : (d2 : ℤ) = (p : ℤ) * (b : ℤ) - 1 := by
             have hrel : (d2 : ℤ) + (d0 : ℤ) = (d1 : ℤ) := by exact_mod_cast hd2_eq
@@ -661,7 +663,9 @@ theorem family4_n12_violates {p d0 d1 d2 : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
           have hP2_P3d : (P : ℤ) ^ 2 * (((P : ℤ) ^ 3 + 1) * (d : ℤ)) ≡ pack6Z P 1 0 1 1 0 1 [ZMOD (P : ℤ) ^ 6 - 1] :=
             (hP3d.mul_left ((P : ℤ) ^ 2)).trans (pack6Z_mul_P2_modEq P 1 1 0 1 1 0)
           rw [← hP6_eq, heZ, add_mul, one_mul, mul_assoc]
-          refine ((hP2_P3d.mul_left ((p : ℤ) - 1)).add (hdZ ▸ Int.ModEq.refl _)).trans (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
+          have hd_mod : (d : ℤ) ≡ pack6Z P d0 d1 d2 ((P : ℤ) - d0) ((P : ℤ) - d1) ((P : ℤ) - 1 - d2)
+              [ZMOD (P : ℤ) ^ 6 - 1] := by rw [hdZ]
+          refine ((hP2_P3d.mul_left ((p : ℤ) - 1)).add hd_mod).trans (Int.modEq_iff_dvd.mpr ⟨0, ?_⟩)
           have hd1z : (d1 : ℤ) = (p : ℤ) ^ 2 - 1 := by
             rw [hd1z_gen, hb0_top]; zify [(by omega : 1 ≤ p)]; ring
           have hd2z : (d2 : ℤ) = (p : ℤ) ^ 2 - 1 - (p : ℤ) * (a : ℤ) := by
@@ -779,7 +783,7 @@ theorem classification_n6_n12_arithmetic {p r d : ℕ} (hp : p.Prime) (hp7 : 7 �
     have hdvd1 : P - 1 ∣ P ^ 3 - 1 := by simpa using Nat.sub_dvd_pow_sub_pow P 1 3
     have hdvd12 : P - 1 ∣ P ^ 2 - 1 := by simpa using Nat.sub_dvd_pow_sub_pow P 1 2
     have hpow_mod_6r : ∀ a : ℕ, p ^ (6 * r * a) ≡ 1 [MOD p ^ (6 * r) - 1] := fun a => by
-      rw [pow_mul]
+      conv_lhs => rw [pow_mul]
       have h1 : p ^ (6 * r) ≡ 1 [MOD p ^ (6 * r) - 1] := by
         have hp6 : 1 ≤ p ^ (6 * r) := Nat.one_le_pow (6 * r) p hp.pos
         conv_lhs => rw [show p ^ (6 * r) = 1 + (p ^ (6 * r) - 1) by omega]
@@ -881,40 +885,40 @@ theorem classification_n6_n12_arithmetic {p r d : ℕ} (hp : p.Prime) (hp7 : 7 �
       --   P^3 * (P + P^3) = 1 + P^4! (since P^6 ≡ 1)
       -- So in ALL 4 cases, d0 ≡ p^a * (1 + p^(2r)) [MOD p^(6r) - 1] for a ∈ {r, 4r}!
       have hd0_form : ∃ a : ℕ, d0 ≡ p ^ a * (1 + p ^ (2 * r)) [MOD p ^ (6 * r) - 1] := by
+        have hpow1 : p ^ (6 * r) ≡ 1 [MOD p ^ (6 * r) - 1] := by simpa using hpow_mod_6r 1
         have h14 : 1 + P ^ 4 ≡ p ^ (4 * r) * (1 + p ^ (2 * r)) [MOD p ^ (6 * r) - 1] := by
           have h1 : p ^ (4 * r) * (1 + p ^ (2 * r)) = p ^ (6 * r) + P ^ 4 := by
             simp only [P]; rw [mul_add, mul_one, ← pow_add, ← pow_mul]
             have : 4 * r + 2 * r = 6 * r := by ring
             have : r * 4 = 4 * r := by ring
             rw [‹4 * r + 2 * r = 6 * r›, ‹r * 4 = 4 * r›]; ring
-          rw [h1]; exact (hpow_mod_6r 1).symm.add_right (P ^ 4)
+          rw [h1]; exact hpow1.symm.add_right (P ^ 4)
         have h13 : P + P ^ 3 = p ^ r * (1 + p ^ (2 * r)) := by
           simp only [P]; rw [mul_add, mul_one, ← pow_add, ← pow_mul]
           congr 2; ring
         have hP3_sq : ∀ y : ℕ, P ^ 3 * (P ^ 3 * y) ≡ y [MOD p ^ (6 * r) - 1] := fun y => by
           rw [← mul_assoc, ← pow_add, show (3 : ℕ) + 3 = 6 by norm_num, ← h6r]
-          simpa using (hpow_mod_6r 1).mul_right y
+          simpa using hpow1.mul_right y
         rcases hxd0 with rfl | hsh
-        · rcases hx with rfl | rfl
-          · exact ⟨4 * r, h14⟩
-          · exact ⟨r, by rw [h13]⟩
+        · rcases hx with hx1 | hx2
+          · rw [hx1]; exact ⟨4 * r, h14⟩
+          · rw [hx2, h13]; exact ⟨r, Nat.ModEq.refl _⟩
         · have hd0_sh : d0 ≡ P ^ 3 * x [MOD p ^ (6 * r) - 1] := by
             rw [← h6r] at hsh
             exact (hP3_sq d0).symm.trans (hsh.symm.mul_left (P ^ 3))
           rcases hx with rfl | rfl
           · refine ⟨r, hd0_sh.trans ?_⟩
-            rw [h13]
             have hmul : P ^ 3 * (1 + P ^ 4) = P ^ 3 + P * p ^ (6 * r) := by rw [h6r]; ring
             rw [hmul, mul_add, mul_one, ← pow_add]
             have hP_eq : p ^ r = P := rfl
             have hP3_eq : p ^ (r + 2 * r) = P ^ 3 := by simp only [P]; rw [← pow_mul]; congr 1; ring
             rw [hP_eq, hP3_eq, add_comm P (P ^ 3)]
-            exact (by simpa using (hpow_mod_6r 1).mul_left P).add_left (P ^ 3)
+            exact (by simpa using hpow1.mul_left P).add_left (P ^ 3)
           · refine ⟨4 * r, hd0_sh.trans ?_⟩
             have hmul : P ^ 3 * (P + P ^ 3) = P ^ 4 + p ^ (6 * r) := by rw [h6r]; ring
             rw [hmul]
             have h1 : P ^ 4 + p ^ (6 * r) ≡ 1 + P ^ 4 [MOD p ^ (6 * r) - 1] := by
-              rw [add_comm 1 (P ^ 4)]; exact (hpow_mod_6r 1).add_left (P ^ 4)
+              rw [add_comm 1 (P ^ 4)]; exact hpow1.add_left (P ^ 4)
             exact h1.trans h14
       rcases hd0_form with ⟨a, ha⟩
       set i := (j0 + a) % (6 * r)
