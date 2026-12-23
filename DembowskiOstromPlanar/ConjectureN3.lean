@@ -197,9 +197,9 @@ lemma typeC_witness {p s d1 d2 a c : ℕ} (hp : 5 ≤ p)
 
 /-! ## Canonical Triple Proof for All Primes `p ≥ 11` -/
 
+set_option maxHeartbeats 800000 in
 /-- The 6-branch closed-form proof for canonical triples `d = (p - s) + d₁ p + d₂ p²`
 with `d₁ + d₂ = s + 1`, `d₁, d₂ ≤ p - s`, for ALL primes `p ≥ 11`. -/
-set_option maxHeartbeats 800000 in
 lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p)
     (hs1 : 1 ≤ s) (hsp : s ≤ p - 1)
     (hsum : d1 + d2 = s + 1) (hd1 : d1 ≤ p - s) (hd2 : d2 ≤ p - s) :
@@ -372,7 +372,10 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
     have ha_le2 : a ≤ (p - b * (d1 + 1)) / 2 := le_trans (min_le_right _ _) (min_le_left _ _)
     have ha_le3 : a ≤ (p - 1 - b * d2) / 2 := le_trans (min_le_right _ _) (min_le_right _ _)
     have h0_lo : 2 * a + 1 ≤ b * s := by omega
-    have h1_hi : 2 * a + b * (d1 + 1) ≤ p := by omega
+    have h1_hi : 2 * a + b * (d1 + 1) ≤ p := by
+      have h1 : 2 * a ≤ 2 * ((p - b * (d1 + 1)) / 2) := Nat.mul_le_mul_left 2 ha_le2
+      have h2 : 2 * ((p - b * (d1 + 1)) / 2) ≤ p - b * (d1 + 1) := Nat.mul_div_le (p - b * (d1 + 1)) 2
+      omega
     have h2_hi : 2 * a + b * d2 ≤ p - 1 := by omega
     -- Prove 6 * a + 2 * b ≥ p via mA ≥ 0 and mB ≥ 0
     have hmA : 3 * (b * s - 2) + 2 * b ≥ p := by
@@ -571,7 +574,7 @@ lemma conjecture51_n3_canonical_ge11 {p s d1 d2 : ℕ} (hp : p.Prime) (hp11 : 11
         rcases min_cases ((p - 2 - s) / 2) s with ⟨ha_eq, _⟩ | ⟨ha_eq, _⟩
         · have : 2 * a ≥ p - 3 - s := by omega
           omega
-        · rw [ha_eq]; omega
+        · simp only [a]; rw [ha_eq]; omega
       exact typeC_witness (by omega) hs1 hsp hsum le_rfl ha_ge1 (by omega)
         (by omega) (by rw [hd1_eq]; omega) (by rw [hd1_eq]; omega)
         (by rw [hd2_1, hd1_eq]; omega) (by rw [hd2_1, hd1_eq]; omega) hwin
