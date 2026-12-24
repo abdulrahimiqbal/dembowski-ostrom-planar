@@ -1,4 +1,6 @@
-import DembowskiOstromPlanar.ReductionAndN2
+module
+
+public import DembowskiOstromPlanar.ReductionAndN2
 
 /-!
 # Theorem 2: Resolution of Beierle–Beyne Conjecture 5.1 for `n = 3` (All Primes `p > 5`)
@@ -17,6 +19,8 @@ Conjecture 5.1 for `n = 3` and EVERY prime `p ≥ 7`:
 Together with `Stickelberger.lean`, this also yields a 1-page, 100% self-contained reproof of
 Bergman–Coulter–Villa (2022) classifying planar monomials over `F_{p^3}` (`p > 5`).
 -/
+
+@[expose] public section
 
 namespace DembowskiOstromPlanar
 

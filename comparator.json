@@ -1,0 +1,37 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "DembowskiOstromPlanar.beierle_beyne_remark52_unique_obstruction",
+    "DembowskiOstromPlanar.conjecture51_not_two_mod",
+    "DembowskiOstromPlanar.conjecture51_n2",
+    "DembowskiOstromPlanar.conjecture51_n3",
+    "DembowskiOstromPlanar.beierle_beyne_caseA_even",
+    "DembowskiOstromPlanar.crt_reduction_3_mul_pow2",
+    "DembowskiOstromPlanar.family1_violates",
+    "DembowskiOstromPlanar.family2_violates",
+    "DembowskiOstromPlanar.family3_violates",
+    "DembowskiOstromPlanar.family4_n6_violates",
+    "DembowskiOstromPlanar.family4_n12_violates",
+    "DembowskiOstromPlanar.isPlanar_do_monomial_iff",
+    "DembowskiOstromPlanar.planar_monomial_stickelberger_bound",
+    "DembowskiOstromPlanar.planar_monomial_p1",
+    "DembowskiOstromPlanar.planar_monomial_p2",
+    "DembowskiOstromPlanar.planar_monomial_p3",
+    "DembowskiOstromPlanar.planar_monomial_pow2",
+    "DembowskiOstromPlanar.planar_monomial_p6",
+    "DembowskiOstromPlanar.planar_monomial_p12"
+  ],
+  "definition_names": [
+    "DembowskiOstromPlanar.IsPlanar",
+    "DembowskiOstromPlanar.digitSum",
+    "DembowskiOstromPlanar.starOp",
+    "DembowskiOstromPlanar.ViolatesStickelberger",
+    "DembowskiOstromPlanar.pack6"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

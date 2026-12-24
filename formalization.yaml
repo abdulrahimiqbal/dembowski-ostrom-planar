@@ -1,0 +1,287 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Beierle–Beyne's Digit-Sum Conjecture (n = 2, 3) and Classification of Planar Monomials over F_{p^6} and F_{p^{12}} (p > 5)"
+  description: >-
+    Sorry-free Lean 4 + Mathlib formalization advancing the 1968 Monomial Dembowski–Ostrom
+    Conjecture and settling open cases of Beierle–Beyne's Digit-Sum Conjecture (Combinatorial
+    Theory 5(2), 2025, #8, arXiv:2407.04570, Conjecture 5.1), formalizing Abdul Rahim Iqbal's
+    preprint (doi:10.5281/zenodo.25582194) end-to-end directly from IsPlanar (fun x : F => x ^ d):
+    (1) Full reduction of Conjecture 5.1 and n = 2: conjecture51_not_two_mod (all primes p, all
+    n >= 1, all d != 1, 2, floor((p+1)/2) mod p-1), beierle_beyne_remark52_unique_obstruction
+    (unique odd composite obstruction (m, r) = (9, 3)), and conjecture51_n2 (all primes p, n = 2);
+    (2) Open Conjecture 5.1 for n = 3 and all primes p > 5: conjecture51_n3;
+    (3) Even Case A, base-P CRT reduction, and Families 1-3 for all n = 3 * 2^k (P = p^r, n = 6r):
+    beierle_beyne_caseA_even (all even n = 2m, m >= 2, p > 5), crt_reduction_3_mul_pow2 (P >= 5),
+    and complete all-r Stickelberger violations for Families 1-3 (family1_violates, family2_violates,
+    family3_violates for r >= 1 and p >= 5);
+    (4) Complete Family 4 closure for n = 6 (family4_n6_violates, p >= 5) and n = 12
+    (family4_n12_violates, p >= 5 prime);
+    (5) Self-contained global cyclotomic proof of Stickelberger's monomial degree bound
+    (planar_monomial_stickelberger_bound) together with the Dembowski–Ostrom monomial criterion
+    (isPlanar_do_monomial_iff, odd primes p >= 3) and unconditional end-to-end planar monomial
+    classifications over any finite field of cardinality p^n for n = 1, 2 (p >= 5:
+    planar_monomial_p1, planar_monomial_p2) and n = 3, 2^k, 6, 12 (p > 5: planar_monomial_p3,
+    planar_monomial_pow2, planar_monomial_p6, planar_monomial_p12).
+    Open frontier and scope boundaries: the remaining multi-block boundary regimes of Family 4
+    at k >= 3 (n = 24, 48, ...), as well as p = 5 (for n >= 3) and p = 3 (where Coulter–Matthews
+    non-DO planar monomials exist), are outside the scope of the unconditional classifications in
+    this submission.
+  authors:
+    - "Abdul Rahim Iqbal"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Abdul Rahim Iqbal"
+
+classification:
+  arxiv: ["math.NT", "math.CO"]
+  msc2020: ["11T06", "11T24", "11A63", "11R18", "51E15"]
+
+sources:
+  - title: "Beierle–Beyne's Digit-Sum Conjecture and Classification of Planar Monomials over F_{p^6} and F_{p^{12}}"
+    authors:
+      - "Abdul Rahim Iqbal"
+    id: "doi:10.5281/zenodo.25582194"
+    type: "preprint"
+    location: "https://zenodo.org/records/25582194"
+    relationship: "formalizes"
+    note: >-
+      Formalizes Theorems 1-4 and the global cyclotomic Stickelberger monomial degree bound
+      (all 19 compared headline theorems in Challenge.lean). The preprint's three all-r Family 4
+      universal sub-theorems (family4_v0_v1_zero, family4_op1_balanced,
+      family4_op1_interior_digit) are also proved internally in DembowskiOstromPlanar/BasePFamilies.lean
+      and audited in CheckAxioms.lean outside the 19 compared Challenge.lean targets.
+  - title: "Classification of planar monomials over F_{p^{2^k}}"
+    authors:
+      - "Christof Beierle"
+      - "Tim Beyne"
+    id: "arXiv:2407.04570"
+    type: "article"
+    location: "https://arxiv.org/abs/2407.04570 (Combinatorial Theory 5(2), 2025, #8)"
+    relationship: "background"
+    note: >-
+      Establishes the Stickelberger monomial degree bound (Corollary 1.3), proves the n = 2^k
+      classification for p > 5 (Theorem 1.4), and poses Conjecture 5.1 and Remark 5.2.
+      Corollary 1.3 (via our self-contained global cyclotomic proof), Case A, and Theorem 1.4 are
+      proved here as planar_monomial_stickelberger_bound, beierle_beyne_caseA_even, and
+      planar_monomial_pow2, and Conjecture 5.1 is settled here for d != 2 (mod p-1), n = 2, and
+      n = 3 (p > 5).
+  - title: "Planes of order n with collineation groups of order n^2"
+    authors:
+      - "Peter Dembowski"
+      - "Theodore G. Ostrom"
+    type: "article"
+    location: "Mathematische Zeitschrift 103 (1968), 239-258"
+    relationship: "background"
+    note: >-
+      Introduces planar functions and motivates the 1968 Monomial Dembowski–Ostrom Conjecture.
+  - title: "Classifying planar monomials over fields of order a prime cubed"
+    authors:
+      - "Erich Bergman"
+      - "Robert S. Coulter"
+      - "Ilaria Villa"
+    type: "article"
+    location: "Finite Fields and Their Applications 78 (2022), 101959"
+    relationship: "background"
+    note: >-
+      Classifies planar monomials over F_{p^3} for p > 3 via bivariate polynomial factorization;
+      reproved for all p > 5 via Stickelberger's bound and Conjecture 5.1 as planar_monomial_p3.
+  - title: "On the classification of planar monomials over fields of square order"
+    authors:
+      - "Robert S. Coulter"
+      - "Felix Lazebnik"
+    type: "article"
+    location: "Finite Fields and Their Applications 18 (2012), 316-336"
+    relationship: "background"
+    note: >-
+      Classifies planar monomials over F_{p^4} (p > 3) and provides the digit-decomposition
+      framework for even dimensions used in Beierle–Beyne Case A (beierle_beyne_caseA_even).
+  - title: "Ueber eine Verallgemeinerung der Kreistheilung"
+    authors:
+      - "Ludwig Stickelberger"
+    type: "article"
+    location: "Mathematische Annalen 37 (1890), 321-367"
+    relationship: "background"
+    note: >-
+      Classical Gauss-sum valuation theorem underlying planar_monomial_stickelberger_bound.
+
+status:
+  scope: >-
+    Sorry-free with standard axioms only, covering all 19 compared declarations in Challenge.lean:
+    (1) Conjecture 5.1 full reduction for d != 1, 2, floor((p+1)/2) (mod p-1) (all primes p, all
+    n >= 1), Remark 5.2 unique odd obstruction (m, r) = (9, 3), and complete n = 2 (all primes p);
+    (2) Open Conjecture 5.1 for n = 3 and all primes p > 5 (7 <= p);
+    (3) Beierle–Beyne Case A for all even n = 2m (m >= 2, p > 5), base-P two-subfield CRT
+    reduction (P >= 5), and all-r elimination of Families 1-3 (r >= 1, p >= 5; p prime for
+    Families 2-3);
+    (4) Complete Family 4 closure for n = 6 (p >= 5) and n = 12 (p >= 5 prime);
+    (5) Global cyclotomic Stickelberger bound, Dembowski–Ostrom monomial iff criterion (p >= 3
+    prime), and unconditional planar monomial classifications directly from IsPlanar for n = 1, 2
+    (p >= 5) and n = 3, 2^k, 6, 12 (p > 5).
+    Explicit scope boundaries / open frontier: the remaining multi-block boundary regimes of
+    Family 4 at k >= 3 (n = 24, 48, ...), as well as p = 5 (for n >= 3) and p = 3 (where
+    Coulter–Matthews non-DO monomials exist), are outside the scope of the unconditional
+    classifications in this submission. Additional internal library theorems audited in
+    CheckAxioms.lean outside the 19 compared Challenge.lean targets: conjecture51_n3_canonical_p7,
+    conjecture51_n3_canonical_ge11, bbD_violates, family4_v0_v1_zero, family4_op1_balanced,
+    family4_op1_interior_digit, and classification_n6_n12_arithmetic.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini (Google DeepMind)"]
+      framework: "Antigravity"
+      tool_setup: >-
+        AI-assisted mathematical research and Lean 4 formalization under the author's direction:
+        the author directed problem selection, proof architecture, verification criteria, and
+        adversarial audits; AI agents assisted with witness discovery, algebraic case analysis,
+        and Lean 4 + Mathlib formalization checked end-to-end by the Lean 4 kernel and
+        independent kernels.
+      cost:
+        wall_time: "about two days total"
+        spend_usd: "under $5 cloud compute plus subscription"
+        hardware: "local laptop + GitHub Actions cloud build runner"
+      prompting_notes: "n/a"
+  spend_usd: "under $5 cloud compute plus subscription"
+  notes: >-
+    All proofs verified end-to-end by Lean 4.36.0 and Palomar mechanical preflight with zero
+    sorry, zero native_decide, and standard axioms only.
+
+fidelity:
+  divergences: >-
+    Minor formalization conventions matching standard Lean 4 arithmetic with zero mathematical
+    weakening:
+    (1) ViolatesStickelberger p n d clears the factor of 2 in s_p(e * d) - s_p(e) > n(p - 1)/2
+    into the equivalent natural-number inequality 2 * digitSum p (starOp p n e d) >
+    2 * digitSum p e + n * (p - 1).
+    (2) starOp p n e d returns 0 when e = 0 or d = 0, and otherwise the unique representative in
+    {1, ..., p^n - 1} congruent to e * d modulo p^n - 1, matching Beierle–Beyne's monoid product.
+    (3) Prime-threshold hypotheses match the exact mathematical boundaries proved: planar_monomial_p1
+    and planar_monomial_p2 require 5 <= p; conjecture51_n3, beierle_beyne_caseA_even,
+    planar_monomial_p3, planar_monomial_pow2, planar_monomial_p6, and planar_monomial_p12 require
+    7 <= p (i.e., p > 5, matching Beierle–Beyne Conjecture 5.1 and Theorem 1.4, since at p = 5
+    the exponent d = 19 over F_{5^3} does not violate Stickelberger's bound); family1_violates and
+    family4_n6_violates hold for all 5 <= p while family2_violates, family3_violates, and
+    family4_n12_violates assume p.Prime and 5 <= p.
+    (4) Unconditional planar monomial classifications quantify over any finite field
+    [Field F] [Fintype F] with Fintype.card F = p^n directly from IsPlanar (fun x : F => x ^ d),
+    without fixing a concrete model of F_{p^n}.
+    (5) Remaining boundary regimes of Family 4 for n = 3 * 2^k with k >= 3 (n = 24, 48, ...) remain
+    open and are explicitly excluded from the classification claims.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Gemini (Google DeepMind), independent adversarial audit pass"
+  notes: >-
+    Checked end-to-end by Lean 4.36.0 kernel, Comparator, con-ron, and nanoda with zero sorry,
+    zero native_decide, and only [propext, Classical.choice, Quot.sound]; arithmetic witnesses
+    additionally stress-tested by scripts/verify_all.py in CI.
+
+alignment:
+  namespace: "DembowskiOstromPlanar"
+  statements:
+    - source: "Iqbal (2026, doi:10.5281/zenodo.25582194) Theorem 1(2); Beierle–Beyne (2025) Remark 5.2"
+      lean: "DembowskiOstromPlanar.beierle_beyne_remark52_unique_obstruction"
+      module: "Challenge"
+      status: "proved"
+      note: "For odd m >= 5 and 3 <= r <= (m-1)/2, ((m-1)/r)*(r-2) > (m-1)%r unless (m, r) = (9, 3)."
+    - source: "Iqbal (2026, doi:10.5281/zenodo.25582194) Theorem 1(1); Beierle–Beyne (2025) Conjecture 5.1 (d != 2 mod p-1)"
+      lean: "DembowskiOstromPlanar.conjecture51_not_two_mod"
+      module: "Challenge"
+      status: "proved"
+      note: "All primes p, all n >= 1, all 1 <= d <= p^n - 1 with d != 1, 2, floor((p+1)/2) (mod p-1)."
+    - source: "Iqbal (2026, doi:10.5281/zenodo.25582194) Theorem 1(3); Beierle–Beyne (2025) Conjecture 5.1 (n = 2)"
+      lean: "DembowskiOstromPlanar.conjecture51_n2"
+      module: "Challenge"
+      status: "proved"
+      note: "Complete Conjecture 5.1 for n = 2 and every prime p."
+    - source: "Iqbal (2026, doi:10.5281/zenodo.25582194) Theorem 2; Beierle–Beyne (2025) Conjecture 5.1 (n = 3, p > 5)"
+      lean: "DembowskiOstromPlanar.conjecture51_n3"
+      module: "Challenge"
+      status: "proved"
+      note: "Complete Conjecture 5.1 for n = 3 and every prime p >= 7."
+    - source: "Iqbal (2026, doi:10.5281/zenodo.25582194) Theorem 4(1); Beierle–Beyne (2025) Section 4 (Case A)"
+      lean: "DembowskiOstromPlanar.beierle_beyne_caseA_even"
+      module: "Challenge"
+      status: "proved"
+      note: "Even Case A (d = 2*p^j mod p^m - 1) for all m >= 2 and all primes p >= 7."
+    - source: "Iqbal (2026, doi:10.5281/zenodo.25582194) Theorem 4(2) / Proposition (Base-P CRT Reduction)"
+      lean: "DembowskiOstromPlanar.crt_reduction_3_mul_pow2"
+      module: "Challenge"
+      status: "proved"
+      note: "Base-P two-subfield CRT reduction into {1 + P^4, P + P^3} and Families 1-4 (BasePCase) for all P >= 5."
+    - source: "Iqbal (2026, doi:10.5281/zenodo.25582194) Theorem 4(3) (Family 1, all r >= 1)"
+      lean: "DembowskiOstromPlanar.family1_violates"
+      module: "Challenge"
+      status: "proved"
+      note: "Complete Stickelberger violation for Family 1 (c = (0,0,1)) for all r >= 1 and p >= 5."
+    - source: "Iqbal (2026, doi:10.5281/zenodo.25582194) Theorem 4(3) (Family 2, all r >= 1)"
+      lean: "DembowskiOstromPlanar.family2_violates"
+      module: "Challenge"
+      status: "proved"
+      note: "Complete Stickelberger violation for Family 2 (c = (0,1,1)) for all r >= 1 and primes p >= 5."
+    - source: "Iqbal (2026, doi:10.5281/zenodo.25582194) Theorem 4(3) (Family 3, all r >= 1)"
+      lean: "DembowskiOstromPlanar.family3_violates"
+      module: "Challenge"
+      status: "proved"
+      note: "Complete Stickelberger violation for Family 3 (c = (1,0,1)) for all r >= 1 and primes p >= 5."
+    - source: "Iqbal (2026, doi:10.5281/zenodo.25582194) Theorem 3 (Family 4 closure for n = 6)"
+      lean: "DembowskiOstromPlanar.family4_n6_violates"
+      module: "Challenge"
+      status: "proved"
+      note: "Complete Family 4 Stickelberger violation for n = 6 (r = 1, p >= 5)."
+    - source: "Iqbal (2026, doi:10.5281/zenodo.25582194) Theorem 3 (Family 4 closure for n = 12)"
+      lean: "DembowskiOstromPlanar.family4_n12_violates"
+      module: "Challenge"
+      status: "proved"
+      note: "Complete Family 4 Stickelberger violation for n = 12 (r = 2, primes p >= 5); k >= 3 (n = 24, 48, ...) remains open."
+    - source: "Coulter–Matthews (1997) / Iqbal (2026) Dembowski–Ostrom monomial planarity criterion"
+      lean: "DembowskiOstromPlanar.isPlanar_do_monomial_iff"
+      module: "Challenge"
+      status: "proved"
+      note: "x^(p^i + p^j) is planar over F_{p^n} (odd prime p, i <= j) iff n / gcd(j - i, n) is odd."
+    - source: "Iqbal (2026, doi:10.5281/zenodo.25582194) Theorem 5; Beierle–Beyne (2025) Corollary 1.3"
+      lean: "DembowskiOstromPlanar.planar_monomial_stickelberger_bound"
+      module: "Challenge"
+      status: "proved"
+      note: "Self-contained global cyclotomic proof in O_{Q(zeta_{p(q-1)})} directly from IsPlanar."
+    - source: "Gluck (1990) / Hiramine (1989) / Rónyai–Szőnyi (1989) / Iqbal (2026): F_p classification (p >= 5)"
+      lean: "DembowskiOstromPlanar.planar_monomial_p1"
+      module: "Challenge"
+      status: "proved"
+      note: "Unconditional iff classification over F_p for all primes p >= 5."
+    - source: "Coulter (2006) / Iqbal (2026): F_{p^2} classification (p >= 5)"
+      lean: "DembowskiOstromPlanar.planar_monomial_p2"
+      module: "Challenge"
+      status: "proved"
+      note: "Unconditional iff classification over F_{p^2} for all primes p >= 5."
+    - source: "Bergman–Coulter–Villa (2022) / Iqbal (2026, Theorem 2): F_{p^3} classification (p > 5)"
+      lean: "DembowskiOstromPlanar.planar_monomial_p3"
+      module: "Challenge"
+      status: "proved"
+      note: "Unconditional iff classification over F_{p^3} for all primes p >= 7 via Stickelberger's bound."
+    - source: "Beierle–Beyne (2025, Theorem 1.4) / Iqbal (2026): F_{p^{2^k}} classification (p > 5)"
+      lean: "DembowskiOstromPlanar.planar_monomial_pow2"
+      module: "Challenge"
+      status: "proved"
+      note: "Unconditional iff classification over F_{p^{2^k}} for all k >= 0 and all primes p >= 7."
+    - source: "Iqbal (2026, doi:10.5281/zenodo.25582194) Theorem 3 (n = 6, p > 5)"
+      lean: "DembowskiOstromPlanar.planar_monomial_p6"
+      module: "Challenge"
+      status: "proved"
+      note: "Unconditional iff classification of planar monomials over F_{p^6} for all primes p >= 7."
+    - source: "Iqbal (2026, doi:10.5281/zenodo.25582194) Theorem 3 (n = 12, p > 5)"
+      lean: "DembowskiOstromPlanar.planar_monomial_p12"
+      module: "Challenge"
+      status: "proved"
+      note: "Unconditional iff classification of planar monomials over F_{p^{12}} for all primes p >= 7."
+
+acknowledgements: >-
+  Mathlib; Christof Beierle and Tim Beyne (arXiv:2407.04570); Peter Dembowski and
+  Theodore G. Ostrom (1968); Erich Bergman, Robert S. Coulter, and Ilaria Villa (2022);
+  Robert S. Coulter and Felix Lazebnik (2012); and Ludwig Stickelberger (1890).

@@ -1,4 +1,6 @@
-import DembowskiOstromPlanar.CaseAEven
+module
+
+public import DembowskiOstromPlanar.CaseAEven
 
 /-!
 # Theorem 4: Base-`P` Two-Subfield CRT Reduction, Families 1–3, and Family 4 Universal Sub-Theorems
@@ -17,6 +19,8 @@ For ANY `r ≥ 1`, prime `p ≥ 5`, `P = p^r`, and `n = 6r`, this module proves:
    - `family4_op1_balanced` (`v₀, v₁ ≥ 1` with `max(v₀, v₁) ≤ 2 min(v₀, v₁)`),
    - `family4_op1_interior_digit` (`v₀ ≥ 1, v₁ = 0` with `1 ≤ d_{1, v₀} ≤ p - 2`, and symmetric).
 -/
+
+@[expose] public section
 
 namespace DembowskiOstromPlanar
 

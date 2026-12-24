@@ -1,6 +1,8 @@
-import Mathlib
-import DembowskiOstromPlanar.ConjectureN3
-import DembowskiOstromPlanar.ClassificationN6N12
+module
+
+public import Mathlib
+public import DembowskiOstromPlanar.ConjectureN3
+public import DembowskiOstromPlanar.ClassificationN6N12
 
 /-!
 # Self-Contained Global Cyclotomic Proof of Stickelberger's Monomial Degree Bound
@@ -23,6 +25,8 @@ monomials `x ↦ x^d` directly from `IsPlanar`:
 - `planar_monomial_p6` (**NEW:** `F_{p^6}`, ALL primes `p > 5`),
 - `planar_monomial_p12` (**NEW:** `F_{p^{12}}`, ALL primes `p > 5`).
 -/
+
+@[expose] public section
 
 namespace DembowskiOstromPlanar
 

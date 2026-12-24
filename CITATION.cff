@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+title: "Beierle–Beyne's Digit-Sum Conjecture (n = 2, 3) and Classification of Planar Monomials over F_{p^6} and F_{p^{12}} (p > 5)"
+message: "If you use this formalization, please cite it as below."
+type: software
+authors:
+  - family-names: Iqbal
+    given-names: Abdul Rahim
+repository-code: "https://github.com/abdulrahimiqbal/dembowski-ostrom-planar"
+doi: "10.5281/zenodo.25582194"
+url: "https://zenodo.org/records/25582194"
+license: Apache-2.0
+version: "1.1.0"
+date-released: "2026-12-24"
+preferred-citation:
+  type: article
+  title: "Beierle–Beyne's Digit-Sum Conjecture and Classification of Planar Monomials over F_{p^6} and F_{p^{12}}"
+  authors:
+    - family-names: Iqbal
+      given-names: Abdul Rahim
+  doi: "10.5281/zenodo.25582194"
+  url: "https://zenodo.org/records/25582194"
+  year: 2026

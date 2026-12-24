@@ -1,4 +1,6 @@
-import DembowskiOstromPlanar.Basic
+module
+
+public import DembowskiOstromPlanar.Basic
 
 /-!
 # Beierle–Beyne Case A for ALL Even Dimensions `n = 2m` (`m ≥ 2`, `p > 5`)
@@ -18,6 +20,8 @@ This module gives a 100% self-contained, zero-sorry Lean 4 formalization of:
 This eliminates Case A for ALL `n = 3 · 2^k` (`k ≥ 1`) AND proves Beierle–Beyne's
 Theorem 1.4 (`n = 2^k`, in particular `n = 4` needed for our `n = 12` classification).
 -/
+
+@[expose] public section
 
 namespace DembowskiOstromPlanar
 

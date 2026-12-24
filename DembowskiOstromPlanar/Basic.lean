@@ -1,6 +1,8 @@
-import Mathlib.Tactic
-import Mathlib.Data.ZMod.Basic
-import Mathlib.FieldTheory.Finite.Basic
+module
+
+public import Mathlib.Tactic
+public import Mathlib.Data.ZMod.Basic
+public import Mathlib.FieldTheory.Finite.Basic
 
 /-!
 # Basic Definitions for Beierle–Beyne's Digit-Sum Conjecture and Planar Monomials
@@ -16,6 +18,8 @@ This module provides:
    elementary elimination of `d = 1` and `d = (p + 1) / 2` over `F_p` (`p ≥ 5`),
    and complete characterization of planar Dembowski–Ostrom monomials `X^{p^i + p^j}`.
 -/
+
+@[expose] public section
 
 namespace DembowskiOstromPlanar
 

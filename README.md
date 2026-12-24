@@ -1,6 +1,8 @@
 # Beierle–Beyne's Digit-Sum Conjecture and Classification of Planar Monomials over $\mathbb{F}_{p^6}$ and $\mathbb{F}_{p^{12}}$
 
-Machine-checked Lean 4 formalization (`leanprover/lean4:v4.36.0` / Mathlib `v4.36.0`, **zero `sorry`**, **zero `native_decide`**, standard axioms `[propext, Classical.choice, Quot.sound]` only) advancing the **1968 Monomial Dembowski–Ostrom Conjecture** and settling open cases of **Beierle–Beyne's Digit-Sum Conjecture** (*Combinatorial Theory* 2025, `arXiv:2407.04570v2`, Conjecture 5.1).
+Machine-checked Lean 4 formalization (`leanprover/lean4:v4.36.0` / Mathlib `v4.36.0`, **zero `sorry`**, **zero `native_decide`**, standard axioms `[propext, Classical.choice, Quot.sound]` only, Apache-2.0) advancing the **1968 Monomial Dembowski–Ostrom Conjecture** and settling open cases of **Beierle–Beyne's Digit-Sum Conjecture** (*Combinatorial Theory* 2025, `arXiv:2407.04570v2`, Conjecture 5.1).
+
+- **Preprint:** Abdul Rahim Iqbal, *Beierle–Beyne's Digit-Sum Conjecture and Classification of Planar Monomials over $\mathbb{F}_{p^6}$ and $\mathbb{F}_{p^{12}}$*, Zenodo (`doi:10.5281/zenodo.25582194`, [zenodo.org/records/25582194](https://zenodo.org/records/25582194)).
 
 ## Main Results
 
@@ -38,6 +40,7 @@ Machine-checked Lean 4 formalization (`leanprover/lean4:v4.36.0` / Mathlib `v4.3
 | `DembowskiOstromPlanar/ClassificationN6N12.lean` | Theorem 3: complete Family 4 for $n = 6$ and $n = 12$ (including all 6 lines) + arithmetic classification |
 | `DembowskiOstromPlanar/Stickelberger.lean` | Self-contained global cyclotomic Stickelberger bound + unconditional `planar_monomial_p1/p2/p3/pow2/p6/p12` |
 | `CheckAxioms.lean` | Automated `#print axioms` audit of all 26 headline theorems |
+| `Challenge.lean`, `Solution.lean`, `comparator.json`, `formalization.yaml` | Palomar Registry submission & independent kernel verification package (19 compared theorems, 5 public definitions) |
 | `scripts/verify_all.py` | Independent Python verification script (run in CI) |
 | `paper/dembowski_ostrom_planar.tex` | Publication-grade AMS LaTeX manuscript |
 
@@ -45,5 +48,5 @@ Machine-checked Lean 4 formalization (`leanprover/lean4:v4.36.0` / Mathlib `v4.3
 
 ```bash
 python3 scripts/verify_all.py
-lake build DembowskiOstromPlanar && lake env lean CheckAxioms.lean
+lake build DembowskiOstromPlanar Challenge Solution && lake env lean CheckAxioms.lean
 ```

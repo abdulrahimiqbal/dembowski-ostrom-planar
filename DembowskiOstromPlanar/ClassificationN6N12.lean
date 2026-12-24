@@ -1,4 +1,6 @@
-import DembowskiOstromPlanar.BasePFamilies
+module
+
+public import DembowskiOstromPlanar.BasePFamilies
 
 /-!
 # Theorem 3: Complete Classification of Planar Monomials over `F_{p^6}` and `F_{p^{12}}` (`p > 5`)
@@ -14,6 +16,8 @@ This module proves:
    classifications for `n = 6` and `n = 12` combining Case A (`beierle_beyne_caseA_even`),
    CRT (`crt_reduction_3_mul_pow2`), and Families 1–4.
 -/
+
+@[expose] public section
 
 namespace DembowskiOstromPlanar
 

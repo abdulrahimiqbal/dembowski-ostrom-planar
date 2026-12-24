@@ -1,7 +1,9 @@
-import DembowskiOstromPlanar.Basic
-import DembowskiOstromPlanar.ReductionAndN2
-import DembowskiOstromPlanar.ConjectureN3
-import DembowskiOstromPlanar.CaseAEven
-import DembowskiOstromPlanar.BasePFamilies
-import DembowskiOstromPlanar.ClassificationN6N12
-import DembowskiOstromPlanar.Stickelberger
+module
+
+public import DembowskiOstromPlanar.Basic
+public import DembowskiOstromPlanar.ReductionAndN2
+public import DembowskiOstromPlanar.ConjectureN3
+public import DembowskiOstromPlanar.CaseAEven
+public import DembowskiOstromPlanar.BasePFamilies
+public import DembowskiOstromPlanar.ClassificationN6N12
+public import DembowskiOstromPlanar.Stickelberger

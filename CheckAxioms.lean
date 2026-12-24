@@ -1,4 +1,6 @@
-import DembowskiOstromPlanar
+module
+
+public import DembowskiOstromPlanar
 
 /-!
 # Comprehensive Axiom Audit for `DembowskiOstromPlanar`

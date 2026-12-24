@@ -1,4 +1,6 @@
-import DembowskiOstromPlanar.Basic
+module
+
+public import DembowskiOstromPlanar.Basic
 
 /-!
 # Theorem 1: Full Reduction of Beierle–Beyne Conjecture 5.1 & Complete `n = 2`
@@ -16,6 +18,8 @@ This module proves:
    with `d % (p - 1) ∉ {1, (p + 1) / 2 % (p - 1)}` and `s_p(d) ≠ 2`
    (closing Beierle–Beyne's finite `p ≤ 800` computational check!).
 -/
+
+@[expose] public section
 
 namespace DembowskiOstromPlanar
 
