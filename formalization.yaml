@@ -14,8 +14,8 @@ project:
     (2) Open Conjecture 5.1 for n = 3 and all primes p > 5: conjecture51_n3;
     (3) Even Case A, base-P CRT reduction, and Families 1-3 for all n = 3 * 2^k (P = p^r, n = 6r):
     beierle_beyne_caseA_even (all even n = 2m, m >= 2, p > 5), crt_reduction_3_mul_pow2 (P >= 5),
-    and complete all-r Stickelberger violations for Families 1-3 (family1_violates, family2_violates,
-    family3_violates for r >= 1 and p >= 5);
+    and complete all-r Stickelberger violations for Families 1-3 (family1_violates for p >= 5;
+    family2_violates and family3_violates for primes p >= 5);
     (4) Complete Family 4 closure for n = 6 (family4_n6_violates, p >= 5) and n = 12
     (family4_n12_violates, p >= 5 prime);
     (5) Self-contained global cyclotomic proof of Stickelberger's monomial degree bound
@@ -59,7 +59,7 @@ sources:
     id: "arXiv:2407.04570"
     type: "article"
     location: "https://arxiv.org/abs/2407.04570 (Combinatorial Theory 5(2), 2025, #8)"
-    relationship: "background"
+    relationship: "adapts"
     note: >-
       Establishes the Stickelberger monomial degree bound (Corollary 1.3), proves the n = 2^k
       classification for p > 5 (Theorem 1.4), and poses Conjecture 5.1 and Remark 5.2.
@@ -83,20 +83,22 @@ sources:
       - "Ilaria Villa"
     type: "article"
     location: "Finite Fields and Their Applications 78 (2022), 101959"
-    relationship: "background"
+    relationship: "independently-proves"
     note: >-
       Classifies planar monomials over F_{p^3} for p > 3 via bivariate polynomial factorization;
-      reproved for all p > 5 via Stickelberger's bound and Conjecture 5.1 as planar_monomial_p3.
+      independently reproved for all p > 5 via Stickelberger's bound and Conjecture 5.1 as
+      planar_monomial_p3.
   - title: "On the classification of planar monomials over fields of square order"
     authors:
       - "Robert S. Coulter"
       - "Felix Lazebnik"
     type: "article"
     location: "Finite Fields and Their Applications 18 (2012), 316-336"
-    relationship: "background"
+    relationship: "adapts"
     note: >-
       Classifies planar monomials over F_{p^4} (p > 3) and provides the digit-decomposition
-      framework for even dimensions used in Beierle–Beyne Case A (beierle_beyne_caseA_even).
+      framework for even dimensions adapted in Beierle–Beyne Case A (beierle_beyne_caseA_even;
+      the n = 4 classification for p > 5 is also included in planar_monomial_pow2).
   - title: "Ueber eine Verallgemeinerung der Kreistheilung"
     authors:
       - "Ludwig Stickelberger"
@@ -178,9 +180,9 @@ review:
   reviewers:
     - "Gemini (Google DeepMind), independent adversarial audit pass"
   notes: >-
-    Checked end-to-end by Lean 4.36.0 kernel, Comparator, con-ron, and nanoda with zero sorry,
-    zero native_decide, and only [propext, Classical.choice, Quot.sound]; arithmetic witnesses
-    additionally stress-tested by scripts/verify_all.py in CI.
+    Lean proofs checked end-to-end by Lean 4.36.0 kernel, Comparator, con-ron, and nanoda with
+    zero sorry, zero native_decide, and only [propext, Classical.choice, Quot.sound]. Separately,
+    the standalone Python script scripts/verify_all.py runs finite numerical stress-tests in CI.
 
 alignment:
   namespace: "DembowskiOstromPlanar"
@@ -194,7 +196,7 @@ alignment:
       lean: "DembowskiOstromPlanar.conjecture51_not_two_mod"
       module: "Challenge"
       status: "proved"
-      note: "All primes p, all n >= 1, all 1 <= d <= p^n - 1 with d != 1, 2, floor((p+1)/2) (mod p-1)."
+      note: "Proves ViolatesStickelberger p n d (existence of a violating witness 1 <= e <= p^n - 1, constructed in the proof as a repunit multiple a(p^n - 1)/(p - 1)) for all primes p, all n >= 1, and all 1 <= d <= p^n - 1 with d != 1, 2, floor((p+1)/2) (mod p-1)."
     - source: "Iqbal (2026, doi:10.5281/zenodo.25582194) Theorem 1(3); Beierle–Beyne (2025) Conjecture 5.1 (n = 2)"
       lean: "DembowskiOstromPlanar.conjecture51_n2"
       module: "Challenge"
