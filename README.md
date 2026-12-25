@@ -1,5 +1,8 @@
 # Beierle–Beyne's Digit-Sum Conjecture and Classification of Planar Monomials over $\mathbb{F}_{p^6}$ and $\mathbb{F}_{p^{12}}$
 
+[![Palomar](https://data.palomar-registry.org/badges/PALOMAR-2026-12-25-000138.svg)](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-25-000138)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25582194.svg)](https://doi.org/10.5281/zenodo.25582194)
+
 Machine-checked Lean 4 formalization (`leanprover/lean4:v4.36.0` / Mathlib `v4.36.0`, **zero `sorry`**, **zero `native_decide`**, standard axioms `[propext, Classical.choice, Quot.sound]` only, Apache-2.0) advancing the **1968 Monomial Dembowski–Ostrom Conjecture** and settling open cases of **Beierle–Beyne's Digit-Sum Conjecture** (*Combinatorial Theory* 2025, `arXiv:2407.04570v2`, Conjecture 5.1).
 
 - **Preprint:** Abdul Rahim Iqbal, *Beierle–Beyne's Digit-Sum Conjecture and Classification of Planar Monomials over $\mathbb{F}_{p^6}$ and $\mathbb{F}_{p^{12}}$*, Zenodo (`doi:10.5281/zenodo.25582194`, [zenodo.org/records/25582194](https://zenodo.org/records/25582194)).
