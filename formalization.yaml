@@ -48,7 +48,15 @@ sources:
     relationship: "formalizes"
     note: >-
       Formalizes Theorems 1-4 and the global cyclotomic Stickelberger monomial degree bound
-      (all 19 compared headline theorems in Challenge.lean). The preprint's three all-r Family 4
+      (all 19 compared headline theorems in Challenge.lean). Note on statement boundaries:
+      conjecture51_not_two_mod concludes ViolatesStickelberger p n d (existence of a violating
+      witness, constructed as a repunit multiple inside its proof rather than constrained in
+      the formal conclusion); beierle_beyne_remark52_unique_obstruction proves the quotient-remainder
+      inequality explaining why the constructed repunit witness reaches equality at (m, r) = (9, 3),
+      while the all-witness base-9 bound is background from Beierle–Beyne Remark 5.2; and
+      crt_reduction_3_mul_pow2 takes the two subfield congruences explicitly as hypotheses (supplied
+      in planar_monomial_p6 from planar_monomial_p3 and planar_monomial_p2, and in planar_monomial_p12
+      from planar_monomial_p6 and planar_monomial_pow2). The preprint's three all-r Family 4
       universal sub-theorems (family4_v0_v1_zero, family4_op1_balanced,
       family4_op1_interior_digit) are also proved internally in DembowskiOstromPlanar/BasePFamilies.lean
       and audited in CheckAxioms.lean outside the 19 compared Challenge.lean targets.
@@ -174,6 +182,18 @@ fidelity:
     without fixing a concrete model of F_{p^n}.
     (5) Remaining boundary regimes of Family 4 for n = 3 * 2^k with k >= 3 (n = 24, 48, ...) remain
     open and are explicitly excluded from the classification claims.
+    (6) Proof-detail boundaries: conjecture51_not_two_mod concludes ViolatesStickelberger p n d
+    (existence of a violating witness 1 <= e <= p^n - 1), while the repunit-multiple form
+    e = a(p^n - 1)/(p - 1) is an internal proof construction; beierle_beyne_remark52_unique_obstruction
+    verifies the quotient-remainder inequality ((m-1)/r)*(r-2) > (m-1)%r unless (m, r) = (9, 3)
+    (explaining why the constructed repunit witness hits equality at base 9), whereas the
+    all-witness bound s_9(e * d) - s_9(e) <= 4n for every e is background from Beierle–Beyne
+    Remark 5.2 and is not formalized in Lean; beierle_beyne_caseA_even handles the two block-sum
+    branches separately (A + B = 2p^{m-1} via D(r_0, t, U), and A + B = (p^m - 1) + 2p^{m-1}
+    directly via s_p(d) = m(p - 1) + 2 with e = 1); and crt_reduction_3_mul_pow2 takes the two
+    subfield congruences as explicit hypotheses (supplied in planar_monomial_p6 via
+    planar_monomial_p3 and planar_monomial_p2, and in planar_monomial_p12 via planar_monomial_p6
+    and planar_monomial_pow2).
 
 review:
   status: "agent-reviewed"
@@ -191,7 +211,7 @@ alignment:
       lean: "DembowskiOstromPlanar.beierle_beyne_remark52_unique_obstruction"
       module: "Challenge"
       status: "proved"
-      note: "For odd m >= 5 and 3 <= r <= (m-1)/2, ((m-1)/r)*(r-2) > (m-1)%r unless (m, r) = (9, 3)."
+      note: "For odd m >= 5 and 3 <= r <= (m-1)/2, ((m-1)/r)*(r-2) > (m-1)%r unless (m, r) = (9, 3), explaining why the constructed repunit witness reaches equality at base 9; the all-witness bound s_9(e*d) - s_9(e) <= 4n for every e is background from Beierle–Beyne Remark 5.2 and outside Lean."
     - source: "Iqbal (2026, doi:10.5281/zenodo.25582194) Theorem 1(1); Beierle–Beyne (2025) Conjecture 5.1 (d != 2 mod p-1)"
       lean: "DembowskiOstromPlanar.conjecture51_not_two_mod"
       module: "Challenge"
@@ -211,12 +231,12 @@ alignment:
       lean: "DembowskiOstromPlanar.beierle_beyne_caseA_even"
       module: "Challenge"
       status: "proved"
-      note: "Even Case A (d = 2*p^j mod p^m - 1) for all m >= 2 and all primes p >= 7."
+      note: "Even Case A (d = 2*p^j mod p^m - 1) for all m >= 2 and all primes p >= 7, handling both block-sum branches (A + B = 2p^{m-1} via D(r_0, t, U) and A + B = (p^m - 1) + 2p^{m-1} directly via e = 1)."
     - source: "Iqbal (2026, doi:10.5281/zenodo.25582194) Theorem 4(2) / Proposition (Base-P CRT Reduction)"
       lean: "DembowskiOstromPlanar.crt_reduction_3_mul_pow2"
       module: "Challenge"
       status: "proved"
-      note: "Base-P two-subfield CRT reduction into {1 + P^4, P + P^3} and Families 1-4 (BasePCase) for all P >= 5."
+      note: "Conditional on the two explicit subfield congruence hypotheses d = 1 + P (mod P^3 - 1) and d = 2 or 2P (mod P^2 - 1), classifies d (up to P^3-shift) into {1 + P^4, P + P^3} and Families 1-4 (BasePCase) for all P >= 5; in planar_monomial_p6 and planar_monomial_p12 these congruences are supplied by planar_monomial_p3/planar_monomial_p2 and planar_monomial_p6/planar_monomial_pow2 respectively."
     - source: "Iqbal (2026, doi:10.5281/zenodo.25582194) Theorem 4(3) (Family 1, all r >= 1)"
       lean: "DembowskiOstromPlanar.family1_violates"
       module: "Challenge"

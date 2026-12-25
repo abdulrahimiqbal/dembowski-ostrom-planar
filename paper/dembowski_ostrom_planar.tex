@@ -64,9 +64,10 @@ standard axioms only):
   $d \not\equiv 1, 2, \lfloor(p+1)/2\rfloor \pmod{p-1}$, $d$ violates
   Stickelberger's bound (proved via an explicit repunit witness
   $e = a(p^n - 1)/(p - 1)$). This settles Conjecture~5.1
-  unconditionally for all $n=2$ and every prime $p$, and explains
-  Beierle--Beyne's Remark~5.2 via the unique odd obstruction
-  $(m,r,a,b) = (9,3,2,2)$.
+  unconditionally for all $n=2$ and every prime $p$, and explains why the
+  repunit quotient-remainder witness reaches equality at the unique odd
+  obstruction $(m,r,a,b) = (9,3,2,2)$ (relating to Beierle--Beyne's
+  Remark~5.2).
   \item \textbf{Resolution of open Conjecture~5.1 for $n=3$ ($p > 5$).}
   An explicit six-branch closed-form construction for all primes $p \ge 11$
   together with a $7$-entry table for $p = 7$ settles Conjecture~5.1
@@ -82,9 +83,12 @@ standard axioms only):
   \item \textbf{All-$k$ two-subfield CRT reduction and Families~1--3 for
   $n = 3 \cdot 2^k$.}
   For every $k \ge 1$ ($r = 2^{k-1}$, $P = p^r$, $n = 6r$) and every prime
-  $p > 5$, restricting to $\F_{P^3}$ and $\F_{P^2}$ splits the problem into
-  Beierle--Beyne's Case~A, the two planar Dembowski--Ostrom exponents
-  $\{1 + P^4, P + P^3\}$, and four explicit base-$P$ families. We completely
+  $p > 5$, given the subfield congruences on $\F_{P^3}$ and $\F_{P^2}$,
+  the problem splits into Beierle--Beyne's Case~A, the two planar
+  Dembowski--Ostrom exponents $\{1 + P^4, P + P^3\}$, and four explicit
+  base-$P$ families (in degrees $n = 6$ and $n = 12$, those subfield
+  congruences are supplied unconditionally by our classifications over
+  $\F_{p^3}, \F_{p^2}$ and $\F_{p^6}, \F_{p^4}$, respectively). We completely
   eliminate Families~1, 2, and~3, and establish universal sub-theorems for
   Family~4 for all $k \ge 1$; the remaining multi-block boundary regimes of
   Family~4 at $k \ge 3$ ($n = 24, 48, \dots$) are explicitly isolated as an
@@ -189,12 +193,15 @@ $\F_{p^6}$ and $\F_{p^{12}}$ for every prime $p > 5$.
 Let $p$ be a prime and $n \ge 1$.
 \begin{enumerate}
   \item For every $1 \le d \le p^n - 1$ with
-  $d \not\equiv 1, 2, \lfloor(p+1)/2\rfloor \pmod{p-1}$, there exists an
-  explicit repunit multiple $e = a(p^n - 1)/(p - 1)$ such that
-  $s_p(e \starop d) - s_p(e) > \frac{n(p-1)}{2}$.
+  $d \not\equiv 1, 2, \lfloor(p+1)/2\rfloor \pmod{p-1}$, $d$ violates
+  Stickelberger's bound~\eqref{eq:stickelberger-bound} (there exists
+  $1 \le e \le p^n - 1$ with $s_p(e \starop d) - s_p(e) > \frac{n(p-1)}{2}$;
+  in our proof, $e$ is constructed explicitly as a repunit multiple
+  $e = a(p^n - 1)/(p - 1)$).
   \item For any odd integer $m \ge 5$ and $3 \le r \le (m-1)/2$, writing
   $m - 1 = a r + b$ ($0 \le b < r$), one has $a(r - 2) > b$ unless
-  $(m, r, a, b) = (9, 3, 2, 2)$, giving the exact algebraic explanation of
+  $(m, r, a, b) = (9, 3, 2, 2)$, explaining why the constructed repunit
+  witness reaches exact equality at the base-$9$ obstruction noted in
   Beierle--Beyne~\cite[Remark~5.2]{BeierleBeyne2025}.
   \item For $n = 2$, Conjecture~\ref{conj:bb51} holds unconditionally for
   every prime $p$ and every $1 \le d \le p^2 - 1$ with
@@ -542,9 +549,13 @@ $(a R) d \equiv (a r) R \pmod{p^n - 1}$.
     = n\bigl(2a(r - 1) - (ar + b)\bigr) = n\bigl(a(r - 2) - b\bigr) > 0.
   \]
 \end{itemize}
-(When $m = 9$ and $r = 3$, the unique equality $a(r-2) = b = 2$ explains why
-$d = 3 \cdot 9^i$ has $s_9(e \starop d) - s_9(e) \le 4n$ for all $e$,
-accounting for~\cite[Remark~5.2]{BeierleBeyne2025}.)
+(When $m = 9$ and $r = 3$, the unique equality $a(r - 2) = b = 2$ shows that
+the constructed quotient-remainder repunit witness $e = 2(9^n - 1)/8$ achieves
+exact equality $s_9(e \starop d) - s_9(e) = 4n = n(m - 1)/2$ rather than a
+strict violation; the stronger background observation that
+$s_9(e \starop d) - s_9(e) \le 4n$ holds for \emph{every} $1 \le e \le 9^n - 1$
+when $d = 3 \cdot 9^i$ is noted in~\cite[Remark~5.2]{BeierleBeyne2025} and is
+outside the formal statement of \texttt{beierle\_beyne\_remark52\_unique\_obstruction}.)
 
 For part~(3) ($n = 2$), if $d \not\equiv 2 \pmod{p-1}$ we are done by
 part~(1). Otherwise $d \equiv 2 \pmod{p-1}$ and $s_p(d) \neq 2$. Since
@@ -736,32 +747,73 @@ When a planar monomial $x \mapsto x^d$ over $\F_{p^{2m}}$ ($m \ge 2$, $p > 5$)
 restricts to $x^{2p^j}$ on $\F_{p^m}$, Coulter--Lazebnik's digit
 decomposition~\cite{CoulterLazebnik2012} and Beierle--Beyne's Lemmas~4.2--4.5~\cite{BeierleBeyne2025}
 show that either $d \in \{2p^i, p^i + p^{i+m}\}$ or $d$ violates~\eqref{eq:stickelberger-bound}.
-Up to a cyclic $p$-shift, every non-DO exponent has the form
-\[
-  D(r_0, t, U) = p^{r_0}\bigl(t + p U + p^{s+1}\bigr)
-    + p^{m + r_0}\bigl((p - t) + p(p^s - 1 - U)\bigr),
-\]
-where $m = r_0 + s + 2$, $1 \le t \le p - 1$, and $0 \le U < p^s$.
-In our formalization (\texttt{CaseAEven.lean}), encoding the middle digits by the
-single integer $U < p^s$ reduces Beierle--Beyne's Lemma~4.4 to a single
-clean integer carry equation $v = (2 - p)U - u_0 + u_s p^s$, proving
-Theorem~\ref{thm:main4}(1) for all $m \ge 2$ and all primes $p \ge 7$ (and
-simultaneously yielding an unconditional Lean~4 proof of Beierle--Beyne's
-classification over $\F_{p^{2^k}}$ for all $k \ge 0$, $p \ge 7$).
+Specifically, after a cyclic $p$-shift normalizing
+$d \equiv 2 p^{m-1} \pmod{p^m - 1}$, write $d = A + B p^m$ with
+$0 \le A, B < p^m$. Since $1 \le A + B < 2(p^m - 1)$ and
+$A + B \equiv 2 p^{m-1} \pmod{p^m - 1}$, there are two branches:
+\begin{itemize}
+  \item \textbf{Branch~1 ($A + B = 2 p^{m-1}$):} Splitting
+  $A = A_{\mathrm{lo}} + a p^{m-1}$ and $B = B_{\mathrm{lo}} + b p^{m-1}$
+  ($0 \le A_{\mathrm{lo}}, B_{\mathrm{lo}} < p^{m-1}$), either
+  $A_{\mathrm{lo}} + B_{\mathrm{lo}} = 0$ (giving the three DO exponents
+  $2 p^{m-1}, 2 p^{2m-1}, p^{m-1} + p^{2m-1}$), or
+  $A_{\mathrm{lo}} + B_{\mathrm{lo}} = p^{m-1}$ and $a + b = 1$. In the
+  latter case, up to a $p^m$-shift swapping $A$ and $B$, $d$ has the form
+  \[
+    D(r_0, t, U) = p^{r_0}\bigl(t + p U + p^{s+1}\bigr)
+      + p^{m + r_0}\bigl((p - t) + p(p^s - 1 - U)\bigr),
+  \]
+  where $m = r_0 + s + 2$, $1 \le t \le p - 1$, and $0 \le U < p^s$. In our
+  formalization (\texttt{CaseAEven.lean}), encoding the middle digits by the
+  single integer $U < p^s$ reduces Beierle--Beyne's Lemma~4.4 to a single
+  clean integer carry equation $v = (2 - p)U - u_0 + u_s p^s$
+  (\texttt{bbD\_violates}).
+  \item \textbf{Branch~2 ($A + B = (p^m - 1) + 2 p^{m-1}$):} Here splitting
+  $A = A_{\mathrm{lo}} + a p^{m-1}$ and $B = B_{\mathrm{lo}} + b p^{m-1}$
+  forces $A_{\mathrm{lo}} + B_{\mathrm{lo}} = p^{m-1} - 1$ and $a + b = p + 1$.
+  By Lemma~\ref{lem:complement}(1), we immediately obtain
+  $s_p(d) = s_p(A_{\mathrm{lo}}) + s_p(B_{\mathrm{lo}}) + a + b = (m - 1)(p - 1) + (p + 1) = m(p - 1) + 2$,
+  so the single witness $e = 1$ yields
+  $s_p(1 \starop d) - s_p(1) = m(p - 1) + 1 > m(p - 1) = \frac{2m(p - 1)}{2}$
+  directly.
+\end{itemize}
+Combining both branches proves Theorem~\ref{thm:main4}(1)
+(\texttt{beierle\_beyne\_caseA\_even}) for all $m \ge 2$ and all primes
+$p \ge 7$, and simultaneously yields an unconditional Lean~4 proof of
+Beierle--Beyne's classification over $\F_{p^{2^k}}$ for all $k \ge 0$,
+$p \ge 7$ (\texttt{planar\_monomial\_pow2}).
 
 \subsection{Base-$P$ two-subfield CRT reduction}
 For $n = 6r$ ($r = 2^{k-1}$, $P = p^r$), a planar monomial $x \mapsto x^d$
-over $\F_{P^6}$ restricts to planar monomials on BOTH maximal subfields
-$\F_{P^3}$ and $\F_{P^2}$. By induction on $k$ (using Theorem~\ref{thm:main2}
-for $k = 1$, and Beierle--Beyne's $n = 2^k$ classification on $\F_{P^2}$),
-we have $d \equiv 2p^u \pmod{P^2 - 1}$, while on $\F_{P^3}$ either
-$d \equiv 2p^j \pmod{P^3 - 1}$ (eliminated completely by Case~A,
-Theorem~\ref{thm:main4}(1)) or $d \equiv p^j(1 + P) \pmod{P^3 - 1}$.
+over $\F_{P^6}$ restricts (Lemma~\ref{lem:n1-subfield}(1)) to planar
+monomials on BOTH maximal subfields $\F_{P^3}$ and $\F_{P^2}$.
+The general base-$P$ CRT reduction (\texttt{crt\_reduction\_3\_mul\_pow2},
+Proposition~\ref{prop:crt}) takes the two resulting subfield congruences as
+explicit hypotheses:
+\begin{equation}\label{eq:crt-subfields}
+  d \equiv 2 p^u \pmod{P^2 - 1}
+  \qquad\text{and}\qquad
+  \bigl(d \equiv 2 p^j \pmod{P^3 - 1} \;\lor\; d \equiv p^j(1 + P) \pmod{P^3 - 1}\bigr).
+\end{equation}
+For every $k \ge 1$, the $\F_{P^2} = \F_{p^{2^k}}$ congruence
+$d \equiv 2 p^u \pmod{P^2 - 1}$ is supplied unconditionally by the
+power-of-two planar monomial classification (\texttt{planar\_monomial\_p2} at
+$k = 1$, and \texttt{planar\_monomial\_pow2} for all $k \ge 1$). The
+$\F_{P^3}$ congruence in~\eqref{eq:crt-subfields} is supplied unconditionally
+in degree $n = 6$ ($k = 1$) by the degree-$3$ planar classification over
+$\F_{p^3}$ (\texttt{planar\_monomial\_p3}, Theorem~\ref{thm:main2}), and in
+degree $n = 12$ ($k = 2$) by the degree-$6$ planar classification over
+$\F_{p^6}$ (\texttt{planar\_monomial\_p6}, Theorem~\ref{thm:main3}); for
+$k \ge 3$ ($n = 24, 48, \dots$), the CRT reduction remains conditional on the
+planar classification over the subfield $\F_{P^3}$.
 
-In the latter case (Case~B), applying a cyclic $p$-shift (Lemma~\ref{lem:pshift})
-normalizes $d \equiv 1 + P \pmod{P^3 - 1}$. Reducing $d \equiv 2p^u \pmod{P^2 - 1}$
-modulo $P - 1$ forces $2p^{u \bmod r} \equiv 1 + P \equiv 2 \pmod{P - 1}$,
-which (since $2p^{r-1} < P - 1$ for $p \ge 5$) forces $r \mid u$, i.e.,
+Given~\eqref{eq:crt-subfields}, the first branch
+$d \equiv 2 p^j \pmod{P^3 - 1}$ is eliminated completely by Case~A
+(Theorem~\ref{thm:main4}(1)). In the second branch (Case~B), applying a cyclic
+$p$-shift (Lemma~\ref{lem:pshift}) normalizes $d \equiv 1 + P \pmod{P^3 - 1}$.
+Reducing $d \equiv 2 p^u \pmod{P^2 - 1}$ modulo $P - 1$ forces
+$2 p^{u \bmod r} \equiv 1 + P \equiv 2 \pmod{P - 1}$, which (since
+$2 p^{r-1} < P - 1$ for $p \ge 5$) forces $r \mid u$, i.e.,
 $d \equiv 2 \text{ or } 2P \pmod{P^2 - 1}$.
 
 \begin{proposition}[Base-$P$ CRT decomposition]\label{prop:crt}
@@ -940,9 +992,16 @@ the following three all-$r$ regimes:
 \subsection{Immediate closure of $n = 6$ ($r = 1$, $P = p$)}
 When $r = 1$, every $d_0, d_1 \in \{1, \dots, p - 1\}$ satisfies $p \nmid d_0$
 and $p \nmid d_1$, so $v_0 = v_1 = 0$. Proposition~\ref{prop:f4-univ}(1)
-eliminates Family~4 in a single line! Combined with Theorem~\ref{thm:main2}
-(on $\F_{p^3}$), Theorem~\ref{thm:main1}(3) (on $\F_{p^2}$),
-Theorem~\ref{thm:main4}, and Theorem~\ref{thm:stickelberger}, this immediately
+eliminates Family~4 in a single line! For the end-to-end classification over
+$\F_{p^6}$ (\texttt{planar\_monomial\_p6}), restricting a planar monomial
+$x \mapsto x^d$ to $\F_{p^3}$ and $\F_{p^2}$ via Lemma~\ref{lem:n1-subfield}(1)
+and invoking the degree-$3$ planar classification (\texttt{planar\_monomial\_p3},
+Theorem~\ref{thm:main2}) on $\F_{p^3}$ together with the degree-$2$ planar
+classification (\texttt{planar\_monomial\_p2}, which combines
+Theorem~\ref{thm:main1}(3) with the DO criterion $2/\gcd(1, 2) = 2$ even to
+eliminate $d \equiv 1 + p \pmod{p^2 - 1}$ as well) on $\F_{p^2}$ supplies the
+two subfield congruences~\eqref{eq:crt-subfields}. Combined with
+Theorem~\ref{thm:main4} and Theorem~\ref{thm:stickelberger}, this immediately
 proves Theorem~\ref{thm:main3} for $n = 6$ and all primes $p > 5$.
 
 \subsection{Complete zero-gap closure of Family~4 for $n = 12$ ($r = 2$, $P = p^2$)}
@@ -1065,14 +1124,18 @@ $(p{-}1, a, p{-}1, p{-}1, p{-}2, p{-}a, p{-}1, p{-}a, 1, 0, p{-}1, a)$ & $6p - 5
 \end{table}
 
 \begin{proof}[Proof of Theorem~\ref{thm:main3}]
-Let $p \ge 7$ be prime. We already proved the $n = 6$ classification above.
+Let $p \ge 7$ be prime. We already proved the $n = 6$ classification above
+(\texttt{planar\_monomial\_p6}, using \texttt{planar\_monomial\_p3} on
+$\F_{p^3}$ and \texttt{planar\_monomial\_p2} on $\F_{p^2}$ to supply the two
+subfield congruences for Proposition~\ref{prop:crt}).
 For $n = 12$ ($r = 2$, $P = p^2$), suppose $x \mapsto x^d$ ($1 \le d \le p^{12} - 1$)
 is planar over $\F_{p^{12}}$. By Lemma~\ref{lem:n1-subfield}(1), its
 restrictions to $\F_{p^6}$ and $\F_{p^4}$ are planar. Applying the $n = 6$
-classification on $\F_{p^6}$ gives either $d \equiv 2p^j \pmod{p^6 - 1}$
-(Case~A) or $d \equiv p^j(1 + p^2) \pmod{p^6 - 1}$ (Case~B), while
-Beierle--Beyne's $n = 4$ classification (proved unconditionally in our
-Theorem~\ref{thm:main4}(1)) gives $d \equiv 2p^u \pmod{p^4 - 1}$.
+planar classification (\texttt{planar\_monomial\_p6}) on $\F_{p^6}$ gives either
+$d \equiv 2p^j \pmod{p^6 - 1}$ (Case~A) or
+$d \equiv p^j(1 + p^2) \pmod{p^6 - 1}$ (Case~B), while the $n = 4$ planar
+classification (\texttt{planar\_monomial\_pow2} at $k = 2$) gives
+$d \equiv 2p^u \pmod{p^4 - 1}$.
 In Case~A, Theorem~\ref{thm:main4}(1) and Theorem~\ref{thm:stickelberger}
 force $d = 2p^i$ ($0 \le i < 12$) or $d = p^i + p^{i+6}$; the latter is not
 planar because $12 / \gcd(6, 12) = 2$ is even.
@@ -1085,11 +1148,17 @@ all planar since $12 / \gcd(b - a, 12) = 3$ is odd.
 
 \section{Machine-Checked Lean~4 Formalization and Verification}\label{sec:lean4}
 
-Every theorem and proof in this paper has been formally verified in Lean~4
-(\texttt{leanprover/lean4:v4.36.0} with Mathlib~\texttt{v4.36.0}) in the
-public repository \texttt{abdulrahimiqbal/dembowski-ostrom-planar}.
+All five main theorems and their supporting lemmas have been formally verified
+in Lean~4 (\texttt{leanprover/lean4:v4.36.0} with Mathlib~\texttt{v4.36.0}) in
+the public repository \texttt{abdulrahimiqbal/dembowski-ostrom-planar}.
 Table~\ref{tab:lean-map} maps each result to its exact Lean~4 module and
-theorem declaration.
+theorem declaration. (In particular, \texttt{conjecture51\_not\_two\_mod}
+concludes existence of a violating witness \texttt{ViolatesStickelberger p n d},
+constructing a repunit multiple inside its proof rather than constraining the
+witness form in its statement; and
+\texttt{beierle\_beyne\_remark52\_unique\_obstruction} verifies the
+quotient-remainder inequality for the constructed repunit witness, while the
+all-witness base-$9$ bound is background from~\cite[Remark~5.2]{BeierleBeyne2025}.)
 
 \begin{table}[ht]
 \centering
@@ -1101,8 +1170,8 @@ theorem declaration.
 Paper Result & Lean~4 Module & Declaration(s) \\
 \midrule
 DO criterion \& subfields & \texttt{Basic.lean} & \texttt{isPlanar\_do\_monomial\_iff}, \texttt{isPlanar\_fixedSubfield} \\
-Theorem~\ref{thm:main1}(1) ($d \not\equiv 2$) & \texttt{ReductionAndN2.lean} & \texttt{conjecture51\_not\_two\_mod} (proves violation via repunit witness) \\
-Theorem~\ref{thm:main1}(2) (Remark~5.2) & \texttt{ReductionAndN2.lean} & \texttt{beierle\_beyne\_remark52\_unique\_obstruction} \\
+Theorem~\ref{thm:main1}(1) ($d \not\equiv 2$) & \texttt{ReductionAndN2.lean} & \texttt{conjecture51\_not\_two\_mod} (concludes violation; repunit witness in proof) \\
+Theorem~\ref{thm:main1}(2) (Remark~5.2) & \texttt{ReductionAndN2.lean} & \texttt{beierle\_beyne\_remark52\_unique\_obstruction} (quotient-remainder inequality) \\
 Theorem~\ref{thm:main1}(3) ($n = 2$) & \texttt{ReductionAndN2.lean} & \texttt{conjecture51\_n2} \\
 Theorem~\ref{thm:main2} ($n = 3$, $p \ge 7$) & \texttt{ConjectureN3.lean} & \texttt{conjecture51\_n3\_canonical\_p7/ge11}, \texttt{conjecture51\_n3} \\
 Theorem~\ref{thm:main4}(1) (Case~A) & \texttt{CaseAEven.lean} & \texttt{bbD\_violates}, \texttt{beierle\_beyne\_caseA\_even} \\
